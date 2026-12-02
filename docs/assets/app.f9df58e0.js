@@ -260,7 +260,9 @@
 
     el.summary.innerHTML = [
       stat("전국 중간값", money(s.median), "병원급 이상 신고값의 중간"),
-      stat(state.sido ? state.sido + " 중간값" : "시·도 중간값", regionMed != null ? money(regionMed) : "–", regionHint),
+      state.sido
+        ? stat(state.sido + " 중간값", regionMed != null ? money(regionMed) : "–", regionHint)
+        : stat("시·도 중간값", sidos.length + "개 지역", "지역을 고르면 전국과 비교"),
       stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다"),
       stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
