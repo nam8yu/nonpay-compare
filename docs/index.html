@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비급여 진료비 비교 — MRI·임플란트·상급병실료 병원별 가격 | 진료비 지도</title>
+<meta name="description" content="MRI, 임플란트, 상급병실료, 복부 초음파, 제증명 수수료까지. 건강보험심사평가원이 공개한 병원별 비급여 진료비를 지역과 병원 종별로 비교합니다. 도수치료·예방접종은 지역별 중간값을 제공합니다.">
+<!-- 배포 전: 아래 canonical·og:url 과 sitemap.xml 의 주소를 실제 도메인으로 바꾸세요 -->
+<link rel="canonical" href="https://nam8yu.github.io/nonpay-compare/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="비급여 진료비 비교 — 병원별 공개 가격">
+<meta property="og:description" content="건강보험심사평가원 공개자료로 MRI·임플란트·상급병실료·제증명 수수료 가격을 지역·종별로 비교합니다.">
+<meta property="og:url" content="https://nam8yu.github.io/nonpay-compare/">
+<meta property="og:locale" content="ko_KR">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://nam8yu.github.io/nonpay-compare/#website",
+      "name": "진료비 지도",
+      "url": "https://nam8yu.github.io/nonpay-compare/",
+      "inLanguage": "ko-KR",
+      "description": "건강보험심사평가원 공개자료를 정리한 비급여 진료비 비교 사이트"
+    },
+    {
+      "@type": "Dataset",
+      "name": "비급여 진료비 병원별 공개 가격",
+      "description": "건강보험심사평가원이 의료법 제45조의2에 따라 공개한 병원급 이상 의료기관의 비급여 진료비 항목별 최소·최대 가격과 지역·종별 중간값.",
+      "creator": { "@type": "Organization", "name": "건강보험심사평가원" },
+      "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
+      "license": "https://www.kogl.or.kr/info/licenseType1.do",
+      "spatialCoverage": "대한민국",
+      "inLanguage": "ko-KR"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#compare">바로 비교하기</a>
+<noscript>
+  <div class="sample-bar" style="background:#3b444b"><div class="wrap"><strong>자바스크립트를 켜 주세요.</strong>
+  <span>이 화면은 브라우저에서 자료를 불러와 비교합니다. 스크립트가 꺼져 있으면 표가 표시되지 않습니다.</span></div></div>
+</noscript>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true"></span>
+      진료비 지도 <small>비급여 진료비 비교</small>
+    </a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="guides/">가이드</a>
+      <a href="about.html">자료 소개</a>
+      <a class="nav-cta" href="#compare">가격 비교</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">건강보험심사평가원 공개자료</p>
+      <h1>같은 MRI라도,<br>병원마다 가격이 다릅니다</h1>
+      <p class="lede">
+        비급여 진료비는 건강보험이 적용되지 않아 병원이 직접 정합니다.
+        그래서 같은 항목이라도 규모와 지역에 따라 몇 배씩 차이가 납니다.
+        공개된 자료를 항목·지역·종별로 정리해, 내가 받을 진료가 어느 정도인지 비교할 수 있게 했습니다.
+      </p>
+      <div class="hero-meta">
+        <span>자료: 건강보험심사평가원 · 공공데이터포털</span>
+        <span>병원급 이상 의료기관</span>
+        <span>공공누리 제1유형</span>
+        <span id="stamp">자료 기준일 —</span>
+      </div>
+      <p class="hero-note">
+        <strong>병원급 이상 의료기관만</strong> 수록되어 동네 의원·치과의원·한의원은 나오지 않습니다.
+        표시 금액은 고지의 효력이 없으며, 실제 금액은 해당 병원 고지가 우선합니다.
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap" id="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title" class="visually-hidden" hidden>진료비 비교</h2>
+
+    <div class="panel">
+      <div class="filters">
+        <div class="field">
+          <label for="item">비급여 항목</label>
+          <select id="item" class="control"></select>
+        </div>
+        <div class="field">
+          <label for="sido">시·도</label>
+          <select id="sido" class="control"></select>
+        </div>
+        <div class="field">
+          <label for="sggu">시·군·구</label>
+          <select id="sggu" class="control"></select>
+        </div>
+        <div class="field">
+          <label for="q">병원명으로 찾기</label>
+          <input id="q" type="search" class="control" placeholder="병원 이름 일부" autocomplete="off">
+        </div>
+        <div class="field field--wide">
+          <label id="cl-label">병원 종별</label>
+          <div class="chips" id="cl" role="group" aria-labelledby="cl-label"></div>
+        </div>
+      </div>
+      <div class="panel-foot">
+        <span id="item-note">항목을 고르면 설명이 표시됩니다.</span>
+        <button type="button" class="chip" id="reset">필터 초기화</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summary" aria-live="polite"></div>
+
+    <div class="results-head">
+      <h2><span id="results-title">병원별 공개 가격</span> <span class="count" id="count" aria-live="polite">–</span></h2>
+      <div class="sort">
+        <label for="sort">정렬</label>
+        <select id="sort">
+          <option value="low">가격 낮은 순</option>
+          <option value="high">가격 높은 순</option>
+          <option value="gap">중간값 대비 낮은 순</option>
+          <option value="name">병원명 순</option>
+        </select>
+      </div>
+    </div>
+    <p class="legend">
+      배지는 <strong>해당 병원의 최소가격</strong>이 같은 지역 중간값보다 얼마나 높은지를 보여 줍니다.
+      막대의 세로선이 지역 중간값, 점이 이 병원의 위치입니다.
+    </p>
+
+    <div class="rows" id="rows"></div>
+    <div class="empty" id="empty" hidden></div>
+
+    <div class="scope">
+      <strong>이 자료에 대해 알아두실 점</strong>
+      <ul>
+        <li>건강보험심사평가원이 공개한 <strong>병원급 이상</strong> 의료기관 자료입니다. 동네 의원·치과의원·한의원은 들어 있지 않습니다.</li>
+        <li>금액은 병원이 신고한 <strong>최소·최대 범위</strong>입니다. 실제 청구 금액은 재료·부위·시간대에 따라 달라질 수 있습니다.</li>
+        <li>표시된 금액은 고지의 효력이 없습니다. <strong>실제 금액은 해당 병원 고지가 우선</strong>합니다.</li>
+        <li>자료는 공공누리 제1유형(출처표시)으로 제공되며, 이 사이트는 출처를 밝혀 2차적으로 정리한 것입니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="read-title">
+    <div class="wrap">
+      <h2 id="read-title">숫자를 읽는 세 가지 규칙</h2>
+      <p class="sub">같은 항목이라도 코드와 범위가 다릅니다. 비교 전에 이 세 가지만 확인하세요.</p>
+
+      <div class="note">
+        <h3>01 · 최소와 최대</h3>
+        <p>한 병원 안에서도 부위·재료·마취 방식에 따라 금액이 달라, 병원은 최소가격과 최대비용을 함께 신고합니다.
+          비교할 때는 <strong>최소가격</strong>을 기준으로 보되, 최대가 크게 벌어진 병원은 상담 때 이유를 물어보세요.</p>
+      </div>
+      <div class="note">
+        <h3>02 · 중간값</h3>
+        <p>평균은 비싼 병원 한 곳에 쉽게 끌려갑니다. 그래서 이 사이트는 <strong>중간값(중앙값)</strong>을 기준으로 씁니다.
+          선택한 지역의 중간값과 전국 중간값을 함께 보면, 이 병원이 지역 안에서 비싼 편인지 알 수 있습니다.</p>
+      </div>
+      <div class="note">
+        <h3>03 · 적용일</h3>
+        <p>비급여 가격은 수시로 바뀝니다. 자료에는 항목별 적용 시작일이 있고, 병원이 바꾸면 다음 공개 때 반영됩니다.
+          방문 전에 병원 홈페이지의 ‘비급여 고지’ 화면이나 원무과에 한 번 더 확인하는 것이 가장 정확합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="quick-title">
+    <div class="wrap">
+      <h2 id="quick-title">많이 찾는 항목</h2>
+      <p class="sub">눌러서 바로 비교해 보세요.</p>
+      <div class="quick" id="quick">
+        <button type="button" data-item="implant">임플란트</button>
+        <button type="button" data-item="mri_spine">MRI (허리)</button>
+        <button type="button" data-item="mri_brain">MRI (뇌)</button>
+        <button type="button" data-item="room_1p">상급병실료 1인실</button>
+        <button type="button" data-item="room_2p">상급병실료 2인실</button>
+        <button type="button" data-item="ultrasound_abdomen">복부 초음파</button>
+        <button type="button" data-item="cert_diagnosis">진단서</button>
+        <button type="button" data-item="cert_en">영문 진단서</button>
+        <button type="button" data-item="endoscopy_sedation">수면 위내시경</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="guide-title">
+    <div class="wrap">
+      <h2 id="guide-title">가이드</h2>
+      <p class="sub">가격을 확인했다면, 다음은 청구와 선택입니다.</p>
+      <div class="cards">
+        <a class="card" href="guides/insurance-claim.html">
+          <span class="kicker">실손보험</span>
+          <h3>비급여 진료비, 실손보험으로 돌려받는 방법</h3>
+          <p>병원에서 챙길 서류부터 청구 기한, 반려되는 흔한 이유까지 순서대로 정리했습니다.</p>
+        </a>
+        <a class="card" href="guides/hospital-type-price.html">
+          <span class="kicker">가격 구조</span>
+          <h3>같은 검사인데 왜 병원마다 가격이 다를까</h3>
+          <p>병원 종별·지역·코드가 가격을 가르는 방식과, 상담 때 물어봐야 할 것들.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="./">
+          <span class="brand-mark" aria-hidden="true"></span>
+          진료비 지도
+        </a>
+        <p>건강보험심사평가원이 공개한 비급여 진료비 자료를 항목·지역·종별로 정리해 보여 주는 정보 사이트입니다.
+          진료나 보험 가입을 권유하지 않으며, 의학적 판단을 대신하지 않습니다.</p>
+      </div>
+      <div class="foot-links">
+        <div class="foot-col">
+          <h4>사이트</h4>
+          <a href="about.html">자료 소개</a>
+          <a href="guides/">가이드</a>
+          <a href="privacy.html">개인정보처리방침</a>
+        </div>
+        <div class="foot-col">
+          <h4>원자료</h4>
+          <a href="https://www.data.go.kr/data/15001700/openapi.do" target="_blank" rel="noopener">공공데이터포털</a>
+          <a href="https://www.hira.or.kr" target="_blank" rel="noopener">건강보험심사평가원</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <p>출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털(data.go.kr) 오픈API · 공공누리 제1유형(출처표시).</p>
+      <p>본 사이트의 금액은 고지의 효력이 없으며, 실제 진료비는 각 의료기관의 고지가 우선합니다. 병원급 이상 의료기관만 수록되어 의원급은 표시되지 않습니다.</p>
+      <p>© 2026 진료비 지도.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="data/nonpay.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
