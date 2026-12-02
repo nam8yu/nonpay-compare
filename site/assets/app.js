@@ -144,7 +144,8 @@
           '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button></td>" +
           '<td class="num">' + money(s.median) + "</td>" +
           '<td class="num">' + money(s.avg) + "</td>" +
-          '<td class="num range">' + (s.min != null ? money(s.min) + " ~ " + money(s.max) : "–") + "</td></tr>";
+          '<td class="num range">' + (s.min != null ? money(s.min) + " ~ " + money(s.max)
+            : (s.max != null ? "최고 " + money(s.max) : "–")) + "</td></tr>";
       }).join("");
       return "<tbody><tr class=\"grp\"><th scope=\"colgroup\" colspan=\"4\">" + esc(cat) + "</th></tr>" +
         body + "</tbody>";
@@ -255,7 +256,7 @@
 
     el.summary.innerHTML = [
       stat("전국 중간값", money(s.median), "병원급 이상 신고값의 중간"),
-      stat(state.sido ? state.sido + " 중간값" : "지역 선택", regionMed != null ? money(regionMed) : "–", regionHint),
+      stat(state.sido ? state.sido + " 중간값" : "시·도 중간값", regionMed != null ? money(regionMed) : "–", regionHint),
       stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다"),
       stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
