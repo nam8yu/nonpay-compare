@@ -43,7 +43,7 @@
 
     if (DATA.meta && DATA.meta.sample_mode) showSampleBar(DATA.meta);
     if (el.stamp && DATA.meta) {
-      el.stamp.textContent = "자료 기준일 " + (DATA.meta.generated_date || "—").replace(/-/g, ".");
+      el.stamp.textContent = "수집일 " + (DATA.meta.generated_date || "—").replace(/-/g, ".");
       el.stamp.title = DATA.meta.notice || "";
     }
 
@@ -312,9 +312,13 @@
         : it.data_level === "stats" ? "지역별 공개 통계" : "공개 자료 없음";
     }
     if (el.note) {
+      var asof = it.price_asof
+        ? " 병원별 가격은 심평원이 " + it.price_asof.from.slice(0, 7).replace("-", ".") +
+          "~" + it.price_asof.to.slice(0, 7).replace("-", ".") + "에 공개한 값입니다."
+        : "";
       el.note.innerHTML = it.note
-        ? "<strong>" + esc(it.name) + "</strong> — " + esc(it.note) + " 단위: " + esc(it.unit) + "."
-        : "<strong>" + esc(it.name) + "</strong> 단위: " + esc(it.unit) + ".";
+        ? "<strong>" + esc(it.name) + "</strong> — " + esc(it.note) + " 단위: " + esc(it.unit) + "." + esc(asof)
+        : "<strong>" + esc(it.name) + "</strong> 단위: " + esc(it.unit) + "." + esc(asof);
     }
 
     renderSummary(it, rows, ref);

@@ -613,6 +613,7 @@ def build_item(spec: dict, codes: list[str], official_name: str, rows: list[dict
 
     if level == "hospital":
         mins = [r["min"] for r in rows]
+        invts = [r["invt"] for r in rows if r.get("invt")]
         item["stats"] = {
             "count": len(rows),
             "min": min(mins),
@@ -621,6 +622,8 @@ def build_item(spec: dict, codes: list[str], official_name: str, rows: list[dict
             "median_source": "computed",
             "basis": "공개된 병원 최소가격의 중간값",
         }
+        if invts:
+            item["price_asof"] = {"from": min(invts), "to": max(invts)}
         item["by_sido"] = []
         for sido in SIDO_NAMES:
             sub = [r for r in rows if r["sido"] == sido]
@@ -759,6 +762,11 @@ def finish_payload(items: list[dict], hospitals: list[dict], *, sample_mode: boo
             "hospital_row_count": len(hospitals),
             "coverage": levels,
             "unavailable_items": skipped,
+            "hospital_price_asof": (
+                {"from": min(h["invt"] for h in hospitals if h.get("invt")),
+                 "to": max(h["invt"] for h in hospitals if h.get("invt"))}
+                if hospitals else None
+            ),
             "notice": (
                 "샘플 데이터입니다. 실제 병원 가격이 아니며 화면 확인용으로만 쓰세요."
                 if sample_mode else

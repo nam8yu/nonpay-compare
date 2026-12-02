@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-02T19:55:06+09:00",
+  "generated_at": "2026-12-02T20:05:00+09:00",
   "generated_date": "2026-12-02",
   "source": "건강보험심사평가원_비급여진료비정보조회서비스",
   "source_url": "https://www.data.go.kr/data/15001700/openapi.do",
@@ -31,6 +31,10 @@
     "reason": "심평원 오픈API 공개 항목에 없음"
    }
   ],
+  "hospital_price_asof": {
+   "from": "2015-09-11",
+   "to": "2016-08-01"
+  },
   "notice": "건강보험심사평가원이 공개한 자료를 그대로 정리한 것입니다. 항목에 따라 병원별 공개 여부가 다르며, 병원별 자료가 없는 항목은 심평원의 지역·종별 통계만 표시합니다. 표시 금액은 고지의 효력이 없고, 실제 금액은 해당 병원 고지가 우선합니다."
  },
  "items": [
@@ -317,6 +321,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-20"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -469,6 +477,10 @@
     "max": 750000,
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
+   },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-18"
    },
    "by_sido": [
     {
@@ -643,6 +655,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-15"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -803,6 +819,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-07"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -957,6 +977,10 @@
     "max": 4159690,
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
+   },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-08-01"
    },
    "by_sido": [
     {
@@ -1417,6 +1441,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-13"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -1590,6 +1618,10 @@
     "max": 240000,
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
+   },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-07-13"
    },
    "by_sido": [
     {
@@ -1765,6 +1797,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-09-11",
+    "to": "2016-05-11"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -1939,6 +1975,10 @@
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
    },
+   "price_asof": {
+    "from": "2015-12-30",
+    "to": "2016-05-10"
+   },
    "by_sido": [
     {
      "sido": "서울",
@@ -2107,6 +2147,10 @@
     "max": 100000,
     "median_source": "computed",
     "basis": "공개된 병원 최소가격의 중간값"
+   },
+   "price_asof": {
+    "from": "2015-12-30",
+    "to": "2016-05-03"
    },
    "by_sido": [
     {
