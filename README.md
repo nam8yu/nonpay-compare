@@ -132,7 +132,8 @@ python3 scripts/fetch_hira.py
                  "median_source": "computed", "basis": "공개된 병원 최소가격의 중간값" },
       "by_sido": [ { "sido": "인천", "count": 20, "min": 420000, "median": 470000, "max": 470000 } ],
       "by_cl":   [ { "cl": "상급종합", "count": 44, "min": 420000, "median": 620000, "max": 750000 } ],
-      "official_stats": { "median": 480000, "min": 120000, "max": 995000 }  // 참고용
+      "official_stats": { "median": 480000, "min": 120000, "max": 995000 },  // 참고용
+      "price_asof": { "from": "2015-09-11", "to": "2016-07-18" }          // 원자료 공개 시점
     }
   ],
   "hospitals": [
@@ -151,6 +152,8 @@ python3 scripts/fetch_hira.py
 - 병원별 자료가 있는 항목은 **같은 병원 집합끼리** 비교해야 배지가 어긋나지 않으므로, 지역 중간값을
   수집한 행으로 직접 계산합니다. 심평원 통계 중간값은 `official_stats` 에 참고용으로 함께 둡니다.
 - `hospitals[].invt` 는 원자료 `invtDt`(조사·공개 시점)입니다. 적용 시작·종료일은 이 API에 없습니다.
+- **병원별 가격은 2015~2016년 공개분입니다** (`meta.hospital_price_asof`, `items[].price_asof`).
+  지역·종별 통계(`stdDate`)는 2026-12-02 기준입니다. 이 차이는 화면·about에 명시합니다.
 - `hospitals[].item` 은 `items[].id` 와 같은 값입니다(조인 키).
 
 ---
