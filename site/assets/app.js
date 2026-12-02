@@ -25,7 +25,7 @@
     cl: $("#cl"), sort: $("#sort"), rows: $("#rows"), count: $("#count"),
     summary: $("#summary"), empty: $("#empty"), reset: $("#reset"),
     quick: $("#quick"), note: $("#item-note"), stamp: $("#stamp"),
-    title: $("#results-title")
+    title: $("#results-title"), sortWrap: $(".sort"), legend: $(".legend")
   };
 
   var state = { item: "", sido: "", sggu: "", cl: "", q: "", sort: "low" };
@@ -71,7 +71,11 @@
   /* ── URL ──────────────────────────────────────────────── */
   function readUrl() {
     var p = new URLSearchParams(location.search);
-    var firstItem = DATA.items.length ? DATA.items[0].id : "";
+    var firstItem = "";
+    for (var i = 0; i < DATA.items.length; i++) {          // 첫 화면은 병원별 자료가 있는 항목으로
+      if (DATA.items[i].data_level === "hospital") { firstItem = DATA.items[i].id; break; }
+    }
+    if (!firstItem) firstItem = DATA.items.length ? DATA.items[0].id : "";
     state.item = itemsById[p.get("item")] ? p.get("item") : firstItem;
     state.sido = p.get("sido") || "";
     state.sggu = p.get("sggu") || "";
@@ -299,8 +303,10 @@
 
     if (el.count) {
       el.count.textContent = it.data_level === "hospital" ? rows.length + "곳"
-        : it.data_level === "stats" ? "지역별 통계" : "자료 없음";
+        : it.data_level === "stats" ? (it.by_sido || []).length + "개 시도" : "자료 없음";
     }
+    if (el.sortWrap) el.sortWrap.hidden = it.data_level !== "hospital";
+    if (el.legend) el.legend.hidden = it.data_level !== "hospital";
     if (el.title) {
       el.title.textContent = it.data_level === "hospital" ? "병원별 공개 가격"
         : it.data_level === "stats" ? "지역별 공개 통계" : "공개 자료 없음";
@@ -369,7 +375,8 @@
       stat(ref ? ref.label : "중간값", ref ? money(ref.value) : "–", src),
       stat(hasRows ? "가장 낮은 최소가격" : "공개된 최소가격", money(lo), loHosp ? loHosp.name : (hasRows ? "–" : "전국 최저")),
       stat(hasRows ? "최고 최소가격" : "공개된 최대비용", money(hi),
-        lo && hi && lo ? "최저가의 " + (hi / lo).toFixed(1) + "배" : "–")
+        hasRows ? (lo && hi && lo ? "최저가의 " + (hi / lo).toFixed(1) + "배" : "–")
+                : (it.data_level === "stats" ? "심평원 공개 통계" : "–"))
     ].join("");
   }
 
