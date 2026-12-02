@@ -245,7 +245,7 @@
     else if (!row) regionHint = "이 지역 자료 없음";
     else if (diff == null) regionHint = "비교 불가";
     else if (Math.abs(diff) < 1) regionHint = "전국과 같은 수준";
-    else regionHint = "전국보다 " + pct(Math.abs(diff)) + (diff > 0 ? " 높음" : " 낮음");
+    else regionHint = "전국보다 " + Math.round(Math.abs(diff)) + "% " + (diff > 0 ? "높음" : "낮음");
 
     var clRows = (it.by_cl || []).slice().sort(function (a, b) { return b.median - a.median; });
     var spread = clRows.length > 1 && clRows[clRows.length - 1].median
