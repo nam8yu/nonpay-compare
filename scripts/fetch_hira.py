@@ -487,6 +487,11 @@ def build_item(spec: dict, cl_stats: dict, sido_stats: dict) -> dict | None:
     std_dates = sorted({norm_date(r.get("stdDate", "")) for r in cl_rows if r.get("stdDate")})
     first = cl_rows[0]
     official_name = first.get("npayKorNm", "")
+    if len(codes) > 1:
+        # 코드가 여러 개면 첫 코드 이름만 쓰면 오해를 준다. 공통 상위 항목명까지만 쓴다.
+        parts = official_name.split("/")
+        if len(parts) >= 2:
+            official_name = "/".join(parts[:2])
 
     return {
         "id": spec["id"],

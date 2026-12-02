@@ -27,6 +27,10 @@
     if (r === 0) return "0%";
     return (r > 0 ? "+" : "\u2212") + Math.abs(r) + "%";
   }
+  function subject(word) {
+    var last = String(word || "").charCodeAt(String(word || "").length - 1) - 0xac00;
+    return last >= 0 && last < 11172 && last % 28 !== 0 ? "이" : "가";
+  }
   function deltaClass(n) {
     if (n == null) return "mid";
     if (Math.abs(n) < 3) return "mid";
@@ -293,9 +297,19 @@
         "</button>";
     }).join("");
     if (el.regionNote) {
-      el.regionNote.textContent = missing.length
-        ? "표시되지 않은 지역: " + missing.join(", ") + " — 이 항목의 신고 자료가 없는 지역입니다."
-        : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.";
+      var parts = [];
+      if (missing.length) {
+        parts.push("표시되지 않은 지역: " + missing.join(", ") + " — 이 항목의 신고 자료가 없는 지역입니다.");
+      }
+      var codeCount = (it.codes || []).length;
+      var partial = codeCount > 1 ? rows.filter(function (r) { return r.n && r.n < codeCount; }) : [];
+      if (partial.length) {
+        parts.push("일부 지역은 코드 " + codeCount + "개 중 일부만 신고되어 있습니다: " +
+          partial.slice(0, 6).map(function (r) { return r.sido + " " + r.n + "개"; }).join(", ") +
+          (partial.length > 6 ? " 외" : "") + ".");
+      }
+      parts.push("지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
+      el.regionNote.textContent = parts.join(" ");
     }
   }
 
@@ -335,7 +349,7 @@
         el.clInsight.textContent = hi.cl + " 통계가 한 가지 값(" + money(hi.median) +
           ")으로만 모여 있어 참고용입니다.";
       } else {
-        el.clInsight.textContent = hi.cl + "이(가) " + lo.cl + "보다 " +
+        el.clInsight.textContent = hi.cl + subject(hi.cl) + " " + lo.cl + "보다 " +
           (hi.median / lo.median).toFixed(1) + "배 높습니다. " +
           money(hi.median) + " vs " + money(lo.median);
       }
