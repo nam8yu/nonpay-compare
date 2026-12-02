@@ -402,9 +402,13 @@ def norm_date(raw: str) -> str:
 
 
 def norm_sggu(sido: str, sggu: str) -> str:
-    """'인천검단구' → '검단구'. 시·도 이름이 앞에 붙어 오는 경우만 떼어 낸다."""
+    """'인천검단구' → '검단구'. 시·도 이름이 앞에 붙어 오는 경우만 떼어 낸다.
+
+    '제주시'처럼 시·도 이름으로 시작하는 정상 지명이 있으므로, 떼고 나면
+    두 글자 이상 남을 때만 뗀다('제주시' → '시' 가 되면 안 된다).
+    """
     s = (sggu or "").strip()
-    if sido and s.startswith(sido) and len(s) > len(sido):
+    if sido and s.startswith(sido) and len(s) - len(sido) >= 2:
         return s[len(sido):].strip()
     return s
 
