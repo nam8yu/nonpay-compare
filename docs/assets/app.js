@@ -1,11 +1,19 @@
-/* 진료비 지도 — 필터 · 비교 로직
+/* 진료비 지도 — 2026 지역·종별 통계 비교
    데이터는 site/data/nonpay.js (window.NONPAY_DATA) 에서 읽는다.
-   scripts/fetch_hira.py 가 만든 파일이며, 없으면 data/nonpay.json 을 fetch 한다. */
+   scripts/fetch_hira.py 가 만드는 파일이며, 구조는 schema 2:
+     meta{standard_date, item_count, sidos, cl_types, ...}
+     items[{id, name, category, unit, official_name, note, standard_date,
+            stats{median, avg, min, max, basis, code_count},
+            by_sido[{sido, median, avg, min, max, n}],
+            by_cl[{cl, median, avg, min, max, n}],
+            variants[{name, median, avg, min, max, official_name}]}]
+   병원별 개별 가격은 쓰지 않는다(2015~2016년 자료라 지금 가격과 다르다). */
 (function () {
   "use strict";
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var won = new Intl.NumberFormat("ko-KR");
+  var CL_ORDER = ["상급종합", "종합병원", "병원"];
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -14,87 +22,76 @@
   }
   function money(n) { return n == null ? "–" : won.format(n) + "원"; }
   function pct(n) {
-    var sign = n > 0 ? "+" : n < 0 ? "\u2212" : "";
-    return sign + Math.abs(Math.round(n)) + "%";
+    if (n == null || !isFinite(n)) return "–";
+    var r = Math.round(n);
+    if (r === 0) return "0%";
+    return (r > 0 ? "+" : "\u2212") + Math.abs(r) + "%";
+  }
+  function deltaClass(n) {
+    if (n == null) return "mid";
+    if (Math.abs(n) < 3) return "mid";
+    return n > 0 ? "up" : "down";
   }
 
-  var CL_ORDER = ["상급종합", "종합병원", "병원", "요양병원", "치과병원", "한방병원", "정신병원"];
-
   var el = {
-    item: $("#item"), sido: $("#sido"), sggu: $("#sggu"), q: $("#q"),
-    cl: $("#cl"), sort: $("#sort"), rows: $("#rows"), count: $("#count"),
-    summary: $("#summary"), empty: $("#empty"), reset: $("#reset"),
-    quick: $("#quick"), note: $("#item-note"), stamp: $("#stamp"),
-    title: $("#results-title"), sortWrap: $(".sort"), legend: $(".legend")
+    item: $("#item"), sido: $("#sido"), quick: $("#quick"),
+    summary: $("#summary"), region: $("#region-list"), regionNote: $("#region-note"),
+    cl: $("#cl-list"), clInsight: $("#cl-insight"),
+    detail: $("#item-detail"), table: $("#all-items"),
+    quote: $("#quote"), quoteOut: $("#quote-result"), quoteClear: $("#quote-clear"),
+    stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count")
   };
 
-  var state = { item: "", sido: "", sggu: "", cl: "", q: "", sort: "low" };
-  var DATA, itemsById, hospitalsByItem;
+  var DATA, items = {}, sidos = [];
+  var state = { item: "", sido: "", quote: null };
 
   /* ── 데이터 준비 ───────────────────────────────────────── */
   function boot(data) {
     DATA = data;
-    itemsById = {};
-    hospitalsByItem = {};
-    DATA.items.forEach(function (it) { itemsById[it.id] = it; });
-    DATA.hospitals.forEach(function (h) {
-      (hospitalsByItem[h.item] = hospitalsByItem[h.item] || []).push(h);
-    });
+    data.items.forEach(function (it) { items[it.id] = it; });
+    sidos = (data.meta && data.meta.sidos) || [];
 
-    if (DATA.meta && DATA.meta.sample_mode) showSampleBar(DATA.meta);
-    if (el.stamp && DATA.meta) {
-      el.stamp.textContent = "수집일 " + (DATA.meta.generated_date || "—").replace(/-/g, ".");
-      el.stamp.title = DATA.meta.notice || "";
+    if (data.meta && data.meta.sample_mode) showSampleBar();
+    if (el.stamp && data.meta) {
+      el.stamp.textContent = "자료 기준일 " + (data.meta.standard_date || "—").replace(/-/g, ". ");
     }
+    if (el.count) el.count.textContent = data.items.length;
+    if (el.sdCount) el.sdCount.textContent = sidos.length;
 
     readUrl();
     buildItemSelect();
     buildSidoSelect();
-    buildClChips();
-    if (el.sort) el.sort.value = state.sort;
+    buildQuick();
+    buildAllTable();
     bind();
     render();
   }
 
-  function showSampleBar(meta) {
-    if (document.querySelector(".sample-bar")) return;
+  function showSampleBar() {
+    if ($(".sample-bar")) return;
     var bar = document.createElement("div");
     bar.className = "sample-bar";
     bar.setAttribute("role", "status");
-    bar.innerHTML =
-      '<div class="wrap"><strong>샘플 데이터 모드</strong>' +
-      "<span>화면 확인용 가상 데이터입니다. 실제 병원 가격이 아닙니다. " +
-      "공공데이터포털 인증키를 넣고 수집 스크립트를 실행하면 실제 자료로 바뀝니다.</span></div>";
+    bar.innerHTML = '<div class="wrap"><strong>샘플 데이터 모드</strong>' +
+      "<span>화면 확인용 가상 숫자입니다. 실제 병원 가격이 아닙니다. 인증키를 넣고 수집 스크립트를 실행하면 실제 통계로 바뀝니다.</span></div>";
     document.body.insertBefore(bar, document.body.firstChild);
   }
 
   /* ── URL ──────────────────────────────────────────────── */
   function readUrl() {
     var p = new URLSearchParams(location.search);
-    var firstItem = "";
-    for (var i = 0; i < DATA.items.length; i++) {          // 첫 화면은 병원별 자료가 있는 항목으로
-      if (DATA.items[i].data_level === "hospital") { firstItem = DATA.items[i].id; break; }
-    }
-    if (!firstItem) firstItem = DATA.items.length ? DATA.items[0].id : "";
-    state.item = itemsById[p.get("item")] ? p.get("item") : firstItem;
-    state.sido = p.get("sido") || "";
-    state.sggu = p.get("sggu") || "";
-    state.cl = p.get("cl") || "";
-    state.q = p.get("q") || "";
-    state.sort = ["low", "high", "gap", "name"].indexOf(p.get("sort")) >= 0 ? p.get("sort") : "low";
+    var first = DATA.items.length ? DATA.items[0].id : "";
+    state.item = items[p.get("item")] ? p.get("item") : first;
+    var s = p.get("sido") || "";
+    state.sido = sidos.indexOf(s) >= 0 ? s : "";
   }
 
   function writeUrl() {
     var p = new URLSearchParams();
     if (state.item) p.set("item", state.item);
     if (state.sido) p.set("sido", state.sido);
-    if (state.sggu) p.set("sggu", state.sggu);
-    if (state.cl) p.set("cl", state.cl);
-    if (state.q) p.set("q", state.q);
-    if (state.sort !== "low") p.set("sort", state.sort);
-    var qs = p.toString();
     try {
-      history.replaceState(null, "", qs ? "?" + qs : location.pathname);
+      history.replaceState(null, "", p.toString() ? "?" + p.toString() : location.pathname);
     } catch (err) {
       /* file:// 로 열면 주소 변경이 막힐 수 있습니다. 화면은 그대로 동작합니다. */
     }
@@ -109,315 +106,335 @@
       groups[it.category].push(it);
     });
     el.item.innerHTML = order.map(function (cat) {
-      return '<optgroup label="' + esc(cat) + '">' +
-        groups[cat].map(function (it) {
-          return '<option value="' + esc(it.id) + '">' + esc(it.name) + "</option>";
-        }).join("") + "</optgroup>";
+      return '<optgroup label="' + esc(cat) + '">' + groups[cat].map(function (it) {
+        return '<option value="' + esc(it.id) + '">' + esc(it.name) + "</option>";
+      }).join("") + "</optgroup>";
     }).join("");
     el.item.value = state.item;
   }
 
-  function sidoList() {
-    var seen = {}, out = [];
-    DATA.items.forEach(function (it) {
-      (it.by_sido || []).forEach(function (r) {
-        if (!seen[r.sido]) { seen[r.sido] = 1; out.push(r.sido); }
-      });
-    });
-    return out;
-  }
-
   function buildSidoSelect() {
     if (!el.sido) return;
-    el.sido.innerHTML = '<option value="">전국</option>' +
-      sidoList().map(function (s) {
-        return '<option value="' + esc(s) + '">' + esc(s) + "</option>";
-      }).join("");
-    el.sido.value = state.sido;
-    buildSgguSelect();
-  }
-
-  function sgguList() {
-    var rows = hospitalsByItem[state.item] || [];
-    var seen = {}, out = [];
-    rows.forEach(function (h) {
-      if (state.sido && h.sido !== state.sido) return;
-      if (!seen[h.sggu]) { seen[h.sggu] = 1; out.push(h.sggu); }
-    });
-    return out.sort(function (a, b) { return a.localeCompare(b, "ko"); });
-  }
-
-  function buildSgguSelect() {
-    if (!el.sggu) return;
-    var list = sgguList();
-    el.sggu.innerHTML = '<option value="">전체</option>' +
-      list.map(function (s) {
-        return '<option value="' + esc(s) + '">' + esc(s) + "</option>";
-      }).join("");
-    if (list.indexOf(state.sggu) < 0) state.sggu = "";
-    el.sggu.value = state.sggu;
-    el.sggu.disabled = !list.length;
-  }
-
-  function buildClChips() {
-    if (!el.cl) return;
-    var it = itemsById[state.item];
-    var counts = {};
-    (it.by_cl || []).forEach(function (r) { counts[r.cl] = r.count; });
-    var present = CL_ORDER.filter(function (c) { return counts[c]; });
-    var html = '<button type="button" class="chip" data-cl="" aria-pressed="' +
-      (state.cl === "" ? "true" : "false") + '">전체</button>';
-    html += present.map(function (c) {
-      return '<button type="button" class="chip" data-cl="' + esc(c) + '" aria-pressed="' +
-        (state.cl === c ? "true" : "false") + '">' + esc(c) +
-        '<span class="n">' + counts[c] + "</span></button>";
+    el.sido.innerHTML = '<option value="">전국</option>' + sidos.map(function (s) {
+      return '<option value="' + esc(s) + '">' + esc(s) + "</option>";
     }).join("");
-    el.cl.innerHTML = html;
+    el.sido.value = state.sido;
+  }
+
+  function buildQuick() {
+    if (!el.quick) return;
+    var picks = ["dose", "mri_spine", "us_abdomen", "implant", "endo_sedation",
+                 "room_1p", "shingles", "cert_diagnosis"];
+    el.quick.innerHTML = picks.filter(function (id) { return items[id]; }).map(function (id) {
+      return '<button type="button" data-item="' + esc(id) + '">' + esc(items[id].name) + "</button>";
+    }).join("");
+  }
+
+  function buildAllTable() {
+    if (!el.table) return;
+    var groups = {}, order = [];
+    DATA.items.forEach(function (it) {
+      if (!groups[it.category]) { groups[it.category] = []; order.push(it.category); }
+      groups[it.category].push(it);
+    });
+    el.table.innerHTML = order.map(function (cat) {
+      var body = groups[cat].map(function (it) {
+        var s = it.stats || {};
+        return "<tr><td>" +
+          '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button></td>" +
+          '<td class="num">' + money(s.median) + "</td>" +
+          '<td class="num">' + money(s.avg) + "</td>" +
+          '<td class="num range">' + (s.min != null ? money(s.min) + " ~ " + money(s.max) : "–") + "</td></tr>";
+      }).join("");
+      return "<tbody><tr class=\"grp\"><th scope=\"colgroup\" colspan=\"4\">" + esc(cat) + "</th></tr>" +
+        body + "</tbody>";
+    }).join("");
   }
 
   function bind() {
     el.item && el.item.addEventListener("change", function () {
       state.item = el.item.value;
-      state.cl = "";
-      buildSgguSelect();
-      buildClChips();
+      state.quote = null;
+      if (el.quote) el.quote.value = "";
       render();
+      scrollToCompare();
     });
     el.sido && el.sido.addEventListener("change", function () {
       state.sido = el.sido.value;
-      buildSgguSelect();
       render();
     });
-    el.sggu && el.sggu.addEventListener("change", function () {
-      state.sggu = el.sggu.value; render();
+    el.quick && el.quick.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-item]");
+      if (b) pickItem(b.getAttribute("data-item"));
     });
-    el.cl && el.cl.addEventListener("click", function (e) {
-      var btn = e.target.closest(".chip");
-      if (!btn) return;
-      var v = btn.getAttribute("data-cl") || "";
-      state.cl = state.cl === v ? "" : v;
-      Array.prototype.forEach.call(el.cl.querySelectorAll(".chip"), function (b) {
-        b.setAttribute("aria-pressed", (b.getAttribute("data-cl") || "") === state.cl ? "true" : "false");
-      });
+    el.table && el.table.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-item]");
+      if (b) pickItem(b.getAttribute("data-item"));
+    });
+    el.region && el.region.addEventListener("click", function (e) {
+      var row = e.target.closest("[data-sido]");
+      if (!row) return;
+      var s = row.getAttribute("data-sido");
+      state.sido = state.sido === s ? "" : s;
+      if (el.sido) el.sido.value = state.sido;
       render();
     });
-    el.q && el.q.addEventListener("input", debounce(function () {
-      state.q = el.q.value.trim(); render();
-    }, 160));
-    el.sort && el.sort.addEventListener("change", function () {
-      state.sort = el.sort.value; render();
+    el.quote && el.quote.addEventListener("input", function () {
+      var digits = el.quote.value.replace(/[^\d]/g, "");
+      state.quote = digits ? parseInt(digits, 10) : null;
+      el.quote.value = digits ? won.format(parseInt(digits, 10)) : "";
+      renderQuote();
     });
-    el.reset && el.reset.addEventListener("click", function () {
-      state = { item: state.item, sido: "", sggu: "", cl: "", q: "", sort: "low" };
-      if (el.q) el.q.value = "";
-      if (el.sido) el.sido.value = "";
-      if (el.sort) el.sort.value = "low";
-      buildSgguSelect();
-      buildClChips();
-      render();
+    el.quoteClear && el.quoteClear.addEventListener("click", function () {
+      state.quote = null;
+      if (el.quote) { el.quote.value = ""; el.quote.focus(); }
+      renderQuote();
     });
-    if (el.quick) {
-      el.quick.addEventListener("click", function (e) {
-        var b = e.target.closest("button[data-item]");
-        if (!b) return;
-        state.item = b.getAttribute("data-item");
-        state.cl = "";
-        state.q = "";
-        if (el.q) el.q.value = "";
-        if (el.item) el.item.value = state.item;
-        buildSgguSelect();
-        buildClChips();
-        render();
-        var anchor = document.getElementById("compare");
-        if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
+    el.quoteOut && el.quoteOut.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-quote]");
+      if (!b || !el.quote) return;
+      var v = parseInt(b.getAttribute("data-quote"), 10);
+      state.quote = v || null;
+      el.quote.value = v ? won.format(v) : "";
+      renderQuote();
+    });
   }
 
-  function debounce(fn, ms) {
-    var t;
-    return function () { clearTimeout(t); t = setTimeout(fn, ms); };
+  function pickItem(id) {
+    if (!items[id]) return;
+    state.item = id;
+    state.quote = null;
+    if (el.item) el.item.value = id;
+    if (el.quote) el.quote.value = "";
+    render();
+    scrollToCompare();
   }
 
-  /* ── 계산 ─────────────────────────────────────────────── */
-  function regionRef(item, sido) {
-    var src = (item.stats && item.stats.median_source) || "computed";
-    if (sido) {
-      var hit = (item.by_sido || []).filter(function (r) { return r.sido === sido; })[0];
-      if (hit && hit.median) {
-        return { value: hit.median, label: sido + " 중간값", n: hit.count, src: src };
-      }
-    }
-    if (item.stats && item.stats.median) {
-      return {
-        value: item.stats.median,
-        label: (sido ? sido + " 자료 없음 · 전국 중간값" : "전국 중간값"),
-        n: item.stats.count,
-        src: src
-      };
-    }
-    return null;
+  function scrollToCompare() {
+    var anchor = document.getElementById("compare");
+    if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function medianSourceLabel(src) {
-    if (src === "official") return "심평원 공개 통계";
-    if (src === "official_aggregate") return "심평원 통계(항목별 중앙값)";
-    if (src === "sample") return "샘플 값";
-    if (src === "none") return "자료 없음";
-    return "수집 자료로 계산";
-  }
-
-  function currentRows() {
-    var rows = (hospitalsByItem[state.item] || []).slice();
-    if (state.sido) rows = rows.filter(function (h) { return h.sido === state.sido; });
-    if (state.sggu) rows = rows.filter(function (h) { return h.sggu === state.sggu; });
-    if (state.cl) rows = rows.filter(function (h) { return h.cl === state.cl; });
-    if (state.q) {
-      var q = state.q.toLowerCase();
-      rows = rows.filter(function (h) {
-        return (h.name || "").toLowerCase().indexOf(q) >= 0 ||
-          (h.sggu || "").toLowerCase().indexOf(q) >= 0;
-      });
-    }
-    return rows;
+  /* ── 현재 선택 계산 ───────────────────────────────────── */
+  function currentSidoRow(it) {
+    if (!state.sido) return null;
+    return (it.by_sido || []).filter(function (r) { return r.sido === state.sido; })[0] || null;
   }
 
   /* ── 렌더 ─────────────────────────────────────────────── */
   function render() {
-    var it = itemsById[state.item];
+    var it = items[state.item];
     if (!it) return;
-    var ref = regionRef(it, state.sido);
-    var rows = currentRows();
-
-    rows.forEach(function (h) {
-      h._delta = ref && ref.value ? ((h.min - ref.value) / ref.value) * 100 : null;
-    });
-
-    var sorters = {
-      low: function (a, b) { return a.min - b.min || a.name.localeCompare(b.name, "ko"); },
-      high: function (a, b) { return b.min - a.min || a.name.localeCompare(b.name, "ko"); },
-      gap: function (a, b) { return (a._delta == null ? 9e9 : a._delta) - (b._delta == null ? 9e9 : b._delta); },
-      name: function (a, b) { return a.name.localeCompare(b.name, "ko"); }
-    };
-    rows.sort(sorters[state.sort] || sorters.low);
-
-    if (el.count) {
-      el.count.textContent = it.data_level === "hospital" ? rows.length + "곳"
-        : it.data_level === "stats" ? (it.by_sido || []).length + "개 시도" : "";
-    }
-    if (el.sortWrap) el.sortWrap.style.display = it.data_level === "hospital" ? "" : "none";
-    if (el.legend) el.legend.style.display = it.data_level === "hospital" ? "" : "none";
-    if (el.title) {
-      el.title.textContent = it.data_level === "hospital" ? "병원별 공개 가격"
-        : it.data_level === "stats" ? "지역별 공개 통계" : "공개 자료 없음";
-    }
-    if (el.note) {
-      var asof = it.price_asof
-        ? " 병원별 가격은 심평원이 " + it.price_asof.from.slice(0, 7).replace("-", ".") +
-          "~" + it.price_asof.to.slice(0, 7).replace("-", ".") + "에 공개한 값입니다."
-        : "";
-      el.note.innerHTML = it.note
-        ? "<strong>" + esc(it.name) + "</strong> — " + esc(it.note) + " 단위: " + esc(it.unit) + "." + esc(asof)
-        : "<strong>" + esc(it.name) + "</strong> 단위: " + esc(it.unit) + "." + esc(asof);
-    }
-
-    renderSummary(it, rows, ref);
-
-    var domain = { lo: Infinity, hi: -Infinity };
-    rows.forEach(function (h) { if (h.min < domain.lo) domain.lo = h.min; if (h.max > domain.hi) domain.hi = h.max; });
-
-    if (!rows.length) {
-      if (el.rows) el.rows.innerHTML = "";
-      if (el.empty) {
-        el.empty.hidden = false;
-        el.empty.innerHTML = emptyHtml(it);
-      }
-    } else {
-      if (el.empty) el.empty.hidden = true;
-      if (el.rows) el.rows.innerHTML = rows.map(function (h) { return rowHtml(h, it, ref, domain); }).join("");
-    }
+    renderSummary(it);
+    renderRegion(it);
+    renderCl(it);
+    renderDetail(it);
+    renderQuote();
     writeUrl();
   }
 
-  function emptyHtml(it) {
-    if (it.data_level === "none") {
-      return "<strong>이 항목은 심평원 공개자료에 없습니다.</strong>" +
-        "<p>건강보험심사평가원 오픈API의 병원별 비급여 공개 항목(54개)에 “" + esc(it.name) + "”이(가) 들어 있지 않습니다. " +
-        "자료가 없다는 뜻이며, 가격이 없다는 뜻은 아닙니다. 해당 병원의 비급여 고지나 원무과에 확인하세요.</p>";
-    }
-    if (it.data_level === "stats") {
-      var body = (it.by_sido || []).map(function (r) {
-        return "<tr><th scope=\"row\">" + esc(r.sido) + "</th><td>" + money(r.median) +
-          "</td><td>" + money(r.min) + "</td><td>" + money(r.max) + "</td></tr>";
-      }).join("");
-      return "<strong>이 항목은 병원별 가격이 공개되지 않습니다.</strong>" +
-        "<p>심평원이 공개하는 것은 지역·종별 통계뿐입니다. 병원 한 곳을 고르는 대신, " +
-        "아래 지역별 중간값으로 대략의 수준을 가늠해 보세요. 위에서 시·도를 고르면 그 지역 값이 요약에 표시됩니다.</p>" +
-        (body ? "<div class=\"table-wrap\"><table><caption>" + esc(it.name) + " 지역별 중간값</caption>" +
-          "<thead><tr><th scope=\"col\">지역</th><th scope=\"col\">중간값</th>" +
-          "<th scope=\"col\">최소</th><th scope=\"col\">최대</th></tr></thead><tbody>" + body + "</tbody></table></div>" : "");
-    }
-    return "<strong>이 조건에 맞는 병원이 없습니다.</strong>" +
-      "<p>지역이나 종별 필터를 넓혀 보세요. 이 자료에는 병원급 이상 의료기관만 들어 있어 동네 의원은 나오지 않습니다.</p>";
-  }
-
-  function renderSummary(it, rows, ref) {
+  function renderSummary(it) {
     if (!el.summary) return;
-    var mins = rows.map(function (h) { return h.min; });
-    var hasRows = mins.length > 0;
-    var lo = hasRows ? Math.min.apply(null, mins) : (it.stats ? it.stats.min : null);
-    var hi = hasRows ? Math.max.apply(null, mins) : (it.stats ? it.stats.max : null);
-    var loHosp = rows.filter(function (h) { return h.min === lo; })[0];
-    var src = medianSourceLabel(ref ? ref.src : (it.stats && it.stats.median_source));
-    var place = state.sido ? state.sido + (state.sggu ? " " + state.sggu : "") : "전국";
-    var first = it.data_level === "hospital"
-      ? stat("표시 중인 병원", rows.length + "<small>곳</small>", place)
-      : stat("자료 구분", it.data_level === "stats" ? "심평원 통계" : "자료 없음", place);
+    var s = it.stats || {};
+    var row = currentSidoRow(it);
+    var regionMed = row ? row.median : null;
+    var diff = regionMed != null && s.median ? ((regionMed - s.median) / s.median) * 100 : null;
+    var regionHint;
+    if (!state.sido) regionHint = sidos.length + "개 시·도 중 선택";
+    else if (!row) regionHint = "이 지역 자료 없음";
+    else if (diff == null) regionHint = "비교 불가";
+    else if (Math.abs(diff) < 1) regionHint = "전국과 같은 수준";
+    else regionHint = "전국보다 " + pct(Math.abs(diff)) + (diff > 0 ? " 높음" : " 낮음");
+
+    var clRows = (it.by_cl || []).slice().sort(function (a, b) { return b.median - a.median; });
+    var spread = clRows.length > 1 && clRows[clRows.length - 1].median
+      ? (clRows[0].median / clRows[clRows.length - 1].median) : null;
+    var spreadHint = clRows.length > 1
+      ? clRows[0].cl + " ↔ " + clRows[clRows.length - 1].cl
+      : (clRows.length ? clRows[0].cl + " 통계만 공개" : "자료 없음");
 
     el.summary.innerHTML = [
-      first,
-      stat(ref ? ref.label : "중간값", ref ? money(ref.value) : "–", src),
-      stat(hasRows ? "가장 낮은 최소가격" : "공개된 최소가격", money(lo),
-        loHosp ? loHosp.name : (hasRows ? "–" : (it.data_level === "stats" ? "전국 최저" : "–"))),
-      stat(hasRows ? "최고 최소가격" : "공개된 최대비용", money(hi),
-        hasRows ? (lo && hi && lo ? "최저가의 " + (hi / lo).toFixed(1) + "배" : "–")
-                : (it.data_level === "stats" ? "심평원 공개 통계" : "–"))
+      stat("전국 중간값", money(s.median), "병원급 이상 신고값의 중간"),
+      stat(state.sido ? state.sido + " 중간값" : "지역 선택", regionMed != null ? money(regionMed) : "–", regionHint),
+      stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다"),
+      stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
   }
 
   function stat(label, value, hint) {
-    return '<div class="stat"><dt>' + esc(label) + "</dt><dd>" + value +
-      '<span class="hint">' + esc(hint) + "</span></dd></div>";
+    return '<div class="stat"><span class="s-label">' + esc(label) + '</span>' +
+      '<span class="s-value">' + value + "</span>" +
+      '<span class="hint">' + esc(hint || "") + "</span></div>";
   }
 
-  function rowHtml(h, it, ref, domain) {
-    var delta = h._delta;
-    var cls = delta == null ? "mid" : Math.abs(delta) < 3 ? "mid" : delta > 0 ? "up" : "down";
-    var badgeText = delta == null ? "–" : Math.abs(delta) < 3 ? "비슷함" : pct(delta);
+  function renderRegion(it) {
+    if (!el.region) return;
+    var s = it.stats || {};
+    var rows = (it.by_sido || []).slice().sort(function (a, b) { return b.median - a.median; });
+    if (!rows.length) {
+      el.region.innerHTML = '<p class="plain">이 항목은 지역별 통계가 없습니다.</p>';
+      if (el.regionNote) el.regionNote.textContent = "";
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (r) { return r.median; }));
+    var missing = sidos.filter(function (name) {
+      return !rows.some(function (r) { return r.sido === name; });
+    });
+    el.region.innerHTML = rows.map(function (r) {
+      var d = s.median ? ((r.median - s.median) / s.median) * 100 : null;
+      var on = r.sido === state.sido;
+      return '<button type="button" class="srow' + (on ? " on" : "") + '" data-sido="' + esc(r.sido) +
+        '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="sname">' + esc(r.sido) + "</span>" +
+        '<span class="sbar"><i style="width:' + Math.max(3, (r.median / max) * 100).toFixed(1) + '%"></i></span>' +
+        '<span class="sval">' + money(r.median) + "</span>" +
+        '<span class="sdelta ' + deltaClass(d) + '">' + pct(d) + "</span>" +
+        "</button>";
+    }).join("");
+    if (el.regionNote) {
+      el.regionNote.textContent = missing.length
+        ? "표시되지 않은 지역: " + missing.join(", ") + " — 이 항목의 신고 자료가 없는 지역입니다."
+        : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.";
+    }
+  }
 
-    var span = domain.hi - domain.lo;
-    var pos = span > 0 ? ((h.min - domain.lo) / span) * 100 : 50;
-    var medPos = ref && span > 0 && ref.value != null
-      ? Math.min(100, Math.max(0, ((ref.value - domain.lo) / span) * 100)) : 50;
+  function renderCl(it) {
+    if (!el.cl) return;
+    var rows = (it.by_cl || []).slice().sort(function (a, b) {
+      return CL_ORDER.indexOf(a.cl) - CL_ORDER.indexOf(b.cl);
+    });
+    if (!rows.length) {
+      el.cl.innerHTML = '<p class="plain">이 항목은 종별 통계가 없습니다.</p>';
+      if (el.clInsight) el.clInsight.textContent = "";
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (r) { return r.median; }));
+    var national = (it.stats || {}).median;
+    el.cl.innerHTML = rows.map(function (r) {
+      var d = national ? ((r.median - national) / national) * 100 : null;
+      return '<div class="clcard">' +
+        '<div class="cl-top"><span class="cl-name">' + esc(r.cl) + "</span>" +
+        '<strong class="cl-price">' + money(r.median) + "</strong></div>" +
+        '<div class="clbar"><i style="width:' + Math.max(4, (r.median / max) * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="cl-foot"><span class="badge ' + deltaClass(d) + '">' + pct(d) + "</span>" +
+        '<span class="cl-note">전국 중간값 대비</span></div>' +
+        "</div>";
+    }).join("");
+    if (el.clInsight) {
+      var hi = rows.slice().sort(function (a, b) { return b.median - a.median; })[0];
+      var lo = rows.slice().sort(function (a, b) { return a.median - b.median; })[0];
+      if (rows.length === 1) {
+        var one = rows[0];
+        el.clInsight.textContent = "이 항목은 " + one.cl + " 통계만 공개되어 있습니다." +
+          (one.min != null && one.min === one.max
+            ? " 신고된 값이 " + money(one.median) + " 하나뿐이라 참고용으로만 보세요." : "");
+      } else if (hi.median === lo.median && hi.cl !== lo.cl) {
+        el.clInsight.textContent = "공개된 종별 중간값이 모두 " + money(hi.median) + "으로 같습니다.";
+      } else if (hi.min != null && hi.min === hi.max && hi.median === hi.avg) {
+        el.clInsight.textContent = hi.cl + " 통계가 한 가지 값(" + money(hi.median) +
+          ")으로만 모여 있어 참고용입니다.";
+      } else {
+        el.clInsight.textContent = hi.cl + "이(가) " + lo.cl + "보다 " +
+          (hi.median / lo.median).toFixed(1) + "배 높습니다. " +
+          money(hi.median) + " vs " + money(lo.median);
+      }
+    }
+  }
 
-    var nameHtml = h.url
-      ? '<a href="' + esc(h.url) + '" target="_blank" rel="noopener nofollow">' + esc(h.name) + "</a>"
-      : esc(h.name);
+  function renderDetail(it) {
+    if (!el.detail) return;
+    var s = it.stats || {};
+    var parts = ['<dl class="kv">'];
+    parts.push("<dt>심평원 항목명</dt><dd>" + esc(it.official_name) + "</dd>");
+    parts.push("<dt>단위</dt><dd>" + esc(it.unit) + "</dd>");
+    parts.push("<dt>기준일</dt><dd>" + esc((it.standard_date || "").replace(/-/g, ". ")) + "</dd>");
+    parts.push('<dt>통계 코드</dt><dd class="code">' + it.codes.map(esc).join(", ") + "</dd>");
+    if (s.basis === "variant_median") {
+      parts.push("<dt>대표값 계산</dt><dd>코드 " + (s.code_count || it.codes.length) +
+        "개의 중간값 가운데 가운데 값</dd>");
+    }
+    parts.push("</dl>");
+    if (it.note) parts.push('<p class="detail-note">' + esc(it.note) + "</p>");
+    if (it.variants && it.variants.length) {
+      parts.push('<details class="variants"><summary>제품·재료별 전국 중간값 ' +
+        it.variants.length + "개 보기</summary><div class=\"table-wrap\"><table>" +
+        '<thead><tr><th scope="col">구분</th><th scope="col">중간값</th>' +
+        '<th scope="col">평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
+        it.variants.map(function (v) {
+          return '<tr><th scope="row">' + esc(v.name) + '</th><td class="num">' + money(v.median) +
+            '</td><td class="num">' + money(v.avg) + '</td><td class="num range">' +
+            (v.min != null ? money(v.min) + " ~ " + money(v.max) : "–") + "</td></tr>";
+        }).join("") + "</tbody></table></div></details>");
+    }
+    el.detail.innerHTML = parts.join("");
+  }
 
-    return '<article class="row">' +
-      '<div class="row-h"><h3>' + nameHtml + "</h3>" +
-        '<p class="row-meta"><span class="tag' + (h.cl === "상급종합" ? " sang" : "") + '">' + esc(h.cl) + "</span>" +
-        "<span>" + esc(h.sido) + " " + esc(h.sggu) + "</span></p></div>" +
-      '<div class="price"><span class="lo">' + money(h.min) + '</span>' +
-        (h.max && h.max > h.min ? '<span class="hi">– ' + money(h.max) + '</span>' : '') +
-        '</div>' +
-      '<div class="delta"><span class="badge ' + cls + '">' + esc(badgeText) + "</span>" +
-        '<span class="badge-note">중간값 대비</span></div>' +
-      '<div class="gauge" aria-hidden="true"><div class="gauge-track">' +
-        '<span class="gauge-median" style="left:' + medPos.toFixed(1) + '%"></span>' +
-        '<span class="gauge-dot ' + cls + '" style="left:' + pos.toFixed(1) + '%"></span>' +
-      "</div></div>" +
-    "</article>";
+  /* ── 적정 가격 기준선 체크 ────────────────────────────── */
+  function renderQuote() {
+    if (!el.quoteOut) return;
+    var it = items[state.item];
+    if (!it) return;
+    var s = it.stats || {};
+    var row = currentSidoRow(it);
+    var hasRegion = !!(row && row.median != null);
+    var med = hasRegion ? row.median : s.median;
+    var medLabel = hasRegion ? state.sido + " 중간값" : "전국 중간값";
+
+    if (state.quote == null) {
+      var presets = [[med, "중간값"], [s.avg, "평균"], [s.max, "최고가"]]
+        .filter(function (p) { return p[0]; });
+      el.quoteOut.innerHTML =
+        '<div class="q-empty">' +
+        '<p class="q-lead">병원에서 안내받은 금액을 넣으면 ' + esc(medLabel) + " <strong>" +
+        money(med) + "</strong>와 비교해 드립니다.</p>" +
+        '<div class="q-presets">' + presets.map(function (p) {
+          return '<button type="button" data-quote="' + p[0] + '">' + p[1] + " " + money(p[0]) + "</button>";
+        }).join("") + "</div>" +
+        '<p class="q-caveat">입력한 금액은 브라우저 안에서만 쓰고 어디로도 보내지 않습니다.</p>' +
+        "</div>";
+      return;
+    }
+
+    var v = state.quote;
+    var dMed = med ? ((v - med) / med) * 100 : null;
+    var dNat = s.median ? ((v - s.median) / s.median) * 100 : null;
+    var dAvg = s.avg ? ((v - s.avg) / s.avg) * 100 : null;
+    var verdict, tone;
+    if (s.min != null && v <= s.min) { verdict = "공개된 최저 신고가보다 낮습니다"; tone = "down"; }
+    else if (dMed != null && dMed <= -20) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; }
+    else if (dMed != null && dMed < -5) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; }
+    else if (dMed != null && Math.abs(dMed) <= 5) { verdict = "중간값과 거의 같은 수준입니다"; tone = "mid"; }
+    else if (s.max != null && v >= s.max) { verdict = "공개된 최고 신고가에 가깝습니다"; tone = "up"; }
+    else if (s.avg != null && v <= s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; }
+    else { verdict = "평균보다 높은 편입니다"; tone = "up"; }
+
+    var lo = s.min != null ? s.min : Math.round(med * 0.5);
+    var hi = s.max != null ? s.max : Math.round(med * 1.8);
+    if (hi <= lo) hi = lo + 1;
+    var pos = ((v - lo) / (hi - lo)) * 100;
+    var clamped = Math.max(0, Math.min(100, pos));
+    var medPos = Math.max(0, Math.min(100, ((med - lo) / (hi - lo)) * 100));
+    var avgPos = s.avg != null ? Math.max(0, Math.min(100, ((s.avg - lo) / (hi - lo)) * 100)) : null;
+
+    var rows = [];
+    if (hasRegion) rows.push('<div><dt>' + esc(medLabel) + "</dt><dd>" + money(med) + cmp(dMed) + "</dd></div>");
+    rows.push('<div><dt>전국 중간값</dt><dd>' + money(s.median) + cmp(dNat) + "</dd></div>");
+    rows.push('<div><dt>전국 평균</dt><dd>' + money(s.avg) + cmp(dAvg) + "</dd></div>");
+
+    el.quoteOut.innerHTML =
+      '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
+      '<div class="q-gauge" aria-hidden="true"><div class="q-track">' +
+        '<span class="q-med" style="left:' + medPos.toFixed(1) + '%"></span>' +
+        (avgPos != null ? '<span class="q-avg" style="left:' + avgPos.toFixed(1) + '%"></span>' : "") +
+        '<span class="q-dot ' + tone + '" style="left:' + clamped.toFixed(1) + '%"></span>' +
+      "</div>" +
+      '<div class="q-scale"><span>최저 ' + money(lo) + "</span><span>최고 " + money(hi) + "</span></div></div>" +
+      (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 공개된 신고 범위 밖에 있습니다.</p>' : "") +
+      '<dl class="q-compare">' + rows.join("") + "</dl>";
+
+    function cmp(d) {
+      return d == null ? "" : ' <span class="q-delta ' + deltaClass(d) + '">' + pct(d) + "</span>";
+    }
   }
 
   /* ── 시작 ─────────────────────────────────────────────── */
@@ -428,10 +445,9 @@
       .then(function (r) { return r.json(); })
       .then(boot)
       .catch(function () {
-        if (el.rows) {
-          el.rows.innerHTML =
-            '<div class="empty"><strong>데이터를 불러오지 못했습니다.</strong>' +
-            "<p><code>python3 scripts/fetch_hira.py</code> 를 먼저 실행해 주세요.</p></div>";
+        if (el.summary) {
+          el.summary.innerHTML = '<div class="stat" style="grid-column:1/-1">' +
+            '<span class="s-label">데이터 없음</span><span class="s-value">자료를 불러오지 못했습니다</span></div>';
         }
       });
   }

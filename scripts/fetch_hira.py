@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-비급여 진료비 수집 스크립트
+비급여 진료비 통계 수집 스크립트 (2026 지역·종별 통계판)
 ────────────────────────────────────────────────────────────
-공공데이터포털 · 건강보험심사평가원_비급여진료비정보조회서비스 (ID 15001700)에서
-비급여 항목별 병원 가격과 지역별·종별 통계를 받아 data/nonpay.json 으로 저장한다.
+공공데이터포털 · 건강보험심사평가원_비급여진료비정보조회서비스 (ID 15001700)의
+**지역별·종별 통계**(714개 npayCd)만 받아 data/nonpay.json 으로 저장한다.
+
+이 버전에서 바뀐 점
+  · 2015~2016년에 공개된 병원별 가격(getNonPaymentItemHospList) 수집을 없앴다.
+    10년 전 가격을 지금 가격처럼 보여 주면 오해를 사기 때문에, 화면에서도 뺐다.
+  · 대신 심평원이 **매일 갱신**하는 지역(16개 시·도)·종별(상급종합/종합병원/병원)
+    통계의 중간값·평균·최소·최대만 쓴다. 기준일(stdDate)은 응답에 들어 있다.
+  · 자료가 없는 항목은 목록에 넣지 않는다. 20개 항목 모두 이 API에 통계가 있다.
 
   · 인증키: 환경변수 DATA_GO_KR_KEY (없으면 내장 샘플 데이터로 동작)
   · 의존성: 표준 라이브러리만 사용 (pip install 불필요)
@@ -20,24 +27,22 @@
     site/data/nonpay.js       (같은 내용을 window.NONPAY_DATA 로 감싼 파일 — file:// 로도 열림)
 
 ────────────────────────────────────────────────────────────
-▶ 이 API의 실제 구조 (2026-12-02 실호출로 확인)
+▶ API 구조 (2026-12-02 실호출로 확인)
 
-1) getNonPaymentItemCodeList  → 54개 코드. divCd1(대분류)+divCd2(세부코드) 구조.
-   병원별 가격 공개는 이 54개 항목에만 있고, 요청 파라미터는 itemCd=divCd1+divCd2
-   (예: A1100 상급병실 1인실, G1100 MRI 뇌).
+1) getNonPaymentItemClcdList → 714개 npayCd. 종별 통계.
+   필드: middAvgAll, middAvgUsgh(상급종합), middAvgGnhp(종합병원), middAvgHosp(병원),
+         prcAvg·prcMin·prcMax 의 같은 접두어, npayKorNm, stdDate
 
-2) getNonPaymentItemHospList  → 병원별 행. 필드:
-   yadmNm, ykiho, clCdNm, sidoCdNm, sgguCdNm, url,
-   prcMin / prcMax (그 병원의 해당 항목 최소·최대), itmCdNm(세부 항목),
-   itmPrcMin / itmPrcMax (세부 항목 가격), invtDt(조사일자)
+2) getNonPaymentItemSidoCdList → 같은 714개 npayCd. 지역 통계.
+   필드: middAvgSl(서울), Ps(부산), Tg(대구), Ich(인천), Dj(대전), Usn(울산), Sj(세종),
+         Kyg(경기), Kaw(강원), Ccb(충북), Ccn(충남), Clb(전북), Cln(전남광주),
+         Ksb(경북), Ksn(경남), Chj(제주)
 
-3) getNonPaymentItemClcdList / getNonPaymentItemSidoCdList → 714개 npayCd 통계.
-   필드는 middAvg{All,Usgh,Gnhp,Hosp}, prcMin…, prcMax…, middAvg{Sl,Ich,Kyg,…}(17개 시도).
-   ※ 2)의 54개 코드와 3)의 714개 npayCd는 코드 체계가 다르다. 그래서 병원별 자료가 없는
-     항목은 통계(npayCd)로만 보여 주고, 병원별 자료가 있는 항목은 수집한 병원 행으로
-     중간값을 직접 계산한다(같은 병원 집합끼리 비교해야 배지가 어긋나지 않으므로).
-   ※ 이 API에 아예 없는 항목(CT 복부, 틀니, 백내장 수술)은 data_level="none" 으로 표시한다.
-     없는 자료를 만들지 않는다.
+   ※ 2026년 행정구역 개편으로 광주(Kw)가 사라지고 '전남광주'(Cln)로 통합됐다.
+   ※ middAvg* 는 중간값, prcAvg* 는 평균, prcMin/PrcMax 는 신고된 최저·최고다.
+     한 항목에 코드가 여러 개(제품·재료·부위)면 각 코드의 중간값을 모아
+     그 중앙값을 대표값으로 쓴다(단순 평균이 아니라 중앙값 — 이상치에 덜 휘둘린다).
+     이런 항목은 variants 에 코드별 값을 함께 남겨 화면에서 근거를 보여 준다.
 """
 
 from __future__ import annotations
@@ -58,8 +63,6 @@ from pathlib import Path
 
 BASE_URL = "https://apis.data.go.kr/B551182/nonPaymentDamtInfoService"
 
-OP_ITEM_CODE = "getNonPaymentItemCodeList"      # 비급여 항목 코드 (54개)
-OP_HOSP_LIST = "getNonPaymentItemHospList"      # 병원별 가격 (itemCd 필수)
 OP_CL_STATS = "getNonPaymentItemClcdList"       # 종별 통계 (714 npayCd)
 OP_SIDO_STATS = "getNonPaymentItemSidoCdList"   # 지역별 통계 (714 npayCd)
 
@@ -68,185 +71,206 @@ SOURCE_URL = "https://www.data.go.kr/data/15001700/openapi.do"
 LICENSE = "공공누리 제1유형(출처표시)"
 SCOPE_NOTE = (
     "건강보험심사평가원이 의료법 제45조의2에 따라 조사·공개한 병원급 이상 "
-    "의료기관의 비급여 진료비 자료입니다. 동네 의원·치과의원·한의원은 포함되지 않습니다."
+    "의료기관의 비급여 진료비 통계입니다. 동네 의원·치과의원·한의원은 포함되지 않습니다."
 )
+SCHEMA_VERSION = 2
 
 KST = timezone(timedelta(hours=9))
 
-# ── 수집 대상 17개 항목 ───────────────────────────────────────────────────
-# codes : 병원별 가격이 공개되는 54개 코드 중 이 항목에 해당하는 코드 (divCd1+divCd2)
-# stats : 지역·종별 통계(npayCd)에서 찾을 이름. 끝에 "/" 가 있으면 접두어 검색.
-# kind  : hospital(병원별+통계) | stats(통계만) | none(원자료에 없음)
+# ── 수집 대상 20개 항목 ───────────────────────────────────────────────────
+# codes : 통계(npayCd)에서 이 항목에 해당하는 코드. 여러 개면 제품·재료·부위별 코드다.
+# kind  : single(코드 1개) | variants(코드 여러 개 → 중앙값으로 대표)
+# note  : 화면에 그대로 나가는 설명. 확인되지 않은 추정은 쓰지 않는다.
 CURATED: list[dict] = [
     {
         "id": "dose",
         "name": "도수치료 (1회)",
         "category": "재활·물리치료",
-        "unit": "회",
-        "kind": "stats",
-        "stats": ["이학요법료/도수치료"],
-        "note": "보통 1회 기준이며, 10~20회 묶음으로 결제하는 경우가 많습니다. "
-                "심평원은 이 항목의 병원별 가격을 공개하지 않고 지역·종별 통계만 공개합니다.",
+        "unit": "1회",
+        "codes": ["MX1220000"],
+        "note": "손으로 관절을 움직여 치료하는 비급여 항목입니다. 보통 1회씩 결제하고 "
+                "10~20회 묶음으로 권유받는 경우가 많습니다. 회차를 늘릴수록 총액이 커지므로 "
+                "1회 가격과 묶음 가격을 따로 확인하세요.",
     },
     {
         "id": "shockwave",
         "name": "체외충격파치료 (1회)",
         "category": "재활·물리치료",
-        "unit": "회",
-        "kind": "stats",
-        "stats": ["처치 및 수술료(근골)/체외충격파치료[근골격계질환]"],
-        "note": "어깨·팔꿈치·족저근막 등 부위별로 코드가 나뉘는 경우가 있습니다. "
-                "병원별 가격은 공개되지 않고 지역·종별 통계만 있습니다.",
+        "unit": "1회",
+        "codes": ["SZ0840000"],
+        "note": "어깨·팔꿈치·족저근막 등 근골격계 통증에 쓰는 치료입니다. 부위나 장비에 따라 "
+                "가격이 갈리고, 도수치료와 함께 묶어 결제하는 경우가 흔합니다.",
+    },
+    {
+        "id": "prolo",
+        "name": "증식치료 (척추부위)",
+        "category": "재활·물리치료",
+        "unit": "1회",
+        "codes": ["MY1430000"],
+        "note": "인대·힘줄에 자극제를 주입해 회복을 유도하는 치료로, 프롤로테라피라고도 부릅니다. "
+                "부위별로 코드가 나뉘며 여기 값은 척추부위 1회 기준입니다.",
     },
     {
         "id": "mri_brain",
-        "name": "MRI (뇌·뇌혈관)",
+        "name": "MRI (뇌)",
         "category": "영상검사",
         "unit": "1회",
-        "kind": "hospital",
-        "codes": ["G1100", "G1200"],
-        "stats": ["자기공명영상진단료(MRI-기본검사)/뇌/일반"],
-        "note": "조영제 사용 여부에 따라 금액이 달라집니다. 여기 값은 조영제를 쓰지 않는 일반 검사 기준입니다.",
+        "codes": ["HE1010001"],
+        "note": "조영제를 쓰지 않는 기본 검사 기준입니다. 조영제를 쓰면 별도 코드가 적용돼 "
+                "가격이 더 높아집니다. 두통·어지럼으로 찍는 경우가 많습니다.",
     },
     {
         "id": "mri_spine",
-        "name": "MRI (허리·요추)",
+        "name": "MRI (허리·요천추)",
         "category": "영상검사",
         "unit": "1회",
-        "kind": "hospital",
-        "codes": ["G1400"],
-        "stats": ["자기공명영상진단료(MRI-기본검사)/척추-요천추/일반"],
-        "note": "허리 통증으로 가장 많이 받는 검사입니다. 조영제 여부를 확인하세요.",
+        "codes": ["HE1110000"],
+        "note": "허리 디스크·협착을 볼 때 가장 많이 찍는 검사입니다. 조영제 사용 여부와 "
+                "병원 규모에 따라 금액이 크게 벌어집니다.",
     },
     {
-        "id": "ct_abdomen",
-        "name": "CT (복부·조영제 포함)",
+        "id": "mri_neck",
+        "name": "MRI (목·경추)",
         "category": "영상검사",
         "unit": "1회",
-        "kind": "none",
-        "stats": [],
-        "note": "이 오픈API에는 CT 항목이 없습니다(공개 대상 54개 항목에 미포함). "
-                "국민건강보험공단·심평원의 다른 공개 자료를 확인해야 합니다.",
+        "codes": ["HE1090000"],
+        "note": "목 디스크·신경 압박을 볼 때 찍습니다. 허리 MRI와 코드가 다르므로 "
+                "가격도 따로 확인해야 합니다.",
     },
     {
-        "id": "ultrasound_abdomen",
-        "name": "초음파 (복부)",
+        "id": "us_abdomen",
+        "name": "복부 초음파 (상복부)",
         "category": "영상검사",
         "unit": "1회",
-        "kind": "hospital",
-        "codes": ["B1300"],
-        "stats": ["초음파검사료(진단초음파)/복부-복부 초음파/간·담낭·담도·비장·췌장-일반"],
-        "note": "상복부·하복부·전체로 나뉘고, 같은 이름이라도 범위가 다를 수 있습니다. 여기 값은 상복부 일반 기준입니다.",
+        "codes": ["EB4410000"],
+        "note": "간·담낭·담도·비장·췌장을 보는 일반 초음파입니다. 건강검진에 포함된 초음파와 "
+                "따로 결제하는 비급여 초음파는 범위가 다를 수 있습니다.",
     },
     {
-        "id": "endoscopy_sedation",
-        "name": "수면 위내시경",
+        "id": "us_thyroid",
+        "name": "갑상선 초음파",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["EB4140000"],
+        "note": "갑상선 결절·염증을 확인하는 검사입니다. 조직검사(세침흡인)를 함께 하면 "
+                "그 비용은 별도로 붙습니다.",
+    },
+    {
+        "id": "us_breast",
+        "name": "유방 초음파 (일반)",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["EB4210000"],
+        "note": "유방·액와부를 보는 일반 초음파입니다. 정밀 초음파나 자동유방초음파는 "
+                "다른 코드로 가격이 더 높습니다.",
+    },
+    {
+        "id": "endo_sedation",
+        "name": "수면 위내시경 (진정관리료)",
         "category": "내시경·검사",
         "unit": "1회",
-        "kind": "hospital",
-        "codes": ["K1100", "K1200", "K1300"],
-        "stats": ["내시경, 천자 및 생검료 /진정내시경환자관리료"],
-        "note": "심평원이 병원별로 공개하는 것은 ‘진정(수면)내시경 환자관리료’입니다. "
-                "내시경 검사료 자체는 급여·비급여가 섞여 있어 별도로 확인해야 합니다.",
+        "codes": ["EA0030000"],
+        "note": "심평원이 통계로 공개하는 것은 ‘진정(수면)내시경 환자관리료’입니다. "
+                "내시경 검사료 자체와 마취비는 따로 붙을 수 있어, 병원에 총액을 물어야 합니다. "
+                "여기 값은 진정관리료 Ⅲ 기준입니다.",
     },
     {
         "id": "implant",
-        "name": "임플란트 (1개)",
+        "name": "임플란트 (1치아)",
         "category": "치과",
         "unit": "1개",
-        "kind": "hospital",
-        "codes": ["H1100"],
-        "stats": ["치과의 보철료/치과임플란트(1치당)/"],
-        "note": "픽스처(뼈에 심는 나사)만인지, 보철(치아)까지인지에 따라 크게 달라집니다. "
-                "여기 값은 수술료와 보철료를 합친 1치아 묶음 가격입니다.",
+        "codes": [
+            "UB0010001", "UB0010011", "UB0010012", "UB0010021",
+            "UB0010022", "UB0010041", "UB0010051",
+        ],
+        "note": "수술료와 보철료를 합친 1치아 가격을 재료(보철) 종류별로 공개합니다. "
+                "여기 대표값은 7가지 보철 종류의 중간값 가운데 가운데 값입니다. "
+                "뼈이식·상악동 거상·발치가 더해지면 총액이 올라갑니다.",
     },
     {
-        "id": "denture",
-        "name": "틀니 (완전틀니·1악)",
+        "id": "crown",
+        "name": "크라운 (지르코니아)",
         "category": "치과",
-        "unit": "1악",
-        "kind": "none",
-        "stats": [],
-        "note": "이 오픈API의 공개 항목에 틀니가 없습니다. 치과병원 홈페이지의 비급여 고지나 원무과에 확인하세요.",
-    },
-    {
-        "id": "cataract",
-        "name": "백내장 수술 (단안)",
-        "category": "안과",
-        "unit": "1안",
-        "kind": "none",
-        "stats": [],
-        "note": "이 오픈API의 공개 항목에 백내장 수술이 없습니다. 인공수정체(렌즈) 종류가 가격을 좌우하므로 병원 상담이 필요합니다.",
-    },
-    {
-        "id": "shingles_vaccine",
-        "name": "대상포진 예방접종",
-        "category": "예방접종",
-        "unit": "1회",
-        "kind": "stats",
-        "stats": ["예방접종료/대상포진/"],
-        "note": "백신 종류(스카이조스터·조스타박스 1회 / 싱그릭스 2회)에 따라 금액과 횟수가 다릅니다. "
-                "병원별 가격은 공개되지 않아 백신별 전국·지역 중간값을 보여 줍니다.",
-    },
-    {
-        "id": "flu_vaccine",
-        "name": "독감(인플루엔자) 예방접종",
-        "category": "예방접종",
-        "unit": "1회",
-        "kind": "stats",
-        "stats": ["예방접종료/인플루엔자(독감)/"],
-        "note": "제품(4가·3가)과 국가지원 대상 여부에 따라 다릅니다. "
-                "병원별 가격은 공개되지 않아 제품별 전국·지역 중간값을 보여 줍니다.",
+        "unit": "1개",
+        "codes": ["UW609F350"],
+        "note": "신경 치료한 치아를 덮는 보철입니다. 재료에 따라 값이 크게 다르고, "
+                "여기 값은 지르코니아 1개 기준입니다.",
     },
     {
         "id": "room_1p",
         "name": "상급병실료 차액 (1인실·1일)",
         "category": "입원·병실",
         "unit": "1일",
-        "kind": "hospital",
-        "codes": ["A1100"],
-        "stats": ["상급병실료/1인실"],
-        "note": "건강보험 적용 병실과의 차액입니다. 병실 등급·화장실 유무에 따라 다릅니다.",
+        "codes": ["ABZ010001"],
+        "note": "건강보험이 적용되는 병실과 1인실의 하루 차액입니다. 입원 기간만큼 그대로 "
+                "늘어나므로 총액은 ‘하루 차액 × 입원일수’로 계산하세요.",
     },
     {
         "id": "room_2p",
         "name": "상급병실료 차액 (2인실·1일)",
         "category": "입원·병실",
         "unit": "1일",
-        "kind": "hospital",
-        "codes": ["A1200"],
-        "stats": ["상급병실료/2인실"],
-        "note": "입원 기간이 길면 하루 차액이 그대로 누적됩니다.",
+        "codes": ["ABZ020001"],
+        "note": "2인실을 쓸 때 하루에 더 내는 금액입니다. 병원에 따라 2인실을 상급병실로 "
+                "보지 않아 차액이 없거나 아주 낮은 곳도 있습니다.",
+    },
+    {
+        "id": "shingles",
+        "name": "대상포진 예방접종 (1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": ["3Z5200301", "3Z5200302", "3Z5200303"],
+        "note": "백신 종류에 따라 가격과 접종 횟수가 다릅니다. 스카이조스터·조스타박스는 1회, "
+                "싱그릭스는 2회 접종입니다. 여기 대표값은 3개 백신 중간값의 가운데 값입니다.",
+    },
+    {
+        "id": "flu",
+        "name": "독감(인플루엔자) 예방접종 (1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": [
+            "3Z5201119", "3Z5201116", "3Z5201115", "3Z5201117", "3Z5201118",
+            "3Z5201121", "3Z5201120", "3Z5201123", "3Z5201124", "3Z5201122",
+            "3Z5201109", "3Z5201126", "3Z5201114", "3Z5201125",
+        ],
+        "note": "제품(3가·4가·고용량)에 따라 값이 다릅니다. 여기 대표값은 공개된 14개 제품의 "
+                "중간값 가운데 가운데 값입니다. 국가지원 대상이면 접종비가 무료이거나 줄어듭니다.",
     },
     {
         "id": "cert_diagnosis",
         "name": "진단서 (일반)",
         "category": "제증명",
         "unit": "1통",
-        "kind": "hospital",
-        "codes": ["E1100"],
-        "stats": ["제증명수수료/진단서/일반"],
-        "note": "영문·상해·후유장애 등 용도별로 수수료가 다릅니다.",
-    },
-    {
-        "id": "cert_opinion",
-        "name": "소견서",
-        "category": "제증명",
-        "unit": "1통",
-        "kind": "hospital",
-        "codes": ["E2000"],
-        "stats": [],
-        "note": "공개 항목명은 ‘소견서(보험회사제출용)’입니다. 보험 청구·회사 제출용으로 가장 많이 발급받는 서류입니다.",
+        "codes": ["PDZ010000"],
+        "note": "보험 청구·회사 제출에 가장 많이 쓰는 서류입니다. 용도(상해·후유장애·영문 등)에 "
+                "따라 수수료가 다르고, 같은 병원에서도 서류 종류별로 금액이 정해져 있습니다.",
     },
     {
         "id": "cert_en",
         "name": "영문 진단서",
         "category": "제증명",
         "unit": "1통",
-        "kind": "hospital",
-        "codes": ["E1700"],
-        "stats": ["제증명수수료/영문진단서/일반"],
-        "note": "해외 보험 청구·유학용. 번역 공증은 별도 비용입니다.",
+        "codes": ["PDE010001"],
+        "note": "해외 보험 청구·유학·이민용으로 발급받습니다. 번역 공증이 필요하면 그 비용은 "
+                "별도입니다.",
+    },
+    {
+        "id": "chuna",
+        "name": "추나요법 (복잡추나)",
+        "category": "한방",
+        "unit": "1회",
+        "codes": ["407200000"],
+        "note": "한방병원·한의원에서 받는 수기 치료입니다. 단순·복잡·특수로 나뉘고, "
+                "여기 값은 복잡추나 1회 기준입니다. 급여 적용 여부는 진료 내용에 따라 다릅니다.",
+    },
+    {
+        "id": "lasik",
+        "name": "라식 (시력교정술)",
+        "category": "안과",
+        "unit": "1회",
+        "codes": ["2Z9610001"],
+        "note": "각막을 깎아 시력을 교정하는 수술입니다. 라섹은 코드가 따로 있고 보통 라식보다 "
+                "낮게 공개됩니다. 수술 전 검사비와 재수술 비용은 포함되지 않습니다.",
     },
 ]
 
@@ -261,7 +285,6 @@ SIDO = [
 SIDO_NAMES = [s for s, _ in SIDO]
 
 CL_STAT_FIELDS = [("상급종합", "Usgh"), ("종합병원", "Gnhp"), ("병원", "Hosp")]
-CL_ORDER = ["상급종합", "종합병원", "병원", "요양병원", "치과병원", "한방병원", "정신병원"]
 
 
 # ── HTTP / XML ───────────────────────────────────────────────────────────
@@ -289,7 +312,7 @@ def call_api(op: str, params: dict, key: str, timeout: int = 40, retries: int = 
     last_err: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "nonpay-compare/2.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "nonpay-compare/3.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read()
             return ET.fromstring(raw)
@@ -351,13 +374,11 @@ def parse_body(root: ET.Element) -> tuple[int, list[dict]]:
     return total, rows
 
 
-def fetch_all_pages(op: str, params: dict, key: str, *, page_size: int = 500,
-                    max_rows: int = 0, label: str = "") -> list[dict]:
-    """totalCount 까지 페이지를 넘겨 전부 모은다. max_rows>0 이면 그만큼에서 멈춘다."""
+def fetch_all_pages(op: str, key: str, *, page_size: int = 500, label: str = "") -> list[dict]:
+    """totalCount 까지 페이지를 넘겨 전부 모은다."""
     page, collected = 1, []
     while True:
-        params_page = dict(params, pageNo=page, numOfRows=page_size)
-        root = call_api(op, params_page, key)
+        root = call_api(op, {"pageNo": page, "numOfRows": page_size}, key)
         total, rows = parse_body(root)
         if not rows:
             break
@@ -366,11 +387,8 @@ def fetch_all_pages(op: str, params: dict, key: str, *, page_size: int = 500,
             print(f"  · {label} p{page}: {len(rows)}건 (누적 {len(collected)}/{total})", file=sys.stderr)
         if len(collected) >= total:
             break
-        if max_rows and len(collected) >= max_rows:
-            collected = collected[:max_rows]
-            break
         page += 1
-        if page > 50:                     # 안전장치
+        if page > 20:                     # 안전장치
             break
         time.sleep(0.12)
     return collected
@@ -391,366 +409,192 @@ def median(values) -> int | None:
 
 
 def norm_date(raw: str) -> str:
-    """invtDt '15-09-11' → '2015-09-11'."""
+    """stdDate '20261202' → '2026-12-02'."""
     s = (raw or "").strip()
-    parts = [p for p in s.replace(".", "-").split("-") if p]
-    if len(parts) == 3 and len(parts[0]) == 2:
-        return f"20{parts[0]}-{parts[1]}-{parts[2]}"
-    if len(parts) == 3 and len(parts[0]) == 4:
-        return f"{parts[0]}-{parts[1]}-{parts[2]}"
+    if len(s) == 8 and s.isdigit():
+        return f"{s[0:4]}-{s[4:6]}-{s[6:8]}"
     return s
 
 
-def norm_sggu(sido: str, sggu: str) -> str:
-    """'인천검단구' → '검단구'. 시·도 이름이 앞에 붙어 오는 경우만 떼어 낸다.
+# ── 통계 집계 ─────────────────────────────────────────────────────────────
 
-    '제주시'처럼 시·도 이름으로 시작하는 정상 지명이 있으므로, 떼고 나면
-    두 글자 이상 남을 때만 뗀다('제주시' → '시' 가 되면 안 된다).
+
+def block(rows: list[dict], prefix: str) -> dict:
+    """middAvg/prcAvg/prcMin/prcMax 를 접두어로 받아 대표값을 만든다.
+
+    prefix: 'All' (전국) 또는 'Sl'·'Ich'·… (시·도) 또는 'Usgh'·'Gnhp'·'Hosp' (종별)
     """
-    s = (sggu or "").strip()
-    if sido and s.startswith(sido) and len(s) - len(sido) >= 2:
-        return s[len(sido):].strip()
-    return s
+    meds = [to_int(r.get(f"middAvg{prefix}")) for r in rows]
+    avgs = [to_int(r.get(f"prcAvg{prefix}")) for r in rows]
+    mins = [to_int(r.get(f"prcMin{prefix}")) for r in rows]
+    maxs = [to_int(r.get(f"prcMax{prefix}")) for r in rows]
+    usable = sum(1 for v in meds if v)
+    if not usable:
+        return {}
+    return {
+        "median": median(meds),
+        "avg": median(avgs),
+        "min": min([v for v in mins if v]) if any(mins) else None,
+        "max": max([v for v in maxs if v]) if any(maxs) else None,
+        "n": usable,
+    }
 
 
-# ── 실제 데이터 수집 ──────────────────────────────────────────────────────
+def build_item(spec: dict, cl_stats: dict, sido_stats: dict) -> dict | None:
+    codes = [c for c in spec["codes"] if (cl_stats.get(c) or sido_stats.get(c))]
+    if not codes:
+        return None
+    cl_rows = [cl_stats[c] for c in codes if c in cl_stats]
+    sd_rows = [sd_stats for sd_stats in (sido_stats.get(c) for c in codes) if sd_stats]
 
-
-def collect_real(key: str, item_filter: list[str] | None, max_rows_per_item: int) -> dict:
-    print("① 비급여 항목 코드 목록을 받습니다", file=sys.stderr)
-    codes = fetch_all_pages(OP_ITEM_CODE, {}, key, page_size=1000)
-    code_map: dict[str, dict] = {}
-    for row in codes:
-        c1, c2 = row.get("divCd1", "").strip(), row.get("divCd2", "").strip()
-        if not c2:
-            continue
-        # 코드목록은 divCd2에 이미 대분류 문자를 붙여 준다(A1100). 아닌 경우만 붙인다.
-        full = c2 if (c1 and c2.startswith(c1)) else f"{c1}{c2}"
-        code_map[full] = row
-    print(f"  → 병원별 공개 코드 {len(code_map)}개", file=sys.stderr)
-
-    print("② 종별·지역별 통계를 받습니다 (714개 npayCd × 2)", file=sys.stderr)
-    cl_stats = {r.get("npayCd", ""): r for r in
-                fetch_all_pages(OP_CL_STATS, {}, key, page_size=500, label="종별통계")}
-    sido_stats = {r.get("npayCd", ""): r for r in
-                  fetch_all_pages(OP_SIDO_STATS, {}, key, page_size=500, label="지역통계")}
-    print(f"  → 종별 {len(cl_stats)}건 · 지역 {len(sido_stats)}건", file=sys.stderr)
-
-    items, hospitals, skipped = [], [], []
-    calls = 0
-
-    for spec in CURATED:
-        if item_filter and not any(f in spec["name"] or f in spec["id"] for f in item_filter):
-            continue
-
-        # ③ 병원별 가격 (이 API가 공개하는 항목만)
-        rows, used_codes, raw_count = [], [], 0
-        for code in spec.get("codes", []):
-            if code not in code_map:
-                print(f"  ! {spec['id']}: 코드 {code} 가 코드목록에 없습니다", file=sys.stderr)
-                continue
-            code_rows = fetch_all_pages(OP_HOSP_LIST, {"itemCd": code}, key,
-                                        page_size=500, max_rows=max_rows_per_item,
-                                        label=f"{spec['id']}/{code}")
-            calls += 1
-            raw_count += len(code_rows)
-            rows.extend(aggregate_hospitals(spec["id"], code, code_rows))
-            used_codes.append(code)
-        merged = merge_hospital_rows(rows)
-
-        official = match_stats(spec.get("stats", []), sido_stats, cl_stats)
-        if merged:
-            level = "hospital"
-        elif official["stats"]:
-            level = "stats"
-        else:
-            level = "none"
-
-        official_name = ""
-        if used_codes:
-            row = code_map[used_codes[0]]
-            official_name = f"{row.get('divCd1Nm', '')} · {row.get('divCd2Nm', '')}".strip(" ·")
-        elif official["names"]:
-            official_name = official["names"][0]
-
-        if level == "none":
-            skipped.append({"id": spec["id"], "name": spec["name"],
-                            "reason": "심평원 오픈API 공개 항목에 없음"})
-
-        items.append(build_item(spec, used_codes, official_name, merged, official, level))
-        hospitals.extend(merged)
-        print(f"③ {spec['name']:<28} [{level:<8}] 병원 {len(merged)}곳 · 원본행 {raw_count}건"
-              f" (코드 {','.join(used_codes) or '-'})", file=sys.stderr)
-
-    print(f"  → API 호출 {calls + 3}회", file=sys.stderr)
-    return finish_payload(items, hospitals, sample_mode=False, skipped=skipped)
-
-
-def aggregate_hospitals(item_id: str, code: str, rows: list[dict]) -> list[dict]:
-    """같은 병원이 여러 세부항목(itmCd)으로 여러 줄 나오므로 ykiho 기준으로 묶는다."""
-    agg: dict[str, dict] = {}
-    for row in rows:
-        lo = to_int(row.get("prcMin"))
-        hi = to_int(row.get("prcMax")) or lo
-        if not lo:
-            continue
-        sido = (row.get("sidoCdNm") or "").strip()
-        yk = (row.get("ykiho") or "").strip() or \
-            f"{row.get('yadmNm', '')}|{sido}|{row.get('sgguCdNm', '')}"
-        prev = agg.get(yk)
-        if prev is None:
-            agg[yk] = {
-                "item": item_id,
-                "name": (row.get("yadmNm") or "").strip(),
-                "cl": (row.get("clCdNm") or "").strip(),
-                "sido": sido,
-                "sggu": norm_sggu(sido, row.get("sgguCdNm", "")),
-                "url": (row.get("url") or "").strip(),
-                "min": lo,
-                "max": hi or lo,
-                "invt": norm_date(row.get("invtDt", "")),
-                "lines": 1,
-                "code": code,
-            }
-        else:
-            prev["min"] = min(prev["min"], lo)
-            prev["max"] = max(prev["max"], hi or lo)
-            prev["lines"] += 1
-            if norm_date(row.get("invtDt", "")) > prev["invt"]:
-                prev["invt"] = norm_date(row.get("invtDt", ""))
-    return list(agg.values())
-
-
-def merge_hospital_rows(rows: list[dict]) -> list[dict]:
-    """여러 코드(예: MRI 뇌 + 뇌혈관)에 같은 병원이 나오면 한 줄로 합친다."""
-    agg: dict[tuple, dict] = {}
-    for row in rows:
-        k = (row["name"], row["sido"], row["sggu"])
-        prev = agg.get(k)
-        if prev is None:
-            agg[k] = dict(row)
-        else:
-            prev["min"] = min(prev["min"], row["min"])
-            prev["max"] = max(prev["max"], row["max"])
-            prev["lines"] += row["lines"]
-            prev["invt"] = max(prev["invt"], row["invt"])
-            if row["code"] not in prev["code"].split("+"):
-                prev["code"] = prev["code"] + "+" + row["code"]
-    out = list(agg.values())
-    out.sort(key=lambda h: (h["sido"], h["sggu"], h["name"]))
-    return out
-
-
-def match_stats(patterns: list[str], sido_stats: dict, cl_stats: dict) -> dict:
-    """npayCd 통계행을 이름으로 찾는다. 끝이 '/'면 접두어 검색."""
-    hits: list[dict] = []
-    seen: set[str] = set()
-    for pattern in patterns or []:
-        if pattern.endswith("/"):
-            for code, row in sido_stats.items():
-                if row.get("npayKorNm", "").startswith(pattern) and code not in seen:
-                    hits.append(row)
-                    seen.add(code)
-        else:
-            for code, row in sido_stats.items():
-                if row.get("npayKorNm", "") == pattern and code not in seen:
-                    hits.append(row)
-                    seen.add(code)
-
-    if not hits:
-        return {"stats": None, "by_sido": [], "by_cl": [], "names": []}
-
-    medians = [to_int(r.get("middAvgAll")) for r in hits]
-    lows = [to_int(r.get("prcMinAll")) for r in hits]
-    highs = [to_int(r.get("prcMaxAll")) for r in hits]
+    stats = block(cl_rows, "All")
+    if not stats:
+        return None
+    stats["basis"] = "single" if len(codes) == 1 else "variant_median"
+    stats["code_count"] = len(codes)
 
     by_sido = []
     for name, suffix in SIDO:
-        meds = [to_int(r.get(f"middAvg{suffix}")) for r in hits]
-        lo = [to_int(r.get(f"prcMin{suffix}")) for r in hits]
-        hi = [to_int(r.get(f"prcMax{suffix}")) for r in hits]
-        if any(meds + lo + hi):
-            by_sido.append({"sido": name, "count": None,
-                            "min": min([v for v in lo if v]) if any(lo) else None,
-                            "median": median(meds),
-                            "max": max([v for v in hi if v]) if any(hi) else None})
+        b = block(sd_rows, suffix)
+        if b.get("median"):
+            by_sido.append({"sido": name, **b})
 
     by_cl = []
-    for cl, suffix in CL_STAT_FIELDS:
-        meds = [to_int(r.get(f"middAvg{suffix}")) for r in hits]
-        if any(meds):
-            by_cl.append({"cl": cl, "count": None, "min": None,
-                          "median": median(meds), "max": None})
+    for name, suffix in CL_STAT_FIELDS:
+        b = block(cl_rows, suffix)
+        if b.get("median"):
+            by_cl.append({"cl": name, **b})
+
+    variants = []
+    if len(codes) > 1:
+        for code, row in zip(codes, cl_rows):
+            med = to_int(row.get("middAvgAll"))
+            if not med:
+                continue
+            official = row.get("npayKorNm", "")
+            short = official.split("/")[-1].strip() if "/" in official else official
+            variants.append({
+                "code": code,
+                "name": short,
+                "official_name": official,
+                "median": med,
+                "avg": to_int(row.get("prcAvgAll")),
+                "min": to_int(row.get("prcMinAll")),
+                "max": to_int(row.get("prcMaxAll")),
+            })
+        variants.sort(key=lambda v: v["median"])
+
+    std_dates = sorted({norm_date(r.get("stdDate", "")) for r in cl_rows if r.get("stdDate")})
+    first = cl_rows[0]
+    official_name = first.get("npayKorNm", "")
 
     return {
-        "stats": {
-            "count": None,
-            "min": min([v for v in lows if v]) if any(lows) else None,
-            "median": median(medians),
-            "max": max([v for v in highs if v]) if any(highs) else None,
-            "median_source": "official" if len(hits) == 1 else "official_aggregate",
-            "basis": (f"심평원 통계 1개 항목" if len(hits) == 1
-                      else f"심평원 통계 {len(hits)}개 항목의 중간값 중앙"),
-        },
-        "by_sido": by_sido,
-        "by_cl": by_cl,
-        "names": [r.get("npayKorNm", "") for r in hits],
-    }
-
-
-def build_item(spec: dict, codes: list[str], official_name: str, rows: list[dict],
-               official: dict, level: str) -> dict:
-    item = {
         "id": spec["id"],
-        "code": "+".join(codes) if codes else "",
         "name": spec["name"],
-        "official_name": official_name or spec["name"],
         "category": spec["category"],
         "unit": spec["unit"],
+        "codes": codes,
+        "official_name": official_name,
         "note": spec.get("note", ""),
-        "data_level": level,
+        "standard_date": std_dates[-1] if std_dates else "",
+        "stats": stats,
+        "by_sido": by_sido,
+        "by_cl": by_cl,
+        "variants": variants,
     }
 
-    if level == "hospital":
-        mins = [r["min"] for r in rows]
-        invts = [r["invt"] for r in rows if r.get("invt")]
-        item["stats"] = {
-            "count": len(rows),
-            "min": min(mins),
-            "median": median(mins),
-            "max": max(r["max"] for r in rows),
-            "median_source": "computed",
-            "basis": "공개된 병원 최소가격의 중간값",
-        }
-        if invts:
-            item["price_asof"] = {"from": min(invts), "to": max(invts)}
-        item["by_sido"] = []
-        for sido in SIDO_NAMES:
-            sub = [r for r in rows if r["sido"] == sido]
-            if sub:
-                item["by_sido"].append({
-                    "sido": sido, "count": len(sub),
-                    "min": min(r["min"] for r in sub),
-                    "median": median([r["min"] for r in sub]),
-                    "max": max(r["max"] for r in sub),
-                })
-        item["by_cl"] = []
-        for cl in CL_ORDER:
-            sub = [r for r in rows if r["cl"] == cl]
-            if sub:
-                item["by_cl"].append({
-                    "cl": cl, "count": len(sub),
-                    "min": min(r["min"] for r in sub),
-                    "median": median([r["min"] for r in sub]),
-                    "max": max(r["max"] for r in sub),
-                })
-        # 참고용: 심평원 공개 통계(전국) — 화면 배지에는 쓰지 않는다
-        if official.get("stats"):
-            item["official_stats"] = {k: official["stats"][k] for k in ("min", "median", "max")}
-    elif level == "stats":
-        item["stats"] = official["stats"]
-        item["by_sido"] = official["by_sido"]
-        item["by_cl"] = official["by_cl"]
-    else:
-        item["stats"] = {"count": None, "min": None, "median": None, "max": None,
-                         "median_source": "none", "basis": "자료 없음"}
-        item["by_sido"] = []
-        item["by_cl"] = []
-    return item
+
+def collect_real(key: str, item_filter: list[str] | None) -> dict:
+    print("① 종별 통계를 받습니다 (714개 npayCd)", file=sys.stderr)
+    cl_rows = fetch_all_pages(OP_CL_STATS, key, page_size=500, label="종별통계")
+    print("② 지역별 통계를 받습니다 (714개 npayCd)", file=sys.stderr)
+    sd_rows = fetch_all_pages(OP_SIDO_STATS, key, page_size=500, label="지역통계")
+
+    cl_stats = {r.get("npayCd", ""): r for r in cl_rows}
+    sido_stats = {r.get("npayCd", ""): r for r in sd_rows}
+    print(f"  → 종별 {len(cl_stats)}건 · 지역 {len(sido_stats)}건 · API 호출 4회", file=sys.stderr)
+
+    items, skipped = [], []
+    for spec in CURATED:
+        if item_filter and not any(f in spec["name"] or f in spec["id"] for f in item_filter):
+            continue
+        item = build_item(spec, cl_stats, sido_stats)
+        if item is None:
+            skipped.append({
+                "id": spec["id"], "name": spec["name"],
+                "reason": "심평원 통계(npayCd)에 해당 항목이 없음",
+            })
+            print(f"  ! {spec['name']}: 통계 없음 — 목록에서 제외", file=sys.stderr)
+            continue
+        items.append(item)
+        s = item["stats"]
+        print(f"③ {item['name']:<26} 중간값 {s['median']:>9,}원 · 시도 {len(item['by_sido'])}개 "
+              f"· 종별 {len(item['by_cl'])}개 · 코드 {len(item['codes'])}개", file=sys.stderr)
+
+    return finish_payload(items, sample_mode=False, skipped=skipped)
 
 
 # ── 샘플 데이터 (미리보기 전용) ───────────────────────────────────────────
 
-HOSP_BASES = ["한강병원", "새봄병원", "정다운병원", "맑은숲병원", "튼튼병원", "가람병원",
-              "늘푸른병원", "다솜병원", "미소병원", "바른병원", "서진병원", "온누리병원"]
-CL_MIX = ["상급종합", "종합병원", "병원", "병원", "치과병원", "한방병원", "요양병원", "병원"]
+SAMPLE_BASE = {
+    "dose": 90000, "shockwave": 90000, "prolo": 76000,
+    "mri_brain": 490000, "mri_spine": 480000, "mri_neck": 480000,
+    "us_abdomen": 120000, "us_thyroid": 90000, "us_breast": 120000,
+    "endo_sedation": 90000, "implant": 1500000, "crown": 550000,
+    "room_1p": 180000, "room_2p": 50000, "shingles": 170000, "flu": 35000,
+    "cert_diagnosis": 20000, "cert_en": 20000, "chuna": 46000, "lasik": 2500000,
+}
+SIDO_FACTOR = {
+    "서울": 1.12, "부산": 0.98, "대구": 0.98, "인천": 1.02, "대전": 1.0, "울산": 1.0,
+    "세종": 1.05, "경기": 1.01, "강원": 0.95, "충북": 0.96, "충남": 0.97, "전북": 0.95,
+    "전남광주": 0.97, "경북": 0.94, "경남": 0.96, "제주": 1.08,
+}
 
 
 def collect_sample(seed: int = 20261202) -> dict:
     rng = random.Random(seed)
-    pool = []
-    for sido in SIDO_NAMES:
-        n = 8 if sido in ("서울", "경기", "인천") else 4
-        for i in range(n):
-            cl = CL_MIX[i % len(CL_MIX)] if i else "상급종합"
-            sggu = "검단구" if (sido == "인천" and i == 0) else f"{sido}샘플구{i}"
-            pool.append({"name": f"샘플{sggu}{HOSP_BASES[i % len(HOSP_BASES)]}",
-                         "cl": cl, "sido": sido, "sggu": sggu})
-    base_price = {"mri_brain": 620000, "mri_spine": 480000, "ultrasound_abdomen": 130000,
-                  "endoscopy_sedation": 70000, "implant": 1300000, "room_1p": 180000,
-                  "room_2p": 70000, "cert_diagnosis": 20000, "cert_opinion": 20000,
-                  "cert_en": 25000}
-    items, hospitals = [], []
+    items = []
     for spec in CURATED:
-        level = spec.get("kind", "stats")
-        if level == "none":
-            level = "none"
-        rows = []
-        if level == "hospital":
-            for h in pool:
-                if rng.random() > 0.85:
-                    continue
-                p = int(round(base_price.get(spec["id"], 100000)
-                              * rng.uniform(0.55, 1.8) / 1000)) * 1000
-                rows.append({"item": spec["id"], "name": h["name"], "cl": h["cl"],
-                             "sido": h["sido"], "sggu": h["sggu"], "url": "",
-                             "min": p, "max": int(p * rng.uniform(1.0, 1.3)) // 1000 * 1000,
-                             "invt": "2026-03-01", "lines": 1, "code": "SAMPLE"})
-            hospitals.extend(rows)
-        if level == "hospital":
-            mins = [r["min"] for r in rows]
-            stats = {"count": len(rows), "min": min(mins) if mins else None,
-                     "median": median(mins), "max": max(r["max"] for r in rows) if rows else None,
-                     "median_source": "sample", "basis": "샘플 값"}
-            by_sido = []
-            for sido in SIDO_NAMES:
-                sub = [r for r in rows if r["sido"] == sido]
-                if sub:
-                    by_sido.append({"sido": sido, "count": len(sub),
-                                    "min": min(r["min"] for r in sub),
-                                    "median": median([r["min"] for r in sub]),
-                                    "max": max(r["max"] for r in sub)})
-            by_cl = []
-            for cl in CL_ORDER:
-                sub = [r for r in rows if r["cl"] == cl]
-                if sub:
-                    by_cl.append({"cl": cl, "count": len(sub),
-                                  "min": min(r["min"] for r in sub),
-                                  "median": median([r["min"] for r in sub]),
-                                  "max": max(r["max"] for r in sub)})
-        elif level == "stats":
-            m = int(round(base_price.get(spec["id"], 100000) * 1.05 / 1000)) * 1000
-            stats = {"count": None, "min": int(m * 0.4), "median": m, "max": int(m * 2.4),
-                     "median_source": "sample", "basis": "샘플 값"}
-            by_sido = [{"sido": s, "count": None, "min": int(m * 0.5), "median": m,
-                        "max": int(m * 2.2)} for s in SIDO_NAMES]
-            by_cl = [{"cl": c, "count": None, "min": None,
-                      "median": int(m * f), "max": None}
-                     for c, f in (("상급종합", 1.4), ("종합병원", 1.1), ("병원", 1.0))]
-        else:
-            stats = {"count": None, "min": None, "median": None, "max": None,
-                     "median_source": "none", "basis": "자료 없음"}
-            by_sido, by_cl = [], []
+        base = SAMPLE_BASE.get(spec["id"], 100000)
+        # 100원 단위로 떨어지게
+        nat = int(round(base * rng.uniform(0.96, 1.04) / 100)) * 100
+        stats = {"median": nat, "avg": int(nat * rng.uniform(1.05, 1.18)),
+                 "min": int(nat * 0.3), "max": int(nat * rng.uniform(2.2, 3.2)),
+                 "n": 1, "basis": "single", "code_count": 1}
+        by_sido = []
+        for name, _ in SIDO:
+            med = int(round(nat * SIDO_FACTOR[name] * rng.uniform(0.97, 1.03) / 100)) * 100
+            by_sido.append({"sido": name, "median": med, "avg": int(med * 1.1),
+                            "min": int(med * 0.4), "max": int(med * 2.4), "n": 1})
+        by_cl = []
+        for name, f in (("상급종합", 1.45), ("종합병원", 1.1), ("병원", 0.95)):
+            med = int(round(nat * f / 100)) * 100
+            by_cl.append({"cl": name, "median": med, "avg": int(med * 1.08),
+                          "min": int(med * 0.5), "max": int(med * 2.2), "n": 1})
         items.append({
-            "id": spec["id"], "code": "SAMPLE-" + spec["id"], "name": spec["name"],
-            "official_name": spec["name"], "category": spec["category"],
-            "unit": spec["unit"], "note": spec.get("note", ""),
-            "data_level": level, "stats": stats, "by_sido": by_sido, "by_cl": by_cl,
+            "id": spec["id"], "name": spec["name"], "category": spec["category"],
+            "unit": spec["unit"], "codes": ["SAMPLE-" + spec["id"]],
+            "official_name": spec["name"], "note": spec.get("note", ""),
+            "standard_date": "2026-12-02", "stats": stats,
+            "by_sido": by_sido, "by_cl": by_cl, "variants": [],
         })
-    return finish_payload(items, hospitals, sample_mode=True, skipped=[])
+    return finish_payload(items, sample_mode=True, skipped=[])
 
 
 # ── 공통 마무리 ──────────────────────────────────────────────────────────
 
 
-def finish_payload(items: list[dict], hospitals: list[dict], *, sample_mode: bool,
-                   skipped: list[dict]) -> dict:
-    hospitals.sort(key=lambda h: (h["item"], h["sido"], h["sggu"], h["name"]))
+def finish_payload(items: list[dict], *, sample_mode: bool, skipped: list[dict]) -> dict:
     generated = datetime.now(KST)
-    levels = {lvl: sum(1 for it in items if it["data_level"] == lvl)
-              for lvl in ("hospital", "stats", "none")}
+    std_dates = sorted({it["standard_date"] for it in items if it["standard_date"]})
+    sidos = sorted({r["sido"] for it in items for r in it["by_sido"]}, key=SIDO_NAMES.index)
+    categories = []
+    for it in items:
+        if it["category"] not in categories:
+            categories.append(it["category"])
     payload = {
         "meta": {
+            "schema": SCHEMA_VERSION,
             "generated_at": generated.isoformat(timespec="seconds"),
             "generated_date": generated.strftime("%Y-%m-%d"),
             "source": SOURCE_NAME,
@@ -759,25 +603,28 @@ def finish_payload(items: list[dict], hospitals: list[dict], *, sample_mode: boo
             "scope_note": SCOPE_NOTE,
             "sample_mode": sample_mode,
             "item_count": len(items),
-            "hospital_row_count": len(hospitals),
-            "coverage": levels,
-            "unavailable_items": skipped,
-            "hospital_price_asof": (
-                {"from": min(h["invt"] for h in hospitals if h.get("invt")),
-                 "to": max(h["invt"] for h in hospitals if h.get("invt"))}
-                if hospitals else None
+            "category_count": len(categories),
+            "categories": categories,
+            "sido_count": len(sidos),
+            "sidos": sidos,
+            "cl_types": [c for c, _ in CL_STAT_FIELDS],
+            "standard_date": std_dates[-1] if std_dates else "",
+            "standard_dates": std_dates,
+            "skipped_items": skipped,
+            "method": (
+                "심평원이 공개하는 지역·종별 통계의 중간값(middAvg)과 평균(prcAvg), "
+                "신고된 최저·최고(prcMin/prcMax)를 그대로 옮겼습니다. 한 항목에 코드가 여러 개"
+                "(제품·재료·부위)면 각 코드의 중간값을 모아 그 중앙값을 대표값으로 씁니다."
             ),
             "notice": (
                 "샘플 데이터입니다. 실제 병원 가격이 아니며 화면 확인용으로만 쓰세요."
                 if sample_mode else
-                "건강보험심사평가원이 공개한 자료를 그대로 정리한 것입니다. "
-                "항목에 따라 병원별 공개 여부가 다르며, 병원별 자료가 없는 항목은 "
-                "심평원의 지역·종별 통계만 표시합니다. 표시 금액은 고지의 효력이 없고, "
-                "실제 금액은 해당 병원 고지가 우선합니다."
+                "건강보험심사평가원이 공개한 최신 통계를 그대로 정리한 것입니다. "
+                "금액은 병원급 이상 의료기관이 신고한 값의 중간값·평균이며, "
+                "표시 금액은 고지의 효력이 없고 실제 금액은 해당 병원 고지가 우선합니다."
             ),
         },
         "items": items,
-        "hospitals": hospitals,
     }
     return payload
 
@@ -795,12 +642,10 @@ def write_outputs(payload: dict, out_json: Path, out_js: Path) -> None:
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    ap = argparse.ArgumentParser(description="비급여 진료비 데이터 수집")
+    ap = argparse.ArgumentParser(description="비급여 진료비 지역·종별 통계 수집")
     ap.add_argument("--key", help="공공데이터포털 인증키 (기본: 환경변수 DATA_GO_KR_KEY)")
     ap.add_argument("--sample", action="store_true", help="인증키가 있어도 샘플 데이터로 만든다")
     ap.add_argument("--items", help="쉼표로 구분한 항목 이름 일부 (예: 도수치료,MRI)")
-    ap.add_argument("--max-rows-per-item", type=int, default=5000,
-                    help="코드당 최대 수집 행 수 (기본 5000)")
     ap.add_argument("--out", default=str(root / "data" / "nonpay.json"))
     ap.add_argument("--js", default=str(root / "site" / "data" / "nonpay.js"))
     args = ap.parse_args()
@@ -811,7 +656,7 @@ def main() -> int:
     if key and not args.sample:
         print(f"실제 API 모드 — 인증키 {'*' * 6}{key[-4:]}", file=sys.stderr)
         try:
-            payload = collect_real(key, item_filter, args.max_rows_per_item)
+            payload = collect_real(key, item_filter)
         except ApiError as exc:
             print(f"\n수집 실패: {exc}", file=sys.stderr)
             print("인증키·활용신청 상태를 확인하거나 --sample 로 화면을 먼저 확인하세요.", file=sys.stderr)
@@ -823,10 +668,9 @@ def main() -> int:
     write_outputs(payload, Path(args.out), Path(args.js))
     meta = payload["meta"]
     print(
-        f"\n완료 — 항목 {meta['item_count']}개 "
-        f"(병원별 {meta['coverage']['hospital']} · 통계만 {meta['coverage']['stats']} · "
-        f"자료없음 {meta['coverage']['none']}) · 병원 행 {meta['hospital_row_count']}건 "
-        f"· 샘플모드 {meta['sample_mode']}\n  {args.out}\n  {args.js}",
+        f"\n완료 — 항목 {meta['item_count']}개 · 시·도 {meta['sido_count']}개 · "
+        f"기준일 {meta['standard_date'] or '-'} · 샘플모드 {meta['sample_mode']}\n"
+        f"  {args.out}\n  {args.js}",
         file=sys.stderr,
     )
     return 0

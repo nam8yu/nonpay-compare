@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- 배포 전 nonpay-compare.example.com 을 실제 도메인으로 바꾸세요 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://nam8yu.github.io/nonpay-compare/</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
@@ -20,6 +19,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/nonpay-basics.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://nam8yu.github.io/nonpay-compare/guides/insurance-claim.html</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -27,6 +32,60 @@
   </url>
   <url>
     <loc>https://nam8yu.github.io/nonpay-compare/guides/hospital-type-price.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/mri-cost-guide.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/ultrasound-guide.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/endoscopy-sedation-guide.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/dental-implant-cost.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/physical-therapy-cost.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/vaccine-cost.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/hospital-room-cost.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/medical-certificate-cost.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nam8yu.github.io/nonpay-compare/guides/checkup-nonpay.html</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
