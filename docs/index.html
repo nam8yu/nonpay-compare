@@ -20,9 +20,9 @@ gtag('config', 'G-460PKM71KB');
 <meta property="og:description" content="심평원 2026년 최신 통계로 20개 비급여 항목의 시·도별·종별 중간값을 비교하고, 병원에서 들은 가격을 체크합니다.">
 <meta property="og:url" content="https://nonpaycheck.com/">
 <meta property="og:locale" content="ko_KR">
-<meta name="theme-color" content="#fbfaf7">
+<meta name="theme-color" content="#f8fafc">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.9cf8bf48.css">
+<link rel="stylesheet" href="assets/style.b01339d9.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -78,7 +78,7 @@ gtag('config', 'G-460PKM71KB');
 <body>
 <a class="skip" href="#compare">바로 비교하기</a>
 <noscript>
-  <div class="sample-bar" style="background:#3b444b"><div class="wrap"><strong>자바스크립트를 켜 주세요.</strong>
+  <div class="sample-bar" style="background:#0f172a"><div class="wrap"><strong>자바스크립트를 켜 주세요.</strong>
   <span>이 화면은 브라우저에서 통계를 불러와 비교합니다. 스크립트가 꺼져 있으면 표가 표시되지 않습니다.</span></div></div>
 </noscript>
 
@@ -99,22 +99,20 @@ gtag('config', 'G-460PKM71KB');
 <main>
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">2026년 심평원 최신 통계 <span class="stamp-sep">·</span> <span id="stamp">자료 기준일 —</span></p>
-      <h1>병원에서 들은 그 가격,<br>적당한 걸까?</h1>
-      <p class="lede">
-        비급여 진료비는 건강보험이 정하지 않아 병원마다 다릅니다. 같은 MRI도 지역과 병원 규모에 따라
-        수십만 원 차이가 납니다. 2026년 건강보험심사평가원 통계로 항목별 <strong>시·도 중간값</strong>과
-        <strong>종별 중간값</strong>을 정리했으니, 안내받은 금액이 어느 위치인지 확인해 보세요.
+      <p class="eyebrow">
+        <span class="eb-badge">2026년 심평원 최신 통계</span>
+        <span id="stamp">자료 기준일 —</span>
       </p>
-      <div class="hero-meta">
-        <span>자료: 건강보험심사평가원 · 공공데이터포털</span>
-        <span>비급여 항목 <b id="item-count">20</b>개</span>
+      <h1>병원에서 들은 그 가격, 적당할까?</h1>
+      <p class="lede">
+        같은 MRI도 지역과 병원 규모에 따라 수십만 원 차이가 납니다.
+        항목과 지역을 고르면 <strong>시·도 중간값</strong>과 내 가격의 위치를 바로 보여 드립니다.
+      </p>
+      <p class="hero-meta">
+        <span>비급여 <b id="item-count">20</b>개 항목</span>
         <span>시·도 <b id="sido-count">16</b>개</span>
-        <span>공공누리 제1유형</span>
-      </div>
-      <p class="hero-note">
-        병원급 이상 의료기관이 신고한 값의 통계입니다. 동네 의원·치과의원·한의원은 자료에 없습니다.
-        금액은 <strong>고지의 효력이 없고</strong>, 실제 진료비는 해당 병원의 비급여 고지가 우선합니다.
+        <span>병원급 이상 신고값</span>
+        <a href="about.html">자료 소개</a>
       </p>
     </div>
   </section>
@@ -138,47 +136,47 @@ gtag('config', 'G-460PKM71KB');
         </div>
       </div>
       <p class="panel-foot">
-        항목과 지역을 고르면 아래 숫자가 바로 바뀝니다. 주소창에 조건이 남아 링크로 공유할 수 있습니다.
+        항목과 지역을 고르면 아래 숫자가 바로 바뀝니다. 조건은 주소창에 남아 링크로 공유할 수 있습니다.
       </p>
     </div>
 
     <div class="summary" id="summary" aria-live="polite"></div>
 
+    <div class="block block--check">
+      <div class="check-left">
+        <div class="block-head">
+          <h3>적정 가격 기준선 체크</h3>
+          <p>병원에서 안내받은 금액을 넣으면 최저·중간값·최고 사이 어디인지 보여 드립니다.</p>
+        </div>
+        <label for="quote" class="quote-label">안내받은 금액</label>
+        <div class="quote-input">
+          <input id="quote" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 120000">
+          <span class="unit">원</span>
+          <button type="button" id="quote-clear" class="quote-clear" aria-label="입력 지우기">지우기</button>
+        </div>
+        <p class="q-caveat">입력한 금액은 브라우저 안에서만 쓰고 어디로도 보내지 않습니다.</p>
+      </div>
+      <div id="quote-result" class="quote-result" aria-live="polite"></div>
+    </div>
+
     <div class="compare-grid">
       <div class="block block--region">
         <div class="block-head">
           <h3>시·도별 중간값</h3>
-          <p>같은 항목을 지역별로 세운 표입니다. 회색 막대는 지역 간 차이를 보여 줍니다.</p>
+          <p>같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다.</p>
         </div>
         <div class="region-list" id="region-list"></div>
+        <button type="button" class="region-toggle" id="region-toggle" aria-expanded="false" hidden></button>
         <p class="block-note" id="region-note"></p>
       </div>
 
-      <div class="side">
-        <div class="block">
-          <div class="block-head">
-            <h3>병원 종별 중간값</h3>
-            <p>상급종합·종합병원·병원의 차이입니다.</p>
-          </div>
-          <div class="cl-list" id="cl-list"></div>
-          <p class="block-note" id="cl-insight"></p>
+      <div class="block block--cl">
+        <div class="block-head">
+          <h3>병원 종별 중간값</h3>
+          <p>상급종합·종합병원·병원의 차이입니다.</p>
         </div>
-
-        <div class="block block--check">
-          <div class="block-head">
-            <h3>적정 가격 기준선 체크</h3>
-            <p>병원에서 안내받은 금액을 넣어 보세요.</p>
-          </div>
-          <div class="quote-row">
-            <label for="quote" class="quote-label">안내받은 금액</label>
-            <div class="quote-input">
-              <input id="quote" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 120000">
-              <span class="unit">원</span>
-              <button type="button" id="quote-clear" class="quote-clear" aria-label="입력 지우기">지우기</button>
-            </div>
-          </div>
-          <div id="quote-result" class="quote-result" aria-live="polite"></div>
-        </div>
+        <div class="cl-list" id="cl-list"></div>
+        <p class="block-note" id="cl-insight"></p>
       </div>
     </div>
 
@@ -335,6 +333,6 @@ gtag('config', 'G-460PKM71KB');
 </footer>
 
 <script src="data/nonpay.b2ac94ae.js"></script>
-<script src="assets/app.f9df58e0.js"></script>
+<script src="assets/app.3cb63bd7.js"></script>
 </body>
 </html>

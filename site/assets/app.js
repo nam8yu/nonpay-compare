@@ -14,6 +14,7 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var won = new Intl.NumberFormat("ko-KR");
   var CL_ORDER = ["상급종합", "종합병원", "병원"];
+  var TOP_REGIONS = 6;      // 처음에 보여 줄 지역 수 (선택 지역은 항상 포함)
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -36,10 +37,105 @@
     if (Math.abs(n) < 3) return "mid";
     return n > 0 ? "up" : "down";
   }
+  function clamp(n) { return Math.max(0, Math.min(100, n)); }
+
+  /* ── 항목 → 가이드 연결 ──────────────────────────────── */
+  var GUIDE_INFO = {
+    "guides/nonpay-basics.html": {
+      title: "비급여·선택진료·전액본인부담, 뭐가 다른가요",
+      desc: "진료비 고지서의 네 가지 표기와 병원 비급여 고지 확인 방법."
+    },
+    "guides/insurance-claim.html": {
+      title: "비급여 진료비, 실손보험으로 돌려받는 방법",
+      desc: "병원에서 챙길 서류, 청구 경로, 3년의 기한, 반려되는 이유."
+    },
+    "guides/mri-cost-guide.html": {
+      title: "MRI 비용, 무엇이 가격을 가르나",
+      desc: "부위·조영제·종별에 따른 차이와 2026년 지역별 중간값."
+    },
+    "guides/ultrasound-guide.html": {
+      title: "복부·갑상선·유방 초음파, 가격이 다른 이유",
+      desc: "검사 범위와 장비, 판독 방식에 따라 갈리는 초음파 값."
+    },
+    "guides/endoscopy-sedation-guide.html": {
+      title: "수면 위내시경, 진정료가 따로 붙는 이유",
+      desc: "진정관리료와 검사비를 나눠 보는 법, 예약 전 확인 사항."
+    },
+    "guides/dental-implant-cost.html": {
+      title: "임플란트·크라운, 견적서에서 확인할 것",
+      desc: "재료별 가격 차이와 뼈이식·발치 같은 추가 비용."
+    },
+    "guides/physical-therapy-cost.html": {
+      title: "도수치료·체외충격파, 회차권이 유리할까",
+      desc: "1회 가격과 묶음 가격을 비교하는 계산법, 실손 한도."
+    },
+    "guides/hospital-room-cost.html": {
+      title: "상급병실료, 하루 차액이 총액이 되는 순간",
+      desc: "1인실·2인실 차액 계산과 입원 전 확인 사항."
+    },
+    "guides/vaccine-cost.html": {
+      title: "대상포진·독감 예방접종, 병원마다 왜 다를까",
+      desc: "백신 종류와 접종 시기, 병원별 가격 차이의 이유."
+    },
+    "guides/medical-certificate-cost.html": {
+      title: "진단서·영문 진단서 수수료, 왜 병원마다 다를까",
+      desc: "제증명 수수료의 기준과 발급 전에 알아둘 점."
+    },
+    "guides/hospital-type-price.html": {
+      title: "같은 검사인데 왜 병원마다 가격이 다를까",
+      desc: "종별·장비·재료가 비급여 가격을 가르는 구조."
+    },
+    "guides/checkup-nonpay.html": {
+      title: "건강검진과 비급여, 어디까지가 무료인가",
+      desc: "국가검진 항목과 추가 비급여 검사를 구분하는 법."
+    }
+  };
+
+  var ITEM_GUIDE = {
+    dose: "guides/physical-therapy-cost.html",
+    shockwave: "guides/physical-therapy-cost.html",
+    prolo: "guides/hospital-type-price.html",
+    mri_brain: "guides/mri-cost-guide.html",
+    mri_spine: "guides/mri-cost-guide.html",
+    mri_neck: "guides/mri-cost-guide.html",
+    us_abdomen: "guides/ultrasound-guide.html",
+    us_thyroid: "guides/ultrasound-guide.html",
+    us_breast: "guides/ultrasound-guide.html",
+    endo_sedation: "guides/endoscopy-sedation-guide.html",
+    implant: "guides/dental-implant-cost.html",
+    crown: "guides/dental-implant-cost.html",
+    room_1p: "guides/hospital-room-cost.html",
+    room_2p: "guides/hospital-room-cost.html",
+    shingles: "guides/vaccine-cost.html",
+    flu: "guides/vaccine-cost.html",
+    cert_diagnosis: "guides/medical-certificate-cost.html",
+    cert_en: "guides/medical-certificate-cost.html",
+    chuna: "guides/nonpay-basics.html",
+    lasik: "guides/nonpay-basics.html"
+  };
+
+  var CATEGORY_GUIDE = {
+    "재활·물리치료": "guides/physical-therapy-cost.html",
+    "영상검사": "guides/mri-cost-guide.html",
+    "내시경·검사": "guides/endoscopy-sedation-guide.html",
+    "치과": "guides/dental-implant-cost.html",
+    "입원·병실": "guides/hospital-room-cost.html",
+    "예방접종": "guides/vaccine-cost.html",
+    "제증명": "guides/medical-certificate-cost.html",
+    "한방": "guides/nonpay-basics.html",
+    "안과": "guides/nonpay-basics.html"
+  };
+
+  function guideFor(it) {
+    var file = ITEM_GUIDE[it.id] || CATEGORY_GUIDE[it.category] || "guides/nonpay-basics.html";
+    var info = GUIDE_INFO[file] || GUIDE_INFO["guides/nonpay-basics.html"];
+    return { file: file, title: info.title, desc: info.desc };
+  }
 
   var el = {
     item: $("#item"), sido: $("#sido"), quick: $("#quick"),
     summary: $("#summary"), region: $("#region-list"), regionNote: $("#region-note"),
+    regionToggle: $("#region-toggle"),
     cl: $("#cl-list"), clInsight: $("#cl-insight"),
     detail: $("#item-detail"), table: $("#all-items"),
     quote: $("#quote"), quoteOut: $("#quote-result"), quoteClear: $("#quote-clear"),
@@ -48,6 +144,7 @@
 
   var DATA, items = {}, sidos = [];
   var state = { item: "", sido: "", quote: null };
+  var regionExpanded = false;
 
   /* ── 데이터 준비 ───────────────────────────────────────── */
   function boot(data) {
@@ -130,7 +227,8 @@
     var picks = ["dose", "mri_spine", "us_abdomen", "implant", "endo_sedation",
                  "room_1p", "shingles", "cert_diagnosis"];
     el.quick.innerHTML = picks.filter(function (id) { return items[id]; }).map(function (id) {
-      return '<button type="button" data-item="' + esc(id) + '">' + esc(items[id].name) + "</button>";
+      return '<button type="button" data-item="' + esc(id) + '" aria-pressed="false">' +
+        esc(items[id].name) + "</button>";
     }).join("");
   }
 
@@ -176,6 +274,10 @@
       var b = e.target.closest("button[data-item]");
       if (b) pickItem(b.getAttribute("data-item"));
     });
+    el.detail && el.detail.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-item]");
+      if (b) pickItem(b.getAttribute("data-item"));
+    });
     el.region && el.region.addEventListener("click", function (e) {
       var row = e.target.closest("[data-sido]");
       if (!row) return;
@@ -183,6 +285,10 @@
       state.sido = state.sido === s ? "" : s;
       if (el.sido) el.sido.value = state.sido;
       render();
+    });
+    el.regionToggle && el.regionToggle.addEventListener("click", function () {
+      regionExpanded = !regionExpanded;
+      renderRegion(items[state.item]);
     });
     el.quote && el.quote.addEventListener("input", function () {
       var digits = el.quote.value.replace(/[^\d]/g, "");
@@ -235,7 +341,15 @@
     renderCl(it);
     renderDetail(it);
     renderQuote();
+    renderQuickState();
     writeUrl();
+  }
+
+  function renderQuickState() {
+    if (!el.quick) return;
+    Array.prototype.forEach.call(el.quick.querySelectorAll("[data-item]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-item") === state.item ? "true" : "false");
+    });
   }
 
   function renderSummary(it) {
@@ -269,48 +383,66 @@
   }
 
   function stat(label, value, hint) {
-    return '<div class="stat"><span class="s-label">' + esc(label) + '</span>' +
+    return '<div class="stat"><span class="s-label">' + esc(label) + "</span>" +
       '<span class="s-value">' + value + "</span>" +
       '<span class="hint">' + esc(hint || "") + "</span></div>";
+  }
+
+  function regionRowHtml(r, s, max) {
+    var d = s.median ? ((r.median - s.median) / s.median) * 100 : null;
+    var on = r.sido === state.sido;
+    return '<button type="button" class="srow' + (on ? " on" : "") + '" data-sido="' + esc(r.sido) +
+      '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      '<span class="sname">' + esc(r.sido) + "</span>" +
+      '<span class="sbar"><i style="width:' + Math.max(3, (r.median / max) * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="sval">' + money(r.median) + "</span>" +
+      '<span class="sdelta ' + deltaClass(d) + '">' + pct(d) + "</span>" +
+      "</button>";
   }
 
   function renderRegion(it) {
     if (!el.region) return;
     var s = it.stats || {};
     var rows = (it.by_sido || []).slice().sort(function (a, b) { return b.median - a.median; });
+    if (el.regionToggle) el.regionToggle.hidden = true;
     if (!rows.length) {
       el.region.innerHTML = '<p class="plain">이 항목은 지역별 통계가 없습니다.</p>';
       if (el.regionNote) el.regionNote.textContent = "";
       return;
     }
     var max = Math.max.apply(null, rows.map(function (r) { return r.median; }));
-    var missing = sidos.filter(function (name) {
-      return !rows.some(function (r) { return r.sido === name; });
-    });
-    el.region.innerHTML = rows.map(function (r) {
-      var d = s.median ? ((r.median - s.median) / s.median) * 100 : null;
-      var on = r.sido === state.sido;
-      return '<button type="button" class="srow' + (on ? " on" : "") + '" data-sido="' + esc(r.sido) +
-        '" aria-pressed="' + (on ? "true" : "false") + '">' +
-        '<span class="sname">' + esc(r.sido) + "</span>" +
-        '<span class="sbar"><i style="width:' + Math.max(3, (r.median / max) * 100).toFixed(1) + '%"></i></span>' +
-        '<span class="sval">' + money(r.median) + "</span>" +
-        '<span class="sdelta ' + deltaClass(d) + '">' + pct(d) + "</span>" +
-        "</button>";
-    }).join("");
+
+    var visible = rows.slice(0, TOP_REGIONS);
+    if (state.sido) {
+      var sel = rows.filter(function (r) { return r.sido === state.sido; })[0];
+      if (sel && visible.indexOf(sel) < 0) visible = visible.concat([sel]);
+    }
+    var list = regionExpanded ? rows : visible;
+
+    el.region.innerHTML = list.map(function (r) { return regionRowHtml(r, s, max); }).join("");
+
+    var hiddenCount = rows.length - visible.length;
+    if (el.regionToggle && rows.length > TOP_REGIONS && hiddenCount > 0) {
+      el.regionToggle.hidden = false;
+      el.regionToggle.textContent = regionExpanded
+        ? "상위 " + TOP_REGIONS + "개 지역만 보기"
+        : rows.length + "개 지역 전체 보기";
+      el.regionToggle.setAttribute("aria-expanded", regionExpanded ? "true" : "false");
+    } else if (el.regionToggle) {
+      el.regionToggle.hidden = true;
+    }
+
     if (el.regionNote) {
+      var missing = sidos.filter(function (name) {
+        return !rows.some(function (r) { return r.sido === name; });
+      });
       var parts = [];
       if (missing.length) {
-        parts.push("표시되지 않은 지역: " + missing.join(", ") + " — 이 항목의 신고 자료가 없는 지역입니다.");
+        parts.push("표시되지 않은 지역: " + missing.join(", "));
       }
-      var codeCount = (it.codes || []).length;
-      var partial = codeCount > 1 ? rows.filter(function (r) { return r.n && r.n < codeCount; }) : [];
-      if (partial.length) {
-        parts.push("일부 지역은 코드 " + codeCount + "개 중 일부만 신고되어 있습니다: " +
-          partial.slice(0, 6).map(function (r) { return r.sido + " " + r.n + "개"; }).join(", ") +
-          (partial.length > 6 ? " 외" : "") + ".");
-      }
-      parts.push("지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
+      parts.push(state.sido
+        ? state.sido + "을 기준으로 요약과 가격 체크가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
+        : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
       el.regionNote.textContent = parts.join(" ");
     }
   }
@@ -361,9 +493,13 @@
   function renderDetail(it) {
     if (!el.detail) return;
     var s = it.stats || {};
-    var parts = ['<dl class="kv">'];
+    var guide = guideFor(it);
+
+    var parts = ['<div class="detail-grid"><div class="detail-main">'];
+    parts.push('<div class="detail-title"><h3>' + esc(it.name) + "</h3>" +
+      "<span>" + esc(it.category) + " · " + esc(it.unit) + " 기준</span></div>");
+    parts.push('<dl class="kv">');
     parts.push("<dt>심평원 항목명</dt><dd>" + esc(it.official_name) + "</dd>");
-    parts.push("<dt>단위</dt><dd>" + esc(it.unit) + "</dd>");
     parts.push("<dt>기준일</dt><dd>" + esc((it.standard_date || "").replace(/-/g, ". ")) + "</dd>");
     parts.push('<dt>통계 코드</dt><dd class="code">' + it.codes.map(esc).join(", ") + "</dd>");
     if (s.basis === "variant_median") {
@@ -372,6 +508,7 @@
     }
     parts.push("</dl>");
     if (it.note) parts.push('<p class="detail-note">' + esc(it.note) + "</p>");
+
     if (it.variants && it.variants.length) {
       parts.push('<details class="variants"><summary>제품·재료별 전국 중간값 ' +
         it.variants.length + "개 보기</summary><div class=\"table-wrap\"><table>" +
@@ -383,10 +520,47 @@
             (v.min != null ? money(v.min) + " ~ " + money(v.max) : "–") + "</td></tr>";
         }).join("") + "</tbody></table></div></details>");
     }
+
+    var sibs = DATA.items.filter(function (x) {
+      return x.category === it.category && x.id !== it.id;
+    });
+    if (sibs.length) {
+      parts.push('<div class="related"><span class="related-label">같은 분류 다른 항목</span>' +
+        '<div class="quick">' + sibs.map(function (x) {
+          return '<button type="button" data-item="' + esc(x.id) + '">' + esc(x.name) + "</button>";
+        }).join("") + "</div></div>");
+    }
+    parts.push("</div>");
+
+    parts.push('<aside class="detail-guide">' +
+      '<span class="kicker">이 항목 더 알아보기</span>' +
+      '<a class="guide-card" href="' + guide.file + '">' +
+        '<span class="g-title">' + esc(guide.title) + "</span>" +
+        '<span class="g-desc">' + esc(guide.desc) + "</span>" +
+        '<span class="g-more">가이드 읽기 →</span>' +
+      "</a>" +
+      '<a class="guide-alt" href="guides/insurance-claim.html"><span>실손보험 청구</span><b>서류와 기한 →</b></a>' +
+      "</aside></div>");
+
     el.detail.innerHTML = parts.join("");
   }
 
   /* ── 적정 가격 기준선 체크 ────────────────────────────── */
+  function gaugeHtml(o) {
+    return '<div class="q-gauge" aria-hidden="true">' +
+      '<div class="q-track">' +
+        '<span class="q-med" style="left:' + o.medPos.toFixed(1) + '%"></span>' +
+        (o.avgPos != null ? '<span class="q-avg" style="left:' + o.avgPos.toFixed(1) + '%"></span>' : "") +
+        (o.dotPos != null ? '<span class="q-dot ' + o.tone + '" style="left:' + o.dotPos.toFixed(1) + '%"></span>' : "") +
+      "</div>" +
+      '<div class="q-scale"><span>최저 <b>' + money(o.lo) + "</b></span>" +
+        "<span>최고 <b>" + money(o.hi) + "</b></span></div>" +
+      '<div class="q-legend"><span><i class="lg-med"></i>중간값 ' + money(o.med) + "</span>" +
+        (o.avg != null ? '<span><i class="lg-avg"></i>평균 ' + money(o.avg) + "</span>" : "") +
+      "</div>" +
+      "</div>";
+  }
+
   function renderQuote() {
     if (!el.quoteOut) return;
     var it = items[state.item];
@@ -397,18 +571,22 @@
     var med = hasRegion ? row.median : s.median;
     var medLabel = hasRegion ? state.sido + " 중간값" : "전국 중간값";
 
+    var lo = s.min != null ? s.min : Math.round(med * 0.5);
+    var hi = s.max != null ? s.max : Math.round(med * 1.8);
+    if (hi <= lo) hi = lo + 1;
+    var medPos = clamp(((med - lo) / (hi - lo)) * 100);
+    var avgPos = s.avg != null ? clamp(((s.avg - lo) / (hi - lo)) * 100) : null;
+
     if (state.quote == null) {
       var presets = [[med, "중간값"], [s.avg, "평균"], [s.max, "최고가"]]
         .filter(function (p) { return p[0]; });
       el.quoteOut.innerHTML =
-        '<div class="q-empty">' +
-        '<p class="q-lead">병원에서 안내받은 금액을 넣으면 ' + esc(medLabel) + " <strong>" +
-        money(med) + "</strong>와 비교해 드립니다.</p>" +
+        '<p class="q-lead">' + esc(it.name) + "의 " + esc(medLabel) + "은 <strong>" + money(med) +
+          "</strong>입니다. 안내받은 금액을 넣으면 최저와 최고 사이 어디쯤인지 표시해 드립니다.</p>" +
         '<div class="q-presets">' + presets.map(function (p) {
           return '<button type="button" data-quote="' + p[0] + '">' + p[1] + " " + money(p[0]) + "</button>";
         }).join("") + "</div>" +
-        '<p class="q-caveat">입력한 금액은 브라우저 안에서만 쓰고 어디로도 보내지 않습니다.</p>' +
-        "</div>";
+        gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: null, tone: "mid" });
       return;
     }
 
@@ -416,22 +594,17 @@
     var dMed = med ? ((v - med) / med) * 100 : null;
     var dNat = s.median ? ((v - s.median) / s.median) * 100 : null;
     var dAvg = s.avg ? ((v - s.avg) / s.avg) * 100 : null;
-    var verdict, tone;
-    if (s.min != null && v <= s.min) { verdict = "공개된 최저 신고가보다 낮습니다"; tone = "down"; }
-    else if (dMed != null && dMed <= -20) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; }
-    else if (dMed != null && dMed < -5) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; }
-    else if (dMed != null && Math.abs(dMed) <= 5) { verdict = "중간값과 거의 같은 수준입니다"; tone = "mid"; }
-    else if (s.max != null && v >= s.max) { verdict = "공개된 최고 신고가에 가깝습니다"; tone = "up"; }
-    else if (s.avg != null && v <= s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; }
-    else { verdict = "평균보다 높은 편입니다"; tone = "up"; }
+    var verdict, tone, tag;
+    if (s.min != null && v <= s.min) { verdict = "공개된 최저 신고가보다 낮습니다"; tone = "down"; tag = "낮음"; }
+    else if (dMed != null && dMed <= -20) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; tag = "낮음"; }
+    else if (dMed != null && dMed < -5) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; tag = "낮음"; }
+    else if (dMed != null && Math.abs(dMed) <= 5) { verdict = "중간값과 거의 같은 수준입니다"; tone = "mid"; tag = "중간"; }
+    else if (s.max != null && v >= s.max) { verdict = "공개된 최고 신고가에 가깝습니다"; tone = "up"; tag = "높음"; }
+    else if (s.avg != null && v <= s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; tag = "중간"; }
+    else { verdict = "평균보다 높은 편입니다"; tone = "up"; tag = "높음"; }
 
-    var lo = s.min != null ? s.min : Math.round(med * 0.5);
-    var hi = s.max != null ? s.max : Math.round(med * 1.8);
-    if (hi <= lo) hi = lo + 1;
     var pos = ((v - lo) / (hi - lo)) * 100;
-    var clamped = Math.max(0, Math.min(100, pos));
-    var medPos = Math.max(0, Math.min(100, ((med - lo) / (hi - lo)) * 100));
-    var avgPos = s.avg != null ? Math.max(0, Math.min(100, ((s.avg - lo) / (hi - lo)) * 100)) : null;
+    var clamped = clamp(pos);
 
     var rows = [];
     if (hasRegion) rows.push('<div><dt>' + esc(medLabel) + "</dt><dd>" + money(med) + cmp(dMed) + "</dd></div>");
@@ -439,13 +612,11 @@
     rows.push('<div><dt>전국 평균</dt><dd>' + money(s.avg) + cmp(dAvg) + "</dd></div>");
 
     el.quoteOut.innerHTML =
-      '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
-      '<div class="q-gauge" aria-hidden="true"><div class="q-track">' +
-        '<span class="q-med" style="left:' + medPos.toFixed(1) + '%"></span>' +
-        (avgPos != null ? '<span class="q-avg" style="left:' + avgPos.toFixed(1) + '%"></span>' : "") +
-        '<span class="q-dot ' + tone + '" style="left:' + clamped.toFixed(1) + '%"></span>' +
+      '<div class="q-verdict-row">' +
+        '<span class="q-badge ' + tone + '">' + tag + "</span>" +
+        '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
       "</div>" +
-      '<div class="q-scale"><span>최저 ' + money(lo) + "</span><span>최고 " + money(hi) + "</span></div></div>" +
+      gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: clamped, tone: tone }) +
       (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 공개된 신고 범위 밖에 있습니다.</p>' : "") +
       '<dl class="q-compare">' + rows.join("") + "</dl>";
 
