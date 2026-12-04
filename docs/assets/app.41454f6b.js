@@ -549,6 +549,8 @@
   function gaugeHtml(o) {
     return '<div class="q-gauge" aria-hidden="true">' +
       '<div class="q-track">' +
+        '<span class="q-zone" style="width:' + o.medPos.toFixed(1) + '%"></span>' +
+        '<span class="q-zone q-zone--high" style="left:' + o.medPos.toFixed(1) + '%"></span>' +
         '<span class="q-med" style="left:' + o.medPos.toFixed(1) + '%"></span>' +
         (o.avgPos != null ? '<span class="q-avg" style="left:' + o.avgPos.toFixed(1) + '%"></span>' : "") +
         (o.dotPos != null ? '<span class="q-dot ' + o.tone + '" style="left:' + o.dotPos.toFixed(1) + '%"></span>' : "") +
@@ -600,7 +602,8 @@
     else if (dMed != null && dMed < -5) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; tag = "낮음"; }
     else if (dMed != null && Math.abs(dMed) <= 5) { verdict = "중간값과 거의 같은 수준입니다"; tone = "mid"; tag = "중간"; }
     else if (s.max != null && v >= s.max) { verdict = "공개된 최고 신고가에 가깝습니다"; tone = "up"; tag = "높음"; }
-    else if (s.avg != null && v <= s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; tag = "중간"; }
+    else if (dAvg != null && Math.abs(dAvg) <= 1) { verdict = "전국 평균과 거의 같은 수준입니다"; tone = "mid"; tag = "중간"; }
+    else if (s.avg != null && v < s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; tag = "중간"; }
     else { verdict = "평균보다 높은 편입니다"; tone = "up"; tag = "높음"; }
 
     var pos = ((v - lo) / (hi - lo)) * 100;

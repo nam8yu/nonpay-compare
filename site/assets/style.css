@@ -345,9 +345,15 @@ input.control { background-image: none; padding-right: 12px; cursor: text; }
 .q-gauge { margin: 14px 0 0; }
 .q-track {
   position: relative; height: 10px; border-radius: 999px;
-  background: linear-gradient(90deg, #dcf1eb 0%, #eef1f6 54%, #fbeacf 100%);
+  background: var(--paper-3);
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
 }
+.q-zone {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  background: rgba(15, 118, 110, 0.14);
+  border-radius: 999px 0 0 999px;
+}
+.q-zone--high { left: auto; right: 0; background: rgba(180, 83, 9, 0.12); border-radius: 0 999px 999px 0; }
 .q-med, .q-avg {
   position: absolute; bottom: -5px; width: 2px; height: 20px; background: var(--ink);
   border-radius: 2px; transform: translateX(-1px);
@@ -447,7 +453,12 @@ input.control { background-image: none; padding-right: 12px; cursor: text; }
   cursor: pointer; border-radius: 0 0 8px 8px;
 }
 .region-toggle:hover { background: var(--accent-soft); }
-.region-toggle::after { content: "▾"; font-size: 10px; transition: transform 160ms var(--ease); }
+.region-toggle::after {
+  content: ""; width: 0; height: 0; margin-top: 2px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  transition: transform 160ms var(--ease);
+}
 .region-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
 
 /* 종별 카드 */
