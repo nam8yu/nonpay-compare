@@ -185,6 +185,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 }
 .hero-meta b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hero-meta a { color: var(--muted); text-decoration-color: var(--line-2); }
+.hero-meta a::before {
+  content: ""; display: inline-block; width: 3px; height: 3px; border-radius: 50%;
+  background: var(--line-2); margin-right: 8px; vertical-align: middle;
+}
 .hero-meta a:hover { color: var(--accent-ink); }
 
 /* ── 필터 패널 ─────────────────────────────────────────── */
