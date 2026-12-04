@@ -183,7 +183,7 @@
     var p = new URLSearchParams(location.search);
     var first = DATA.items.length ? DATA.items[0].id : "";
     state.item = items[p.get("item")] ? p.get("item") : first;
-    var s = p.get("sido") || "";
+    var s = p.get("sido") || p.get("region") || "";
     state.sido = sidos.indexOf(s) >= 0 ? s : "";
   }
 
