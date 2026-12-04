@@ -4,7 +4,7 @@
 중간값을 비교해 주는 정적 웹사이트와 수집 스크립트입니다. 애드센스·SEO 프로젝트 1호로 만든 사이트로,
 빌드 도구도, 프레임워크도, 외부 CDN도 쓰지 않습니다.
 
-- 라이브: **https://nam8yu.github.io/nonpay-compare/**
+- 라이브: **https://nonpaycheck.com/**
 - 수집 항목 20개 · 지역 16개 시·도 · 종별 3구분(상급종합·종합병원·병원)
 - 자료는 심평원 통계 기준일(현재 2026-12-02)의 값이며, 스크립트를 다시 돌리면 최신으로 바뀝니다.
 
@@ -211,7 +211,7 @@ git add -A && git commit -m "데이터 갱신 $(date +%F)" && git push
 
 ## 9. 배포 전 체크리스트
 
-- [x] 도메인 — `nam8yu.github.io/nonpay-compare`
+- [x] 도메인 — `nonpaycheck.com`
 - [x] 문의 이메일 — `nam8yu@gmail.com` (about·privacy)
 - [x] 실제 데이터 — `sample_mode: false`, 기준일 2026-12-02
 - [x] 가이드 12편 + sitemap 반영

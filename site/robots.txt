@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# 배포 전 실제 도메인으로 바꾸세요
-Sitemap: https://nam8yu.github.io/nonpay-compare/sitemap.xml
+Sitemap: https://nonpaycheck.com/sitemap.xml
