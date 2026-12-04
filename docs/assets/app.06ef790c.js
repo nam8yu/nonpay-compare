@@ -437,6 +437,11 @@
         return !rows.some(function (r) { return r.sido === name; });
       });
       var parts = [];
+      if (rows.length > 1 && rows[0].median && rows[rows.length - 1].median) {
+        parts.push("가장 높은 " + rows[0].sido + " " + money(rows[0].median) + ", 가장 낮은 " +
+          rows[rows.length - 1].sido + " " + money(rows[rows.length - 1].median) + " (" +
+          (rows[0].median / rows[rows.length - 1].median).toFixed(1) + "배).");
+      }
       if (missing.length) {
         parts.push("표시되지 않은 지역: " + missing.join(", "));
       }
