@@ -517,7 +517,8 @@
       "<span>" + esc(it.category) + " · " + esc(it.unit) + " 기준</span></div>");
     parts.push('<dl class="kv">');
     parts.push("<dt>심평원 항목명</dt><dd>" + esc(it.official_name) + "</dd>");
-    parts.push("<dt>기준일</dt><dd>" + esc((it.standard_date || "").replace(/-/g, ". ")) + "</dd>");
+    var sd = (it.standard_date || "").split("-");
+    parts.push("<dt>기준일</dt><dd>" + esc(sd.length === 3 ? sd[0] + ". " + parseInt(sd[1], 10) + ". " + parseInt(sd[2], 10) + "." : (it.standard_date || "")) + "</dd>");
     parts.push('<dt>통계 코드</dt><dd class="code">' + it.codes.map(esc).join(", ") + "</dd>");
     if (s.basis === "variant_median") {
       parts.push("<dt>대표값 계산</dt><dd>코드 " + (s.code_count || it.codes.length) +
