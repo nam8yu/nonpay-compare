@@ -642,7 +642,7 @@ def item_page(item: dict, items: list[dict]) -> str:
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
       <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
-      <span class="opt">공개 코드 <b>{len(item.get('codes') or [])}</b>개</span>
+      <span class="opt">공개 코드 <b>{len(item.get('codes') or [])}개</b></span>
       <a href="../methodology.html">산출 기준</a>
     </p>
   </section>
