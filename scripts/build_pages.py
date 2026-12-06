@@ -1,0 +1,1168 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+항목별 전용 페이지 · 신뢰 페이지 · 사이트맵 생성기
+────────────────────────────────────────────────────────────
+`data/nonpay.json` (fetch_hira.py 산출물)만 읽어 아래를 만든다.
+
+  site/items/{slug}.html        37개 항목 전용 페이지 (정적 HTML 표 포함)
+  site/methodology.html         산출 기준
+  site/editorial-policy.html    편집·검수 원칙
+  site/corrections.html         정정 요청
+  site/sitemap.xml              전체 URL
+  site/index.html               항목 링크 목록(마커 사이) 갱신
+  site/about.html               항목 수·목록 문구 갱신(마커 사이)
+
+수치·문장은 모두 data/nonpay.json 에서 계산한다. 페이지에 손으로 적은
+금액은 없다. 실행 순서:
+
+    python3 scripts/build_pages.py
+    python3 scripts/build_site.py
+
+(build_site.py 가 site/ → docs/ 로 복사하며 에셋 해시를 바꾼다.)
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+DATA_PATH = ROOT / "data" / "nonpay.json"
+
+SITE_URL = "https://nonpaycheck.com"
+GA_ID = "G-460PKM71KB"
+NAVER = "87fcb748b8e05e7085ea139539c285a0f6c0a8cf"
+BRAND = "진료비 지도"
+EMAIL = "nam8yu@gmail.com"
+
+# ── 항목별 세 번째 FAQ (나머지 두 개는 데이터에서 자동 생성) ──────────────
+FAQ3: dict[str, tuple[str, str]] = {
+    "dose": (
+        "도수치료는 몇 회를 기준으로 견적을 봐야 하나요?",
+        "1회 가격만 보면 총액을 놓치기 쉽습니다. 10회·20회 묶음 견적을 받을 때는 ① 회차당 금액 "
+        "② 중간에 그만둘 때의 환불 규정 ③ 실손보험의 연간 횟수 한도를 함께 확인하세요. "
+        "이 페이지의 금액은 1회 기준이라 묶음 총액과 바로 비교할 수 없습니다.",
+    ),
+    "shockwave": (
+        "체외충격파와 도수치료를 함께 받으면 어떻게 청구되나요?",
+        "두 항목은 각각 비급여로 따로 청구됩니다. 묶음 상품으로 안내받았다면 항목별 단가가 적힌 "
+        "견적서를 요청해 이 페이지의 값과 하나씩 비교하세요. 장비 종류와 치료 부위에 따라 "
+        "적용 코드가 달라질 수 있습니다.",
+    ),
+    "prolo": (
+        "증식치료와 프롤로테라피는 같은 시술인가요?",
+        "같은 시술을 부르는 다른 이름입니다. 다만 부위별로 코드가 나뉘어 있어 척추부위와 "
+        "사지관절부위의 가격을 따로 확인해야 합니다. 이 페이지는 척추부위 1회 기준입니다.",
+    ),
+    "mri_brain": (
+        "뇌 MRI와 MRA를 함께 찍으면 비용이 어떻게 되나요?",
+        "MRI와 MRA는 각각 다른 코드로 청구되어 합산됩니다. 조영제를 쓰면 조영제 주입 전·후 "
+        "촬영 판독 코드가 적용돼 금액이 더 높아집니다. 이 페이지는 조영제를 쓰지 않는 기본 "
+        "MRI 1회 기준입니다.",
+    ),
+    "mri_spine": (
+        "허리 MRI에도 건강보험이 적용되나요?",
+        "진료상 필요성이 인정되는 경우에는 건강보험이 적용될 수 있고, 그때 본인부담금은 이 "
+        "페이지의 비급여 금액과 다릅니다. 이 사이트는 심평원이 공개한 비급여 신고값만 다룹니다. "
+        "급여 적용 여부는 진단과 의사의 판단에 따르므로 병원에 직접 확인하세요.",
+    ),
+    "mri_neck": (
+        "목 MRI와 허리 MRI 가격은 왜 비슷한가요?",
+        "기본검사 코드가 부위별로 나뉘어 있지만 신고 가격대는 비슷하게 형성되는 경우가 많습니다. "
+        "다만 병원별 장비·판독 방식에 따라 차이가 커서, 같은 지역에서도 견적이 다를 수 있습니다.",
+    ),
+    "us_abdomen": (
+        "건강검진에 포함된 복부 초음파와 같은 검사인가요?",
+        "같은 부위를 보더라도 건강검진 항목으로 묶여 있으면 검진 비용에 포함되고, 진료 중 "
+        "비급여로 따로 시행하면 이 페이지의 금액처럼 별도 청구됩니다. 검사 범위(간·담낭·담도·"
+        "비장·췌장)가 같은지 병원에 확인하세요.",
+    ),
+    "us_thyroid": (
+        "갑상선 초음파에 조직검사 비용이 포함되나요?",
+        "포함되지 않습니다. 결절이 보여 세침흡인검사(FNA)를 하면 검사료와 병리비가 별도로 "
+        "붙습니다. 초음파 견적을 받을 때 조직검사 가능성과 그 비용을 함께 물어보면 좋습니다.",
+    ),
+    "us_breast": (
+        "유방 초음파 ‘일반’과 ‘정밀’은 무엇이 다른가요?",
+        "정밀 초음파는 검사 범위와 시간이 더 넓고 코드도 따로 있습니다. 이 페이지는 일반 "
+        "유방·액와부 초음파 기준입니다. 정밀 검사나 자동유방초음파를 받으면 금액이 달라집니다.",
+    ),
+    "endo_sedation": (
+        "수면내시경 총비용은 이 금액인가요?",
+        "아닙니다. 이 금액은 진정(수면)내시경 환자관리료 Ⅲ만입니다. 내시경 검사료 자체와 "
+        "마취·회복 관리, 조직검사 비용은 따로 붙습니다. 병원에 ‘수면내시경 총액’을 물어 "
+        "항목별 내역을 받아 두세요.",
+    ),
+    "implant": (
+        "임플란트 1치아 견적에 뼈이식이 포함되나요?",
+        "이 페이지의 금액은 수술료와 보철료를 합친 1치아 가격이며, 뼈이식·상악동 거상·발치 "
+        "비용은 포함되지 않습니다. 이런 추가 시술이 필요하면 총액이 올라가므로 견적서에서 "
+        "항목을 하나씩 확인하세요.",
+    ),
+    "crown": (
+        "크라운 재료를 바꾸면 가격이 얼마나 달라지나요?",
+        "재료별로 코드가 따로 있어 가격 차이가 큽니다. 이 페이지는 지르코니아 1개 기준이며, "
+        "금·PFM·올세라믹 등은 별도 금액입니다. 치아 위치와 남은 치아 구조에 따라 필요한 "
+        "재료가 달라지므로 진료 후 견적을 받으세요.",
+    ),
+    "room_1p": (
+        "1인실에 입원하면 총액은 어떻게 계산하나요?",
+        "이 금액은 건강보험이 적용되는 병실과 1인실의 하루 차액입니다. 총액은 ‘하루 차액 × "
+        "입원일수’로 계산하고, 여기에 치료비·식대가 더해집니다. 입원 기간이 길어질수록 "
+        "차액 부담이 크게 늘어납니다.",
+    ),
+    "room_2p": (
+        "2인실도 상급병실료를 내야 하나요?",
+        "병원이 2인실을 상급병실로 운영하면 차액을 내고, 기준병실로 운영하면 차액이 없거나 "
+        "아주 낮습니다. 같은 2인실이라도 병원마다 다르므로 입원 전에 확인하는 것이 좋습니다.",
+    ),
+    "shingles": (
+        "대상포진 백신은 1회 접종으로 끝나나요?",
+        "백신 종류에 따라 다릅니다. 싱그릭스는 2회, 스카이조스터·조스타박스는 1회 접종입니다. "
+        "이 페이지의 대표값은 3개 백신 중간값의 가운데 값이라, 실제 총액은 선택한 백신과 "
+        "접종 횟수로 계산해야 합니다.",
+    ),
+    "flu": (
+        "독감 백신은 무료로 맞을 수 있나요?",
+        "국가지원 대상(연령·임신·기저질환 등)이면 무료이거나 본인부담이 줄어듭니다. 대상이 "
+        "아니면 이 페이지의 금액처럼 비급여로 접종합니다. 제품(3가·4가·고용량)에 따라 가격이 "
+        "다르므로 접종 전에 백신 종류를 확인하세요.",
+    ),
+    "cert_diagnosis": (
+        "진단서와 소견서는 무엇이 다른가요?",
+        "진단서는 질병명과 진단 내용을 공식적으로 증명하는 서류, 소견서는 치료 경과와 의견을 "
+        "적는 서류입니다. 용도와 서류 종류가 다르면 수수료도 달라집니다. 제출처가 요구하는 "
+        "서류 이름을 정확히 확인하고 발급받으세요.",
+    ),
+    "cert_en": (
+        "영문 진단서에 번역·공증 비용이 포함되나요?",
+        "포함되지 않습니다. 병원에서 발급하는 영문 진단서 수수료만 이 금액이고, 별도 번역이나 "
+        "공증이 필요하면 그 비용이 더해집니다. 해외 제출처의 요구 형식을 미리 확인하면 "
+        "재발급을 줄일 수 있습니다.",
+    ),
+    "chuna": (
+        "추나요법은 건강보험이 되나요?",
+        "진료 내용과 조건에 따라 건강보험이 적용될 수 있고, 급여로 받으면 실제 부담금은 이 "
+        "비급여 금액보다 낮습니다. 이 페이지는 비급여로 받을 때의 신고값입니다. 급여 적용 "
+        "여부와 본인부담금은 한의원에 직접 확인하세요.",
+    ),
+    "lasik": (
+        "라식과 라섹 중 어느 쪽이 더 비싼가요?",
+        "이 페이지의 통계에서는 라식 전국 중간값이 라섹보다 높습니다. 다만 수술 장비와 검사 "
+        "범위, 재수술 보장 여부에 따라 병원별 견적 차이가 크므로, 두 수술을 같은 기준(검사비·"
+        "약제비 포함 여부)으로 비교해야 합니다.",
+    ),
+    "lasek": (
+        "라섹이 라식보다 저렴한 이유는 무엇인가요?",
+        "수술 방식과 사용 장비가 달라 코드가 분리되어 있고, 이 통계에서는 라섹의 중간값이 "
+        "라식보다 낮습니다. 다만 회복 기간과 통증, 재수술 가능성은 다른 문제이므로 가격만으로 "
+        "선택하지 말고 안과 상담에서 확인하세요.",
+    ),
+    "chuna_simple": (
+        "단순추나와 복잡추나는 어떻게 다른가요?",
+        "시술 부위와 손기술의 복잡도에 따라 나뉘고, 코드와 가격이 다릅니다. 이 페이지는 "
+        "단순추나 1회 기준입니다. 치료 계획에 따라 여러 회를 받게 되므로 1회 가격과 총 "
+        "횟수를 함께 확인하세요.",
+    ),
+    "chuna_special": (
+        "특수추나는 어떤 경우에 받나요?",
+        "관절이 어긋난(탈구) 상태를 바로잡는 시술로, 단순·복잡추나와 구분됩니다. 시술 전 "
+        "진찰과 영상검사가 필요할 수 있고 그 비용은 별도입니다. 이 페이지는 탈구 특수추나 "
+        "1회 기준입니다.",
+    ),
+    "pharmacopuncture": (
+        "약침은 보통 몇 회 단위로 받나요?",
+        "증상과 치료 계획에 따라 다르지만 여러 회를 묶어 받는 경우가 많습니다. 약침 종류와 "
+        "사용량에 따라 회당 비용이 달라지므로, 총 횟수와 회당 단가를 나눠서 견적을 받아 "
+        "비교하세요.",
+    ),
+    "prolo_limb": (
+        "증식치료 사지관절과 척추부위는 왜 가격이 다른가요?",
+        "주입 부위와 난이도에 따라 코드가 나뉘어 있기 때문입니다. 이 페이지는 사지관절부위 "
+        "1회 기준이고, 척추부위는 별도 금액입니다. 치료 부위를 정확히 말하고 견적을 받으세요.",
+    ),
+    "room_3p": (
+        "3인실은 상급병실료가 없는 경우도 있나요?",
+        "있습니다. 3인실을 기준병실로 운영하는 병원에서는 차액이 없거나 아주 낮습니다. 이 "
+        "페이지의 값은 3인실을 상급병실로 운영하는 병원의 신고값이므로, 입원 전에 해당 "
+        "병원의 병실 운영 기준을 확인하세요.",
+    ),
+    "mri_shoulder": (
+        "어깨 MRI에 조영제를 쓰면 더 비싼가요?",
+        "네, 조영제를 쓰면 조영제 주입 전·후 촬영 판독 코드가 적용되어 금액이 올라갑니다. "
+        "이 페이지는 조영제를 쓰지 않는 기본검사 기준입니다. 관절조영 MRI는 또 다른 코드입니다.",
+    ),
+    "mri_knee": (
+        "무릎 MRI와 X-ray는 무엇이 다른가요?",
+        "X-ray는 뼈를, MRI는 인대·연골·반월상연골 같은 연부조직을 봅니다. 두 검사는 목적과 "
+        "코드가 달라 각각 청구됩니다. 이 페이지는 무릎 MRI 기본검사 1회 기준입니다.",
+    ),
+    "mra_brain": (
+        "MRA만 따로 찍을 수 있나요?",
+        "검사 목적에 따라 MRA만 시행하기도 하고 뇌 MRI와 함께 찍기도 합니다. 이 코드는 이 "
+        "검사를 위해 함께 실시한 MRA를 포함합니다. 함께 찍으면 MRI 비용이 더해져 총액이 "
+        "커집니다.",
+    ),
+    "us_breast_detail": (
+        "정밀초음파 후 조직검사를 하면 비용이 얼마나 더 드나요?",
+        "조직검사는 초음파와 다른 코드로 청구되어 별도 비용이 발생합니다. 검사 종류(세침·"
+        "맘모톰 등)에 따라 금액이 다르고 병리검사비도 붙습니다. 이 페이지는 정밀초음파 1회 "
+        "금액만 보여 줍니다.",
+    ),
+    "cert_injury": (
+        "상해진단서 3주 미만과 3주 이상은 왜 다른가요?",
+        "치료 예상 기간에 따라 서류 코드가 나뉘어 수수료가 다릅니다. 이 페이지는 3주 이상 "
+        "기준입니다. 진단서 발급 전 진찰·검사 비용과 재발급 수수료는 별도로 붙을 수 있습니다.",
+    ),
+    "cert_employment": (
+        "채용신체검사 비용은 서류 수수료만 내면 되나요?",
+        "아닙니다. 이 금액은 채용신체검사서 발급 수수료이고, 혈액검사·흉부 X선·시력검사 등 "
+        "검사 항목은 검사료로 따로 청구됩니다. 회사가 요구하는 항목을 확인해 총액을 물어보세요.",
+    ),
+    "hpv": (
+        "가다실9 총 접종비는 얼마인가요?",
+        "1회 접종 가격에 접종 횟수를 곱해 계산합니다. 접종 완료까지 보통 2~3회가 필요하므로 "
+        "이 페이지의 1회 금액만으로는 총액을 알 수 없습니다. 국가지원 대상 여부도 함께 "
+        "확인하세요.",
+    ),
+    "pneumococcal": (
+        "13가와 23가 백신 중 무엇을 맞아야 하나요?",
+        "백신 선택은 나이와 기저질환, 접종 이력에 따라 달라 의사와 상담해 정할 일입니다. "
+        "이 사이트는 가격 비교만 다루며 어떤 백신을 권하지 않습니다. 이 페이지의 대표값은 "
+        "공개된 4개 제품 중간값의 가운데 값입니다.",
+    ),
+    "hair_transplant": (
+        "모발이식 견적은 이식 모수로 정해지나요?",
+        "모수 구간별로 코드가 나뉘어 있어 이식량이 늘면 가격이 올라갑니다. 이 페이지는 "
+        "500모 이상 1,000모 미만 기준입니다. 수술 방법과 추가 시술(체모 이식 등)에 따라 "
+        "총액이 달라지므로 모수와 방법을 함께 적은 견적을 받으세요.",
+    ),
+    "resin_filling": (
+        "레진 충전과 크라운 중 어느 쪽이 비싼가요?",
+        "치아 손상 범위가 크면 크라운을 씁니다. 이 사이트의 전국 중간값 기준으로 크라운"
+        "(지르코니아)이 레진 충전(1면)보다 높습니다. 다만 충치 범위와 신경치료 여부에 따라 "
+        "필요한 치료가 달라지므로 진료 후 견적을 비교하세요.",
+    ),
+    "dreamlens": (
+        "드림렌즈 비용에 검사비가 포함되나요?",
+        "이 페이지의 금액은 제품(렌즈)별로 공개된 값이며, 처방 전 검사비와 정기 검진비가 포함됐는지는 "
+        "병원마다 다릅니다. 착용 단위(한쪽·양안)도 확인해야 총액을 알 수 있습니다.",
+    ),
+    "hep_a": (
+        "A형간염 백신은 몇 회 맞아야 하나요?",
+        "접종 완료까지 보통 2회가 필요하고, 이 페이지의 금액은 1회 기준입니다. 나이와 제품에 따라 "
+        "성인용·소아용 코드가 달라 가격이 다르므로, 접종 일정과 함께 총액을 물어보세요.",
+    ),
+    "chickenpox": (
+        "수두 백신은 무료로 맞을 수 있나요?",
+        "국가지원 대상이면 무료로 접종할 수 있고, 대상이 아니면 이 페이지의 금액처럼 비급여로 "
+        "접종합니다. 대상 여부는 보건소나 접종 기관에 확인하세요.",
+    ),
+    "inlay": (
+        "인레이와 크라운은 어떻게 다른가요?",
+        "인레이는 충치 부위만 본떠 채워 넣고, 크라운은 치아 전체를 덮습니다. 손상 범위가 "
+        "크면 크라운이 필요합니다. 재료별 가격 차이가 크므로 이 페이지의 재료별 표와 크라운 "
+        "페이지를 함께 보세요.",
+    ),
+}
+
+# ── 카테고리별 관련 가이드 ────────────────────────────────────────────────
+GUIDES = {
+    "재활·물리치료": ["physical-therapy-cost", "insurance-claim"],
+    "영상검사": ["mri-cost-guide", "ultrasound-guide"],
+    "내시경·검사": ["endoscopy-sedation-guide", "checkup-nonpay"],
+    "치과": ["dental-implant-cost", "nonpay-basics"],
+    "입원·병실": ["hospital-room-cost", "hospital-type-price"],
+    "예방접종": ["vaccine-cost", "nonpay-basics"],
+    "제증명": ["medical-certificate-cost", "insurance-claim"],
+    "한방": ["nonpay-basics", "insurance-claim"],
+    "안과": ["nonpay-basics", "checkup-nonpay"],
+    "수술·시술": ["nonpay-basics", "insurance-claim"],
+}
+
+
+def esc(text) -> str:
+    return html.escape(str(text), quote=True)
+
+
+def won(value) -> str:
+    if value in (None, "", 0) and value != 0:
+        return "–"
+    return f"{int(value):,}원"
+
+
+def pct(a: int, b: int) -> str:
+    if not b:
+        return "–"
+    return f"{(a / b - 1) * 100:+.0f}%"
+
+
+def dot(date: str) -> str:
+    if not date:
+        return "–"
+    parts = date.split("-")
+    if len(parts) == 3:
+        return f"{parts[0]}. {int(parts[1])}. {int(parts[2])}."
+    return date
+
+
+def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
+         jsonld: dict | list | None = None) -> str:
+    ld = ""
+    if jsonld is not None:
+        ld = ('<script type="application/ld+json">\n'
+              + json.dumps(jsonld, ensure_ascii=False, indent=2)
+              + "\n</script>\n")
+    compare = (prefix.rstrip("/") or ".") + "/#compare" if prefix else "./#compare"
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js) — GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){{dataLayer.push(arguments);}}
+gtag('js', new Date());
+gtag('config', '{GA_ID}');
+</script>
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+<link rel="canonical" href="{url}">
+<meta name="naver-site-verification" content="{NAVER}" />
+<meta property="og:type" content="{og_type}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="{BRAND}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f8fafc">
+<link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{prefix}assets/style.css">
+{ld}</head>
+<body>
+<a class="skip" href="#main">본문으로</a>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="{prefix}./">
+      <span class="brand-mark" aria-hidden="true"></span>
+      {BRAND} <small>비급여 진료비 비교</small>
+    </a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="{prefix}guides/">가이드</a>
+      <a href="{prefix}about.html">자료 소개</a>
+      <a class="nav-cta" href="{compare}">가격 비교</a>
+    </nav>
+  </div>
+</header>
+"""
+
+
+def footer(prefix: str) -> str:
+    return f"""<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="{prefix}./">
+          <span class="brand-mark" aria-hidden="true"></span>
+          {BRAND}
+        </a>
+        <p>건강보험심사평가원이 공개한 2026년 비급여 진료비 통계를 항목·지역·종별로 정리해 보여 주는 정보 사이트입니다.
+          진료나 보험 가입을 권유하지 않으며, 의학적 판단을 대신하지 않습니다.</p>
+      </div>
+      <div class="foot-links">
+        <div class="foot-col">
+          <h4>사이트</h4>
+          <a href="{prefix}about.html">자료 소개</a>
+          <a href="{prefix}methodology.html">산출 기준</a>
+          <a href="{prefix}editorial-policy.html">편집 원칙</a>
+          <a href="{prefix}corrections.html">정정 요청</a>
+          <a href="{prefix}privacy.html">개인정보처리방침</a>
+        </div>
+        <div class="foot-col">
+          <h4>원자료</h4>
+          <a href="https://www.data.go.kr/data/15001700/openapi.do" target="_blank" rel="noopener">공공데이터포털</a>
+          <a href="https://www.hira.or.kr" target="_blank" rel="noopener">건강보험심사평가원</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <p>출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털(data.go.kr) 오픈API · 공공누리 제1유형(출처표시).</p>
+      <p>본 사이트의 금액은 고지의 효력이 없으며, 실제 진료비는 각 의료기관의 고지가 우선합니다. 병원급 이상 의료기관만 수록되어 의원급은 표시되지 않습니다.</p>
+      <p>© 2026 {BRAND}.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
+"""
+
+
+def item_page(item: dict, items: list[dict]) -> str:
+    slug = item.get("slug") or item["id"]
+    url = f"{SITE_URL}/items/{slug}.html"
+    s = item["stats"]
+    std = item.get("standard_date") or ""
+    by_sido = item.get("by_sido") or []
+    by_cl = item.get("by_cl") or []
+    variants = item.get("variants") or []
+
+    name = item["name"]
+    median = s.get("median")
+    avg = s.get("avg")
+    lo = s.get("min")
+    hi = s.get("max")
+
+    # 지역 최저·최고 (중간값 기준)
+    sido_sorted = sorted(by_sido, key=lambda r: r["median"])
+    region_sentence = ""
+    if len(sido_sorted) >= 2:
+        low, high = sido_sorted[0], sido_sorted[-1]
+        region_sentence = (
+            f"지역 중간값이 가장 낮은 곳은 {low['sido']} {won(low['median'])}, "
+            f"가장 높은 곳은 {high['sido']} {won(high['median'])}로 "
+            f"{won(high['median'] - low['median'])} 차이가 납니다."
+        )
+
+    title = f"{name} 비급여 진료비 2026 — 전국·지역 중간값 | {BRAND}"
+    desc = (
+        f"2026년 심평원 공개 통계로 {name}의 전국 중간값 {won(median)}, "
+        f"최저 {won(lo)}, 최고 {won(hi)}을 정리했습니다. "
+        f"시·도·병원 종별 중간값 표와 내 가격 적정가 체크, 자주 묻는 질문까지 확인하세요."
+    )
+
+    faqs = build_faqs(item)
+    related = [it for it in items if it["category"] == item["category"] and it["id"] != item["id"]]
+    if len(related) < 3:
+        related += [it for it in items if it["id"] != item["id"] and it not in related][:3 - len(related)]
+
+    guide_links = GUIDES.get(item["category"], ["nonpay-basics", "insurance-claim"])
+    guide_titles = {
+        "physical-therapy-cost": "도수치료·체외충격파, 회차권이 유리할까",
+        "mri-cost-guide": "MRI 비용, 무엇이 가격을 가르나",
+        "ultrasound-guide": "초음파 검사비, 종류별로 어떻게 다른가",
+        "endoscopy-sedation-guide": "수면내시경, 진정관리료는 무엇인가",
+        "checkup-nonpay": "건강검진에서 비급여로 나오는 항목",
+        "dental-implant-cost": "임플란트·크라운, 견적서에서 확인할 것",
+        "nonpay-basics": "비급여·선택진료·전액본인부담, 뭐가 다른가요",
+        "hospital-room-cost": "상급병실료, 하루 차액이 총액이 되는 순간",
+        "hospital-type-price": "병원 종별로 가격이 다른 이유",
+        "vaccine-cost": "예방접종 비용, 국가지원과 비급여 구분",
+        "medical-certificate-cost": "진단서·제증명 수수료, 무엇에 따라 달라지나",
+        "insurance-claim": "비급여 진료비, 실손보험으로 돌려받는 방법",
+    }
+
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "@id": url + "#webpage",
+                "url": url,
+                "name": title,
+                "description": desc,
+                "inLanguage": "ko-KR",
+                "datePublished": std,
+                "dateModified": std,
+                "isPartOf": {"@type": "WebSite", "name": BRAND, "url": SITE_URL + "/"},
+                "about": {"@type": "MedicalTest" if item["category"] in ("영상검사", "내시경·검사") else "MedicalProcedure",
+                           "name": name},
+            },
+            {
+                "@type": "Dataset",
+                "name": f"{name} 비급여 진료비 지역·종별 통계 (2026)",
+                "description": (
+                    f"건강보험심사평가원이 공개한 병원급 이상 의료기관의 {name} 비급여 진료비 "
+                    f"지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) 중간값·평균·최저·최고."
+                ),
+                "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
+                "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
+                "license": "https://www.kogl.or.kr/info/licenseType1.do",
+                "spatialCoverage": "대한민국",
+                "temporalCoverage": std,
+                "inLanguage": "ko-KR",
+            },
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {"@type": "Question", "name": q,
+                     "acceptedAnswer": {"@type": "Answer", "text": a}}
+                    for q, a in faqs
+                ],
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "홈", "item": SITE_URL + "/"},
+                    {"@type": "ListItem", "position": 2, "name": "비급여 항목", "item": SITE_URL + "/#item-pages"},
+                    {"@type": "ListItem", "position": 3, "name": name, "item": url},
+                ],
+            },
+        ],
+    }
+
+    # ── 시·도 표 ──
+    max_med = max([r["median"] for r in by_sido], default=1)
+    rows = [f"""<tr class="is-national">
+      <th scope="row">전국</th>
+      <td class="num"><span class="ic-bar" style="--w:100%"></span><b>{won(median)}</b></td>
+      <td class="num">{won(avg)}</td>
+      <td class="num range">{won(lo)} ~ {won(hi)}</td>
+      <td class="num">기준</td>
+    </tr>"""]
+    for r in by_sido:
+        w = max(3, round(r["median"] / max_med * 100))
+        diff = pct(r["median"], median) if median else "–"
+        rows.append(f"""<tr>
+      <th scope="row">{esc(r['sido'])}</th>
+      <td class="num"><span class="ic-bar" style="--w:{w}%"></span><b>{won(r['median'])}</b></td>
+      <td class="num">{won(r.get('avg'))}</td>
+      <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num">{diff}</td>
+    </tr>""")
+    sido_table = f"""<div class="table-wrap ic-table">
+      <table>
+        <caption class="sr-only">{name} 시·도별 중간값·평균·신고 범위</caption>
+        <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 대비</th></tr></thead>
+        <tbody>
+        {''.join(rows)}
+        </tbody>
+      </table>
+    </div>"""
+
+    # ── 종별 표 ──
+    if by_cl:
+        crows = []
+        for r in by_cl:
+            crows.append(f"""<tr>
+      <th scope="row">{esc(r['cl'])}</th>
+      <td class="num"><b>{won(r['median'])}</b></td>
+      <td class="num">{won(r.get('avg'))}</td>
+      <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num">{pct(r['median'], median)}</td>
+    </tr>""")
+        cl_table = f"""<div class="table-wrap ic-table">
+      <table>
+        <caption class="sr-only">{name} 병원 종별 중간값·평균·신고 범위</caption>
+        <thead><tr><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 대비</th></tr></thead>
+        <tbody>{''.join(crows)}</tbody>
+      </table>
+    </div>"""
+    else:
+        cl_table = ('<p class="ic-note-box">이 항목은 심평원이 병원 종별 구분 없이 전체 값만 공개해 '
+                    '종별 표를 제공하지 않습니다.</p>')
+
+    # ── 재료·제품별 표 ──
+    variant_block = ""
+    if variants:
+        vrows = "".join(
+            f"""<tr><th scope="row">{esc(v['name'])}</th><td class="num">{won(v['median'])}</td>
+            <td class="num">{won(v.get('avg'))}</td>
+            <td class="num range">{won(v.get('min'))} ~ {won(v.get('max'))}</td></tr>"""
+            for v in variants
+        )
+        variant_block = f"""<section class="ic-sec" aria-labelledby="v-title">
+      <h2 id="v-title">제품·재료별 전국 중간값</h2>
+      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 값을 그대로 보여 줍니다. 위 대표값은 이 값들의 중앙값입니다.</p>
+      <div class="table-wrap ic-table">
+        <table>
+          <caption class="sr-only">{name} 제품·재료별 중간값</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">전국 중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th></tr></thead>
+          <tbody>{vrows}</tbody>
+        </table>
+      </div>
+    </section>"""
+
+    sido_map = {r["sido"]: r["median"] for r in by_sido}
+    check_data = {
+        "median": median, "avg": avg, "min": lo, "max": hi,
+        "bySido": sido_map, "unit": item.get("unit", ""),
+    }
+
+    faq_html = "".join(
+        f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faqs
+    )
+
+    related_html = "".join(
+        f'<a class="ic-rel-link" href="{esc(it.get("slug") or it["id"])}.html">{esc(it["name"])}'
+        f'<span>{won(it["stats"]["median"])}</span></a>'
+        for it in related[:6]
+    )
+
+    guides_html = "".join(
+        f'<a class="ic-rel-link" href="../guides/{g}.html">{esc(guide_titles.get(g, g))}<span>가이드</span></a>'
+        for g in guide_links
+    )
+
+    cond_items = [
+        "<strong>공개가격 ≠ 실제 총청구액.</strong> 여기 금액은 병원이 신고한 비급여 가격의 통계입니다. "
+        "재료비·마취비·검사비·부가세 포함 여부가 병원마다 달라 실제 청구액과 다를 수 있습니다.",
+        "<strong>병원급 이상만 수록.</strong> 동네 의원·치과의원·한의원은 원자료에 없습니다. "
+        "해당 항목을 의원급에서 받는다면 이 금액은 참고 기준일 뿐입니다.",
+        "<strong>최저·최고는 특수 조건을 포함합니다.</strong> 신고된 값 가운데 가장 낮은 값과 높은 값이라, "
+        "이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 판단은 중간값을 기준으로 하세요.",
+        f"<strong>기준일 {dot(std)}.</strong> 비급여 가격은 수시로 바뀌고, 변경은 다음 공개 때 반영됩니다. "
+        "방문 전에 병원의 비급여 고지나 원무과에 한 번 더 확인하세요.",
+    ]
+    if item["category"] == "치과":
+        cond_items.append(
+            "<strong>치과의원은 이 통계에 없습니다.</strong> 치과의원에서 받는 레진·인레이·크라운 가격은 "
+            "병원급 신고값과 차이가 클 수 있습니다.")
+    if item["category"] == "한방":
+        cond_items.append(
+            "<strong>급여 적용 여부를 확인하세요.</strong> 추나·약침은 진료 내용에 따라 건강보험이 적용될 수 있고, "
+            "그때 실제 부담금은 이 비급여 금액과 다릅니다.")
+    cond_html = "".join(f"<li>{c}</li>" for c in cond_items)
+
+    return head(title, desc, url, "../", "article", ld) + f"""
+<main id="main">
+  <nav class="ic-crumb wrap" aria-label="위치">
+    <a href="../">홈</a><span aria-hidden="true">›</span>
+    <a href="../#item-pages">비급여 항목</a><span aria-hidden="true">›</span>
+    <span aria-current="page">{esc(name)}</span>
+  </nav>
+
+  <section class="ic-hero wrap">
+    <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>기준일 {dot(std)}</span></p>
+    <h1>{esc(name)} 비급여 진료비 — 2026년 지역별 중간값</h1>
+    <p class="lede">
+      {dot(std)} 건강보험심사평가원 공개 통계 기준, {esc(name)}의 전국 중간값은 <strong>{won(median)}</strong>입니다.
+      {region_sentence} 병원에서 안내받은 금액이 어느 위치인지 아래에서 확인하세요.
+    </p>
+    <p class="hero-meta">
+      <span>분류 <b>{esc(item['category'])}</b></span>
+      <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
+      <span class="opt">공개 코드 <b>{len(item.get('codes') or [])}</b>개</span>
+      <a href="../methodology.html">산출 기준</a>
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="ic-nums" aria-label="전국 핵심 수치">
+      <div class="ic-num">
+        <span class="label">전국 최저 (신고)</span>
+        <strong class="value">{won(lo)}</strong>
+        <span class="hint">병원이 신고한 값 중 가장 낮음</span>
+      </div>
+      <div class="ic-num is-key">
+        <span class="label">전국 중간값 (기준)</span>
+        <strong class="value">{won(median)}</strong>
+        <span class="hint">병원을 가격순으로 세운 가운데 값</span>
+      </div>
+      <div class="ic-num">
+        <span class="label">전국 최고 (신고)</span>
+        <strong class="value">{won(hi)}</strong>
+        <span class="hint">병원이 신고한 값 중 가장 높음</span>
+      </div>
+    </div>
+    <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)}</p>
+  </section>
+
+  <section class="wrap">
+    <div class="ic-check" id="check">
+      <div class="ic-check-in">
+        <h2>내 병원비, 적정가일까?</h2>
+        <p class="ic-check-desc">안내받은 금액을 넣으면 전국·선택 지역 중간값과 비교해 위치를 보여 드립니다.
+          계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>
+        <div class="ic-fields">
+          <div class="field">
+            <label for="ic-amount">병원에서 안내받은 금액</label>
+            <div class="ic-input">
+              <input id="ic-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: {median if median else 100000}">
+              <span>원</span>
+              <button type="button" id="ic-clear">지우기</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ic-sido">비교할 지역</label>
+            <select id="ic-sido" class="control"><option value="">전국</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="ic-result" class="ic-result" aria-live="polite">
+        <p class="ic-empty">금액을 입력하면 전국 중간값 <b>{won(median)}</b>과 비교한 위치가 표시됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="sido-title">
+    <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
+    <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. 전국 대비는 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
+    {sido_table}
+    <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, 판단은 중간값을 기준으로 하세요.</p>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="cl-title">
+    <h2 id="cl-title">병원 종별 중간값</h2>
+    <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
+    {cl_table}
+  </section>
+
+  {variant_block}
+
+  <section class="wrap ic-sec" aria-labelledby="cond-title">
+    <h2 id="cond-title">조건과 주의사항</h2>
+    <ul class="ic-cond">{cond_html}</ul>
+    <p class="ic-item-note">{esc(item.get('note', ''))}</p>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="faq-title">
+    <h2 id="faq-title">{esc(name)} 자주 묻는 질문</h2>
+    <div class="faq">{faq_html}</div>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="src-title">
+    <h2 id="src-title">자료 출처와 기준일</h2>
+    <dl class="ic-src">
+      <div><dt>출처</dt><dd>건강보험심사평가원 「비급여진료비정보」 · 공공데이터포털 오픈API(15001700)</dd></div>
+      <div><dt>기준일</dt><dd>{dot(std)} (심평원 공개 통계)</dd></div>
+      <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or item['name'])}</dd></div>
+      <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
+      <div><dt>계산 방식</dt><dd>{'공개된 코드별 중간값의 중앙값' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 중간값·평균·최저·최고를 그대로 표시'}</dd></div>
+    </dl>
+    <p class="ic-links-inline"><a href="../methodology.html">산출 기준 자세히 보기</a> ·
+      <a href="../corrections.html">오류 정정 요청</a></p>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="rel-title">
+    <h2 id="rel-title">함께 보면 좋은 자료</h2>
+    <div class="ic-rel">
+      <div>
+        <h3>가이드</h3>
+        <div class="ic-rel-list">{guides_html}</div>
+      </div>
+      <div>
+        <h3>같은 분류 항목</h3>
+        <div class="ic-rel-list">{related_html}</div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+(function () {{
+  var D = {json.dumps(check_data, ensure_ascii=False)};
+  var amount = document.getElementById("ic-amount");
+  var sido = document.getElementById("ic-sido");
+  var out = document.getElementById("ic-result");
+  var clear = document.getElementById("ic-clear");
+  if (!amount || !out) return;
+  var fmt = function (n) {{ return Number(n).toLocaleString("ko-KR") + "원"; }};
+  Object.keys(D.bySido).forEach(function (name) {{
+    var o = document.createElement("option");
+    o.value = name; o.textContent = name;
+    sido.appendChild(o);
+  }});
+  function verdict(v, base) {{
+    if (!base) return ["mid", "비교 기준 없음"];
+    var r = v / base;
+    if (r <= 0.9) return ["low", "중간값보다 낮음"];
+    if (r >= 1.1) return ["high", "중간값보다 높음"];
+    return ["mid", "중간값과 비슷"];
+  }}
+  function render() {{
+    var digits = amount.value.replace(/[^0-9]/g, "");
+    if (!digits) {{
+      out.innerHTML = '<p class="ic-empty">금액을 입력하면 전국 중간값 <b>' + fmt(D.median) + '</b>과 비교한 위치가 표시됩니다.</p>';
+      return;
+    }}
+    var v = parseInt(digits, 10);
+    amount.value = v.toLocaleString("ko-KR");
+    var region = sido.value || "전국";
+    var base = region === "전국" ? D.median : D.bySido[region];
+    var vd = verdict(v, base);
+    var diff = v - base;
+    var pctv = base ? Math.round((diff / base) * 100) : 0;
+    var abs = Math.abs(pctv);
+    var msg = region === "전국"
+      ? "전국 중간값 " + fmt(base)
+      : region + " 중간값 " + fmt(base) + " (전국 " + fmt(D.median) + ")";
+    var tail = diff === 0 ? "와 같습니다." : (diff > 0 ? "보다 " + fmt(diff) + "(" + abs + "%) 높습니다." : "보다 " + fmt(-diff) + "(" + abs + "%) 낮습니다.");
+    var lo = Math.min(D.min || 0, v), hi = Math.max(D.max || 0, v);
+    var span = hi - lo || 1;
+    var pos = function (x) {{ return Math.max(1.5, Math.min(98.5, ((x - lo) / span) * 100)); }};
+    var label = vd[0] === "low" ? "낮음" : (vd[0] === "high" ? "높음" : "비슷");
+    out.innerHTML =
+      '<div class="ic-verdict ' + vd[0] + '"><span class="ic-badge">' + label + '</span>' +
+      '<p><strong>' + fmt(v) + '</strong>은 ' + msg + tail + '</p></div>' +
+      '<div class="ic-gauge"><div class="ic-track">' +
+      '<span class="ic-med" style="left:' + pos(D.median) + '%"></span>' +
+      '<span class="ic-dot ' + vd[0] + '" style="left:' + pos(v) + '%"></span></div>' +
+      '<div class="ic-scale"><span>최저 <b>' + fmt(D.min) + '</b></span><span>중간값 <b>' + fmt(D.median) + '</b></span><span>최고 <b>' + fmt(D.max) + '</b></span></div></div>' +
+      '<p class="ic-caveat">실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다. 이 결과는 참고용입니다.</p>';
+  }}
+  amount.addEventListener("input", render);
+  sido.addEventListener("change", render);
+  clear.addEventListener("click", function () {{ amount.value = ""; render(); amount.focus(); }});
+}})();
+</script>
+""" + footer("../")
+
+
+def build_faqs(item: dict) -> list[tuple[str, str]]:
+    s = item["stats"]
+    name = item["name"]
+    std = item.get("standard_date", "")
+    by_sido = item.get("by_sido") or []
+    by_cl = item.get("by_cl") or []
+    unit = item.get("unit") or "1회"
+
+    q1 = f"{name} 비급여 진료비는 얼마인가요?"
+    a1 = (f"{dot(std)} 심평원 공개 통계 기준으로 {name}의 전국 중간값은 {won(s.get('median'))}, "
+          f"평균은 {won(s.get('avg'))}, 신고된 최저·최고는 {won(s.get('min'))}~{won(s.get('max'))}입니다. "
+          f"금액은 {unit} 기준이며 병원급 이상 의료기관의 신고값입니다.")
+    if item["stats"].get("basis") == "variant_median":
+        a1 += " 여러 제품·재료 코드가 있는 항목이라 코드별 중간값의 중앙값을 대표값으로 썼습니다."
+
+    if len(by_sido) >= 2:
+        lo = min(by_sido, key=lambda r: r["median"])
+        hi = max(by_sido, key=lambda r: r["median"])
+        q2 = f"{name}은 지역에 따라 얼마나 차이가 나나요?"
+        a2 = (f"시·도 중간값이 가장 낮은 {lo['sido']}는 {won(lo['median'])}, 가장 높은 {hi['sido']}는 "
+              f"{won(hi['median'])}으로 {won(hi['median'] - lo['median'])} 차이가 납니다. "
+              f"다만 같은 지역에서도 병원 규모와 장비에 따라 차이가 크므로, 표의 중간값을 기준으로 "
+              f"내가 받은 견적과 비교해 보세요.")
+    elif by_cl:
+        hi = max(by_cl, key=lambda r: r["median"])
+        lo = min(by_cl, key=lambda r: r["median"])
+        q2 = f"{name}은 병원 종류에 따라 얼마나 차이가 나나요?"
+        a2 = (f"종별 중간값은 {lo['cl']} {won(lo['median'])}, {hi['cl']} {won(hi['median'])}입니다. "
+              f"항목에 따라 상급종합병원이 항상 비싼 것은 아니므로 표에서 직접 확인하세요.")
+    else:
+        q2 = f"{name} 가격은 어디에서 확인할 수 있나요?"
+        a2 = ("심평원 비급여진료비정보에서 항목·지역별로 조회할 수 있습니다. 이 페이지는 그중 "
+              "병원급 이상 공개 통계를 정리한 것입니다.")
+
+    q3, a3 = FAQ3.get(item["id"], (
+        f"{name} 견적을 받을 때 무엇을 확인해야 하나요?",
+        "항목별 단가, 포함 범위(재료·검사·마취), 추가 비용 발생 조건, 취소·환불 규정을 적은 견적서를 "
+        "요청하세요. 이 페이지의 금액은 참고 기준이며 실제 청구액은 병원 고지가 우선합니다.",
+    ))
+    return [(q1, a1), (q2, a2), (q3, a3)]
+
+
+# ── 신뢰 페이지 ──────────────────────────────────────────────────────────
+def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, updated: str) -> str:
+    url = f"{SITE_URL}/{slug}.html"
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "url": url,
+        "name": title,
+        "description": desc,
+        "inLanguage": "ko-KR",
+        "datePublished": "2026-12-02",
+        "dateModified": updated,
+        "isPartOf": {"@type": "WebSite", "name": BRAND, "url": SITE_URL + "/"},
+    }
+    return head(title, desc, url, "", "article", ld) + f"""
+<main id="main">
+  <nav class="ic-crumb wrap" aria-label="위치">
+    <a href="./">홈</a><span aria-hidden="true">›</span><span aria-current="page">{esc(h1)}</span>
+  </nav>
+  <article class="wrap page ic-doc">
+    <h1>{esc(h1)}</h1>
+    <p class="lede">{lede}</p>
+    {body}
+    <p class="meta-line">최근 수정 {dot(updated)}</p>
+  </article>
+</main>
+""" + footer("")
+
+
+def build_trust_pages(std: str) -> dict[str, str]:
+    methodology = f"""
+<h2>1. 데이터 출처</h2>
+<p>진료비 지도의 모든 금액은 <strong>건강보험심사평가원 「비급여진료비정보」</strong>를 공공데이터포털
+오픈API(데이터 ID 15001700)로 받아 정리한 것입니다. 의료법 제45조의2에 따라 의료기관이 보고하고
+심평원이 공개한 자료이며, 공공누리 제1유형(출처표시) 조건으로 이용합니다. 사이트가 가격을 추정하거나
+새로 조사한 값은 없습니다.</p>
+
+<h2>2. 기준일과 갱신</h2>
+<p>각 항목 페이지에 표시한 기준일은 심평원 응답에 포함된 <code>stdDate</code> 값입니다. 이 사이트는
+기준일이 다른 값을 섞지 않고, 한 번 수집한 시점의 통계를 그대로 씁니다. 이번 판의 기준일은
+<strong>{dot(std)}</strong>입니다. 비급여 가격은 병원이 바꿀 수 있고, 변경분은 다음 공개 때 반영되므로
+방문 전에 해당 병원의 고지로 확인하는 것이 가장 정확합니다.</p>
+
+<h2>3. 중간값을 기준으로 쓰는 이유</h2>
+<p>비급여 가격은 아주 비싼 병원 몇 곳이 평균을 위로 끌어올리기 쉽습니다. 중간값은 병원을 가격순으로
+세웠을 때 한가운데 값이라, 대부분의 병원이 어느 수준인지 보여 줍니다. 그래서 요약 카드와 순위 판단은
+중간값을 기준으로 하고, 평균은 참고로 함께 표시합니다.</p>
+
+<h2>4. 한 항목에 코드가 여러 개일 때</h2>
+<p>임플란트(보철 재료 7종), 독감 백신(제품 14종), 대상포진 백신(3종), 폐렴구균 백신(4종),
+인레이(재료 4종)처럼 한 항목이 여러 코드로 나뉘는 경우가 있습니다. 이때는 코드별 중간값을 모아
+<strong>그 중앙값</strong>을 대표값으로 쓰고, 페이지 아래 ‘제품·재료별 전국 중간값’ 표에 코드별 값을
+그대로 공개합니다. 단순 평균을 쓰지 않는 이유는 같은 이상치 문제를 피하기 위해서입니다.</p>
+
+<h2>5. 최저·최고를 그대로 두는 이유</h2>
+<p>요약 카드의 최저·최고는 병원이 신고한 값 가운데 가장 낮은 값과 높은 값입니다. 이상치를 임의로
+제거하지 않았습니다. 이벤트 가격, 특수 장비·재료, 다른 범위의 검사가 섞여 있을 수 있어 최저·최고만으로
+판단하는 것은 권하지 않습니다.</p>
+
+<h2>6. 포함 범위와 한계</h2>
+<ul>
+  <li><strong>병원급 이상만</strong> 들어 있습니다. 의원·치과의원·한의원은 원자료에 없어 표시되지 않습니다.</li>
+  <li><strong>개별 병원의 가격이 아니라 지역·종별 통계</strong>입니다. 특정 병원 견적과 직접 비교하려면 같은 조건인지 확인해야 합니다.</li>
+  <li><strong>표시 금액은 고지의 효력이 없습니다.</strong> 실제 청구액은 해당 병원의 비급여 고지가 우선합니다.</li>
+  <li>재료비·마취비·검사비·부가세 포함 여부는 병원마다 달라, 같은 항목도 총액이 달라집니다.</li>
+  <li>지역 구분은 2026년 행정구역 기준이며, 광주와 전남은 ‘전남광주’로 통합되어 있습니다.</li>
+  <li>병원별 과거 가격(2015~2016년 공개분)은 현재 가격으로 오해될 수 있어 싣지 않습니다.</li>
+</ul>
+
+<h2>7. 확인되지 않은 정보는 싣지 않습니다</h2>
+<p>오픈API에 없는 항목(예: CT, 틀니, 백내장 수술)은 페이지를 만들지 않았습니다. 검색 수요가 있어도
+자료가 없으면 임의 수치를 만들지 않는 것이 이 사이트의 원칙입니다.</p>
+
+<p class="ic-links-inline"><a href="corrections.html">오류를 발견하셨나요? 정정 요청</a> ·
+<a href="editorial-policy.html">편집·검수 원칙</a></p>
+"""
+
+    editorial = """
+<h2>1. 무엇을 하는 사이트인가</h2>
+<p>진료비 지도는 건강보험심사평가원이 공개한 비급여 진료비 통계를 항목·지역·종별로 다시 정리해
+보여 주는 <strong>정보 사이트</strong>입니다. 진료를 권유하거나 특정 병원을 추천·알선하지 않습니다.</p>
+
+<h2>2. 편집 원칙</h2>
+<ul>
+  <li><strong>공공데이터만 씁니다.</strong> 병원 홈페이지 가격, 커뮤니티 후기, 추정치를 섞지 않습니다.</li>
+  <li><strong>수치는 데이터에서 계산합니다.</strong> 페이지의 금액은 모두 수집 데이터에서 자동 계산되며, 손으로 적은 값이 없습니다.</li>
+  <li><strong>출처와 기준일을 붙입니다.</strong> 모든 항목 페이지에 원자료, 기준일, 산출 방식을 표시합니다.</li>
+  <li><strong>한계를 함께 씁니다.</strong> ‘공개가격 ≠ 실제 총청구액’, 병원급만 수록, 최저·최고의 성격을 페이지마다 고지합니다.</li>
+  <li><strong>없는 자료를 만들지 않습니다.</strong> API에 없는 항목은 비워 두고 그 사실을 밝힙니다.</li>
+</ul>
+
+<h2>3. 검수 절차</h2>
+<ol>
+  <li>수집 스크립트가 API 응답을 그대로 저장하고, 기준일·코드 수·지역 수를 기록합니다.</li>
+  <li>페이지 생성기가 데이터에서 제목·설명·요약 수치·표를 만들고, 요약 수치와 표의 값이 같은지 자동 검사합니다.</li>
+  <li>배포 전 검사에서 깨진 링크, GA4 태그 누락, canonical 오류, 금액 불일치, 중복 제목을 확인합니다.</li>
+  <li>문장은 사람이 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않습니다.</li>
+</ol>
+
+<h2>4. 특정 병원 추천·알선이 아닙니다</h2>
+<p>이 사이트에는 병원별 순위, 평점, 추천, 예약 연결이 없습니다. 의료법 제27조는 환자를 특정 의료기관에
+유인·알선하는 행위를 금지합니다. 진료비 지도는 지역·종별 통계만 보여 주며, 병원 선택은 진료와 상담을
+통해 결정할 일입니다.</p>
+
+<h2>5. 광고와 제휴</h2>
+<p>현재 특정 병원의 광고나 제휴를 받지 않습니다. 향후 디스플레이 광고를 도입하더라도 광고임을
+표시하고, 광고가 통계·순위에 영향을 주지 않도록 합니다.</p>
+
+<h2>6. 의학적 조언이 아닙니다</h2>
+<p>이 사이트는 검사·시술의 필요성, 백신 선택, 치료 방법을 판단하지 않습니다. 가격 정보는 참고용이며,
+진단과 치료는 의료기관에서 상담하세요.</p>
+
+<h2>7. 정정</h2>
+<p>원자료와 다른 값, 잘못된 링크, 표현 오류를 발견하면 <a href="corrections.html">정정 요청</a>으로
+알려 주세요. 확인 후 고치고, 수정 날짜를 남깁니다.</p>
+
+<p class="ic-links-inline"><a href="methodology.html">산출 기준</a> ·
+<a href="corrections.html">정정 요청</a></p>
+"""
+
+    corrections = f"""
+<p>이 사이트의 숫자는 공공데이터에서 자동으로 계산되지만, 표시 과정에서 오류가 생길 수 있습니다.
+원자료와 다른 값, 깨진 링크, 잘못된 기준일, 표현 오류를 발견하면 알려 주세요. 확인 후 고치고
+수정 날짜를 남깁니다.</p>
+
+<h2>보내실 곳</h2>
+<p>이메일 <a href="mailto:{EMAIL}">{EMAIL}</a></p>
+
+<h2>함께 적어 주시면 좋은 것</h2>
+<ul>
+  <li>문제가 있는 페이지 주소(예: <code>/items/mri-lumbar.html</code>)</li>
+  <li>화면에 보이는 값과, 원자료에서 확인한 값(가능하면 심평원 조회 화면의 기준일·지역·종별)</li>
+  <li>사용하신 브라우저와 화면 크기(레이아웃 문제일 때)</li>
+</ul>
+
+<h2>처리 절차</h2>
+<ol>
+  <li>접수 후 원자료(심평원 오픈API)와 화면 값을 대조합니다.</li>
+  <li>표시 오류면 즉시 고치고 수정 날짜를 갱신합니다.</li>
+  <li>원자료 자체가 다르면 심평원 비급여진료비정보의 해당 기준일 값을 확인해 안내드립니다.
+      원자료 정정은 심평원에 문의하셔야 합니다.</li>
+  <li>처리 결과를 회신합니다. 여러 건이면 한 번에 정리해 알려 드립니다.</li>
+</ol>
+
+<h2>자주 있는 문의</h2>
+<details>
+  <summary>우리 동네 의원 가격이 왜 없나요?</summary>
+  <p>이 사이트가 쓰는 오픈API는 병원급 이상 의료기관만 제공합니다. 의원·치과의원·한의원은 원자료에
+  없어 표시할 수 없습니다. 심평원 비급여진료비정보 웹사이트에서는 의원급까지 조회할 수 있습니다.</p>
+</details>
+<details>
+  <summary>병원에서 받은 견적과 숫자가 다른데 잘못된 건가요?</summary>
+  <p>이 사이트의 금액은 지역·종별 중간값이고, 개별 병원의 실제 견적과는 다를 수 있습니다. 재료·검사·
+  마취 포함 범위가 다르면 같은 항목도 총액이 달라집니다. 병원 견적이 이례적으로 높거나 낮다면
+  포함 범위를 확인해 보세요.</p>
+</details>
+<details>
+  <summary>기준일이 지났는데 갱신은 언제 되나요?</summary>
+  <p>심평원 공개 주기에 맞춰 수집합니다. 화면의 기준일이 오래되었다고 느껴지면 알려 주세요.
+  다만 원자료가 갱신되기 전에는 새 값을 만들 수 없습니다.</p>
+</details>
+
+<p class="ic-links-inline"><a href="methodology.html">산출 기준</a> ·
+<a href="editorial-policy.html">편집 원칙</a></p>
+"""
+    return {
+        "methodology": trust_page(
+            "methodology",
+            f"산출 기준 — 중간값·기준일·한계 | {BRAND}",
+            "비급여 진료비 통계의 출처, 기준일, 중간값 계산, 여러 코드 처리, 최저·최고, 포함 범위와 한계를 설명합니다.",
+            "산출 기준",
+            f"이 사이트의 숫자가 어디서 왔고 어떻게 계산됐는지, 무엇을 말할 수 없고 무엇을 말할 수 있는지 정리했습니다. 기준일은 {dot(std)}입니다.",
+            methodology, std),
+        "editorial-policy": trust_page(
+            "editorial-policy",
+            f"편집·검수 원칙 | {BRAND}",
+            "공공데이터만 사용하는 원칙, 수치 계산과 검수 절차, 특정 병원 추천·알선이 아니라는 점, 광고와 의학적 조언의 경계를 밝힙니다.",
+            "편집·검수 원칙",
+            "진료비 지도가 무엇을 근거로 쓰고, 무엇을 하지 않는지 밝힙니다. 특정 병원을 추천하거나 알선하지 않습니다.",
+            editorial, std),
+        "corrections": trust_page(
+            "corrections",
+            f"정정 요청 — 오류 신고와 문의 | {BRAND}",
+            f"진료비 지도의 오류를 알려 주는 방법과 처리 절차를 안내합니다. 문의 이메일 {EMAIL}.",
+            "정정 요청",
+            "숫자나 링크가 원자료와 다르면 알려 주세요. 확인 후 고치고 수정 날짜를 남깁니다.",
+            corrections, std),
+    }
+
+
+# ── 사이트맵 ────────────────────────────────────────────────────────────
+def build_sitemap(items: list[dict], std: str) -> str:
+    urls = [
+        ("/", "1.0", "weekly"),
+        ("/about.html", "0.6", "monthly"),
+        ("/methodology.html", "0.7", "monthly"),
+        ("/editorial-policy.html", "0.6", "monthly"),
+        ("/corrections.html", "0.5", "monthly"),
+        ("/privacy.html", "0.3", "yearly"),
+        ("/guides/", "0.7", "monthly"),
+    ]
+    guides = sorted(p.name for p in (SITE / "guides").glob("*.html") if p.name != "index.html")
+    urls += [(f"/guides/{g}", "0.6", "monthly") for g in guides]
+    urls += [(f"/items/{(it.get('slug') or it['id'])}.html", "0.9", "weekly") for it in items]
+
+    body = "".join(
+        f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{std}</lastmod>\n"
+        f"    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>\n"
+        for path, prio, freq in urls
+    )
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + body + "</urlset>\n")
+
+
+# ── 홈·소개 페이지 갱신 ─────────────────────────────────────────────────
+def update_home(items: list[dict]) -> None:
+    path = SITE / "index.html"
+    text = path.read_text(encoding="utf-8")
+    n = len(items)
+
+    # 개수 문구
+    text = text.replace("등 20개 비급여 항목의", f"등 {n}개 비급여 항목의")
+    text = text.replace("통계로 20개 비급여 항목의", f"통계로 {n}개 비급여 항목의")
+    text = text.replace('<b id="item-count">20</b>', f'<b id="item-count">{n}</b>')
+
+    groups: dict[str, list[dict]] = {}
+    for it in items:
+        groups.setdefault(it["category"], []).append(it)
+    blocks = []
+    for cat, its in groups.items():
+        links = "".join(
+            f'<a href="items/{(it.get("slug") or it["id"])}.html">{esc(it["name"])}'
+            f'<span>{won(it["stats"]["median"])}</span></a>'
+            for it in its
+        )
+        blocks.append(f"""<div class="item-group">
+          <h3>{esc(cat)} <small>{len(its)}개</small></h3>
+          <div class="item-links">{links}</div>
+        </div>""")
+    section = f"""<!-- ITEM_INDEX:START -->
+  <section class="section" aria-labelledby="item-pages-title" id="item-pages">
+    <div class="wrap">
+      <h2 id="item-pages-title">항목별 상세 페이지</h2>
+      <p class="sub">항목마다 전용 페이지에서 전국 3수치, 16개 시·도 표, 병원 종별 표, 내 가격 체크, 자주 묻는 질문을 볼 수 있습니다. 금액은 {n}개 항목의 전국 중간값입니다.</p>
+      <div class="item-index">
+        {''.join(blocks)}
+      </div>
+      <p class="table-note">금액은 {dot(items[0].get('standard_date', ''))} 기준 전국 중간값입니다. 항목을 누르면 지역별 표와 적정가 체크로 이동합니다.</p>
+    </div>
+  </section>
+  <!-- ITEM_INDEX:END -->"""
+    text = re.sub(r"<!-- ITEM_INDEX:START -->.*?<!-- ITEM_INDEX:END -->", section, text, flags=re.S)
+    if "<!-- ITEM_INDEX:START -->" not in text:
+        marker = '  <section class="section" aria-labelledby="faq-title">'
+        assert marker in text
+        text = text.replace(marker, section + "\n\n" + marker, 1)
+
+    # 소개 문구: 20개 → n개 (남아 있는 경우)
+    text = text.replace("비급여 20개 항목", f"비급여 {n}개 항목")
+    path.write_text(text, encoding="utf-8")
+
+
+def update_about(items: list[dict], std: str) -> None:
+    path = SITE / "about.html"
+    text = path.read_text(encoding="utf-8")
+    names = []
+    groups: dict[str, list[str]] = {}
+    for it in items:
+        groups.setdefault(it["category"], []).append(it["name"])
+    parts = [f"{cat} {len(v)}종" for cat, v in groups.items()]
+    summary = f"총 {len(items)}개 — " + " · ".join(parts)
+    row = f'<tr><td>항목</td><td>{esc(summary)}</td></tr>'
+    text = re.sub(r"<tr><td>항목</td><td>.*?</td></tr>", row, text, count=1)
+    text = text.replace("<td>20개 — 도수치료", "<td>37개 — 도수치료")
+    path.write_text(text, encoding="utf-8")
+
+
+def update_footers() -> None:
+    pages = [SITE / "index.html", SITE / "about.html", SITE / "privacy.html", SITE / "404.html"]
+    pages += sorted((SITE / "guides").glob("*.html"))
+    for p in pages:
+        text = p.read_text(encoding="utf-8")
+        prefix = "../" if p.parent.name == "guides" else ""
+        new = footer(prefix).replace("</body>\n</html>\n", "")
+        text2, n = re.subn(r'<footer class="site-foot">.*?</footer>', new.rstrip(), text, flags=re.S)
+        if n:
+            p.write_text(text2, encoding="utf-8")
+        else:
+            print(f"  ! 푸터를 찾지 못함: {p}")
+
+
+def main() -> int:
+    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    items = data["items"]
+    std = data["meta"]["standard_date"]
+
+    items_dir = SITE / "items"
+    items_dir.mkdir(exist_ok=True)
+    for old in items_dir.glob("*.html"):
+        old.unlink()
+    for it in items:
+        (items_dir / f"{(it.get('slug') or it['id'])}.html").write_text(item_page(it, items), encoding="utf-8")
+
+    trust = build_trust_pages(std)
+    for slug, html_text in trust.items():
+        (SITE / f"{slug}.html").write_text(html_text, encoding="utf-8")
+
+    (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
+    update_home(items)
+    update_about(items, std)
+    update_footers()
+
+    print(f"생성 완료 — 항목 페이지 {len(items)}개 · 신뢰 페이지 {len(trust)}개 · 기준일 {std}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

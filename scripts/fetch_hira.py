@@ -84,6 +84,7 @@ KST = timezone(timedelta(hours=9))
 CURATED: list[dict] = [
     {
         "id": "dose",
+        "slug": "dose-therapy",
         "name": "도수치료 (1회)",
         "category": "재활·물리치료",
         "unit": "1회",
@@ -94,6 +95,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "shockwave",
+        "slug": "shockwave-therapy",
         "name": "체외충격파치료 (1회)",
         "category": "재활·물리치료",
         "unit": "1회",
@@ -103,6 +105,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "prolo",
+        "slug": "prolotherapy-spine",
         "name": "증식치료 (척추부위)",
         "category": "재활·물리치료",
         "unit": "1회",
@@ -112,6 +115,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "mri_brain",
+        "slug": "mri-brain",
         "name": "MRI (뇌)",
         "category": "영상검사",
         "unit": "1회",
@@ -121,6 +125,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "mri_spine",
+        "slug": "mri-lumbar",
         "name": "MRI (허리·요천추)",
         "category": "영상검사",
         "unit": "1회",
@@ -130,6 +135,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "mri_neck",
+        "slug": "mri-neck",
         "name": "MRI (목·경추)",
         "category": "영상검사",
         "unit": "1회",
@@ -139,6 +145,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "us_abdomen",
+        "slug": "ultrasound-abdomen",
         "name": "복부 초음파 (상복부)",
         "category": "영상검사",
         "unit": "1회",
@@ -148,6 +155,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "us_thyroid",
+        "slug": "ultrasound-thyroid",
         "name": "갑상선 초음파",
         "category": "영상검사",
         "unit": "1회",
@@ -157,6 +165,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "us_breast",
+        "slug": "ultrasound-breast",
         "name": "유방 초음파 (일반)",
         "category": "영상검사",
         "unit": "1회",
@@ -166,6 +175,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "endo_sedation",
+        "slug": "endoscopy-sedation",
         "name": "수면 위내시경 (진정관리료)",
         "category": "내시경·검사",
         "unit": "1회",
@@ -176,6 +186,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "implant",
+        "slug": "dental-implant",
         "name": "임플란트 (1치아)",
         "category": "치과",
         "unit": "1개",
@@ -189,6 +200,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "crown",
+        "slug": "dental-crown",
         "name": "크라운 (지르코니아)",
         "category": "치과",
         "unit": "1개",
@@ -198,6 +210,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "room_1p",
+        "slug": "hospital-room-1p",
         "name": "상급병실료 차액 (1인실·1일)",
         "category": "입원·병실",
         "unit": "1일",
@@ -207,6 +220,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "room_2p",
+        "slug": "hospital-room-2p",
         "name": "상급병실료 차액 (2인실·1일)",
         "category": "입원·병실",
         "unit": "1일",
@@ -216,6 +230,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "shingles",
+        "slug": "shingles-vaccine",
         "name": "대상포진 예방접종 (1회)",
         "category": "예방접종",
         "unit": "1회",
@@ -225,6 +240,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "flu",
+        "slug": "flu-vaccine",
         "name": "독감(인플루엔자) 예방접종 (1회)",
         "category": "예방접종",
         "unit": "1회",
@@ -238,6 +254,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "cert_diagnosis",
+        "slug": "medical-certificate",
         "name": "진단서 (일반)",
         "category": "제증명",
         "unit": "1통",
@@ -247,6 +264,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "cert_en",
+        "slug": "english-medical-certificate",
         "name": "영문 진단서",
         "category": "제증명",
         "unit": "1통",
@@ -256,6 +274,7 @@ CURATED: list[dict] = [
     },
     {
         "id": "chuna",
+        "slug": "chuna-complex",
         "name": "추나요법 (복잡추나)",
         "category": "한방",
         "unit": "1회",
@@ -265,12 +284,225 @@ CURATED: list[dict] = [
     },
     {
         "id": "lasik",
+        "slug": "lasik",
         "name": "라식 (시력교정술)",
         "category": "안과",
         "unit": "1회",
         "codes": ["2Z9610001"],
         "note": "각막을 깎아 시력을 교정하는 수술입니다. 라섹은 코드가 따로 있고 보통 라식보다 "
                 "낮게 공개됩니다. 수술 전 검사비와 재수술 비용은 포함되지 않습니다.",
+    },
+    {
+        "id": "lasek",
+        "slug": "lasek",
+        "name": "라섹 (시력교정술)",
+        "category": "안과",
+        "unit": "1회",
+        "codes": ["2Z9620001"],
+        "note": "각막 표면(상피)을 벗긴 뒤 레이저로 교정하는 수술입니다. 라식과 달리 각막 절편을 "
+                "만들지 않아 외상에 강하지만 회복이 느리고 통증이 있을 수 있습니다. 여기 값은 "
+                "수술료이며 수술 전 검사비·약제비는 별도입니다.",
+    },
+    {
+        "id": "chuna_simple",
+        "slug": "chuna-simple",
+        "name": "추나요법 (단순추나)",
+        "category": "한방",
+        "unit": "1회",
+        "codes": ["407100000"],
+        "note": "한의원·한방병원에서 받는 단순추나 1회 기준입니다. 추나요법은 진료 내용에 따라 "
+                "건강보험이 적용될 수 있고, 급여로 받으면 실제 부담금은 이 비급여 금액보다 낮습니다. "
+                "비급여로 받을 때는 여러 회를 묶어 결제하는 경우가 많습니다.",
+    },
+    {
+        "id": "chuna_special",
+        "slug": "chuna-special",
+        "name": "추나요법 (특수추나·탈구)",
+        "category": "한방",
+        "unit": "1회",
+        "codes": ["407300001"],
+        "note": "관절이 어긋난(탈구) 상태를 바로잡을 때 하는 특수추나 1회 기준입니다. 단순·복잡추나와 "
+                "코드가 달라 가격도 따로 봐야 합니다. 시술 전 진찰과 영상검사 비용은 별도일 수 있습니다.",
+    },
+    {
+        "id": "pharmacopuncture",
+        "slug": "pharmacopuncture",
+        "name": "약침술 (경혈)",
+        "category": "한방",
+        "unit": "1회",
+        "codes": ["490100000"],
+        "note": "경혈에 약침을 놓는 시술 1회 기준입니다. 약침 종류(자하거·봉독 등)와 자극 부위, "
+                "사용량에 따라 실제 비용이 달라질 수 있고, 보통 여러 회를 묶어 받습니다.",
+    },
+    {
+        "id": "prolo_limb",
+        "slug": "prolotherapy-limb",
+        "name": "증식치료 (사지관절)",
+        "category": "재활·물리치료",
+        "unit": "1회",
+        "codes": ["MY1420000"],
+        "note": "무릎·어깨 등 사지 관절 부위에 자극제를 주입하는 증식치료 1회 기준입니다. "
+                "척추부위 증식치료와 코드가 달라 가격을 따로 확인해야 합니다.",
+    },
+    {
+        "id": "room_3p",
+        "slug": "hospital-room-3p",
+        "name": "상급병실료 차액 (3인실·1일)",
+        "category": "입원·병실",
+        "unit": "1일",
+        "codes": ["ABZ030001"],
+        "note": "3인실을 상급병실로 운영할 때 하루에 더 내는 금액입니다. 3인실은 기준병실에 가까워 "
+                "차액이 없거나 2인실보다 낮은 병원도 있습니다. 이 항목은 종별 구분 없이 전체 값만 "
+                "공개되어 종별 표를 제공하지 않습니다.",
+    },
+    {
+        "id": "mri_shoulder",
+        "slug": "mri-shoulder",
+        "name": "MRI (어깨·견관절)",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["HE1150000"],
+        "note": "어깨 통증·회전근개 파열을 볼 때 찍는 MRI입니다. 조영제를 쓰지 않는 기본검사 "
+                "기준이며, 관절 안에 조영제를 넣는 관절조영 MRI는 더 비쌉니다.",
+    },
+    {
+        "id": "mri_knee",
+        "slug": "mri-knee",
+        "name": "MRI (무릎·슬관절)",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["HE1200000"],
+        "note": "무릎 관절·인대·연골 손상을 볼 때 찍는 MRI입니다. 조영제 미사용 기본검사 기준이며, "
+                "판독료와 재료비가 포함 여부는 병원마다 다릅니다.",
+    },
+    {
+        "id": "mra_brain",
+        "slug": "mra-brain",
+        "name": "MRA (뇌혈관)",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["HZ1620000"],
+        "note": "뇌혈관을 보는 자기공명혈관조영술입니다. 이 코드는 이 검사를 위해 함께 실시한 MRA를 "
+                "포함합니다. 뇌 MRI와 같이 찍는 경우가 많아 실제 총액은 더 커질 수 있습니다.",
+    },
+    {
+        "id": "us_breast_detail",
+        "slug": "ultrasound-breast-detail",
+        "name": "유방 정밀초음파",
+        "category": "영상검사",
+        "unit": "1회",
+        "codes": ["EB4230000"],
+        "note": "유방·액와부를 정밀하게 보는 초음파 1회 기준입니다. 일반 유방초음파보다 범위와 시간이 "
+                "넓고, 필요하면 조직검사(세침·맘모톰) 비용이 별도로 붙습니다.",
+    },
+    {
+        "id": "cert_injury",
+        "slug": "injury-certificate",
+        "name": "상해진단서 (3주 이상)",
+        "category": "제증명",
+        "unit": "1통",
+        "codes": ["PDZ020002"],
+        "note": "교통사고·보험 청구에 쓰는 상해진단서 1통 기준입니다. 치료 기간이 3주 미만이면 더 "
+                "낮은 코드가 적용되고, 진단서 발급 전 진찰·검사 비용은 따로 듭니다.",
+    },
+    {
+        "id": "cert_employment",
+        "slug": "employment-checkup-certificate",
+        "name": "채용신체검사서 (일반)",
+        "category": "제증명",
+        "unit": "1통",
+        "codes": ["PDZ010004"],
+        "note": "입사·채용에 제출하는 일반 채용신체검사서 1통 기준입니다. 혈액검사·흉부 X선 같은 "
+                "검사 항목은 검사료로 따로 붙고, 서류 발급 수수료만 이 금액입니다.",
+    },
+    {
+        "id": "hpv",
+        "slug": "hpv-vaccine",
+        "name": "HPV 백신 (가다실9·1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": ["3Z5201003"],
+        "note": "가다실9 1회 접종 기준입니다. 접종 완료까지 보통 2~3회가 필요해 총액은 횟수만큼 "
+                "늘어납니다. 국가지원 대상이면 접종비가 무료이거나 줄어들 수 있습니다.",
+    },
+    {
+        "id": "pneumococcal",
+        "slug": "pneumococcal-vaccine",
+        "name": "폐렴구균 예방접종 (1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": ["3Z5201701", "3Z5201702", "3Z5201703", "3Z5201705"],
+        "note": "폐렴구균 백신은 종류(13가·23가 등)에 따라 가격과 접종 대상이 다릅니다. 여기 대표값은 "
+                "공개된 4개 제품 중간값의 가운데 값입니다. 65세 이상 등 국가지원 대상은 접종비가 "
+                "다를 수 있습니다.",
+    },
+    {
+        "id": "hair_transplant",
+        "slug": "hair-transplant",
+        "name": "모발이식 (500~1,000모)",
+        "category": "수술·시술",
+        "unit": "1회",
+        "codes": ["1Z9230002"],
+        "note": "500모 이상 1,000모 미만을 이식하는 수술 기준입니다. 모수 구간별로 코드가 나뉘어 "
+                "이식량이 늘면 가격이 올라갑니다. 여기 값은 수술료이며 검사·약제비는 별도입니다.",
+    },
+    {
+        "id": "resin_filling",
+        "slug": "resin-filling",
+        "name": "레진 충전 (충치 1면)",
+        "category": "치과",
+        "unit": "1개",
+        "codes": ["U02390000"],
+        "note": "충치 1면을 광중합형 복합레진으로 충전할 때 기준입니다. 충치 범위가 넓어 면 수가 "
+                "늘면 코드가 올라가고, 신경치료나 크라운이 필요하면 비용이 더 붙습니다.",
+    },
+    {
+        "id": "inlay",
+        "slug": "dental-inlay",
+        "name": "인레이 (재료별)",
+        "category": "치과",
+        "unit": "1개",
+        "codes": ["UZ0040011", "UZ0040012", "UZ0040013", "UZ0040014"],
+        "note": "금·레진·세라믹 등 재료별 인레이 1개 기준입니다. 여기 대표값은 공개된 4개 재료의 "
+                "중간값 가운데 가운데 값입니다. 씌우는 범위가 넓은 온레이는 인레이보다 비쌉니다.",
+    },
+    {
+        "id": "dreamlens",
+        "slug": "dreamlens",
+        "name": "드림렌즈 (각막교정렌즈)",
+        "category": "안과",
+        "unit": "1개",
+        "codes": [
+            "4Z0440101", "4Z0440201", "4Z0440301", "4Z0440302", "4Z0440303",
+            "4Z0440401", "4Z0440402", "4Z0440601", "4Z0440701", "4Z0440801", "4Z0441001",
+        ],
+        "note": "밤에 착용해 낮 동안 시력을 교정하는 각막교정(Ortho-K) 렌즈입니다. 제품별로 "
+                "코드가 나뉘어 가격이 다르고, 여기 대표값은 공개된 11개 제품 중간값의 가운데 "
+                "값입니다. 착용 단위(한쪽·양안)와 검사비 포함 여부는 병원마다 다릅니다.",
+    },
+    {
+        "id": "hep_a",
+        "slug": "hepatitis-a-vaccine",
+        "name": "A형간염 예방접종 (1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": [
+            "3Z5202001", "3Z5202002", "3Z5202005", "3Z5202006",
+            "3Z5202007", "3Z5202008", "3Z5202010", "3Z5202011", "3Z5202012",
+        ],
+        "note": "A형간염 백신 1회 접종 기준입니다. 성인용과 소아용, 제품에 따라 코드와 가격이 "
+                "다르고, 여기 대표값은 공개된 9개 제품 중간값의 가운데 값입니다. 접종 완료까지 "
+                "보통 2회가 필요합니다.",
+    },
+    {
+        "id": "chickenpox",
+        "slug": "chickenpox-vaccine",
+        "name": "수두 예방접종 (1회)",
+        "category": "예방접종",
+        "unit": "1회",
+        "codes": ["3Z5200701", "3Z5200702", "3Z5200703", "3Z5200704"],
+        "note": "수두 백신 1회 접종 기준입니다. 공개된 4개 제품의 중간값이 같아 대표값도 같습니다. "
+                "국가지원 대상이면 무료로 접종할 수 있고, 대상이 아니면 비급여로 접종합니다.",
     },
 ]
 
@@ -378,7 +610,7 @@ def fetch_all_pages(op: str, key: str, *, page_size: int = 500, label: str = "")
     """totalCount 까지 페이지를 넘겨 전부 모은다."""
     page, collected = 1, []
     while True:
-        root = call_api(op, {"pageNo": page, "numOfRows": page_size}, key)
+        root = call_api(op, {"pageNo": page, "numOfRows": page_size}, key, timeout=90, retries=4)
         total, rows = parse_body(root)
         if not rows:
             break
@@ -495,6 +727,7 @@ def build_item(spec: dict, cl_stats: dict, sido_stats: dict) -> dict | None:
 
     return {
         "id": spec["id"],
+        "slug": spec.get("slug", spec["id"]),
         "name": spec["name"],
         "category": spec["category"],
         "unit": spec["unit"],
@@ -531,11 +764,51 @@ def collect_real(key: str, item_filter: list[str] | None) -> dict:
             })
             print(f"  ! {spec['name']}: 통계 없음 — 목록에서 제외", file=sys.stderr)
             continue
+        if len(item.get("by_sido") or []) < 3:
+            skipped.append({
+                "id": spec["id"], "name": spec["name"],
+                "reason": "지역별 통계(시·도) 응답 미확보 — 지역 표를 만들 수 없어 보류",
+            })
+            print(f"  ! {spec['name']}: 시·도 통계 없음 — 보류", file=sys.stderr)
+            continue
         items.append(item)
         s = item["stats"]
         print(f"③ {item['name']:<26} 중간값 {s['median']:>9,}원 · 시도 {len(item['by_sido'])}개 "
               f"· 종별 {len(item['by_cl'])}개 · 코드 {len(item['codes'])}개", file=sys.stderr)
 
+    return finish_payload(items, sample_mode=False, skipped=skipped)
+
+
+def collect_cached(cache: Path, item_filter: list[str] | None) -> dict:
+    """API가 느리거나 일시 중단일 때, 이미 받아 둔 원본 응답으로 같은 결과를 만든다."""
+    import glob
+
+    cl_rows = json.loads((cache / "npay_cl.json").read_text(encoding="utf-8"))
+    sd_rows: list[dict] = []
+    for f in sorted(glob.glob(str(cache / "sd" / "p*.json"))):
+        sd_rows.extend(json.loads(Path(f).read_text(encoding="utf-8")))
+    cl_stats = {r.get("npayCd", ""): r for r in cl_rows}
+    sido_stats = {r.get("npayCd", ""): r for r in sd_rows}
+    print(f"캐시 — 종별 {len(cl_stats)}건 · 지역 {len(sido_stats)}건", file=sys.stderr)
+
+    items, skipped = [], []
+    for spec in CURATED:
+        if item_filter and not any(f in spec["name"] or f in spec["id"] for f in item_filter):
+            continue
+        item = build_item(spec, cl_stats, sido_stats)
+        if item is None:
+            skipped.append({"id": spec["id"], "name": spec["name"],
+                            "reason": "심평원 통계(npayCd)에 해당 항목이 없음"})
+            continue
+        if len(item.get("by_sido") or []) < 3:
+            skipped.append({"id": spec["id"], "name": spec["name"],
+                            "reason": "지역별 통계(시·도) 응답 미확보 — 지역 표를 만들 수 없어 보류"})
+            print(f"  ! {spec['name']}: 시·도 통계 없음 — 보류", file=sys.stderr)
+            continue
+        items.append(item)
+        s = item["stats"]
+        print(f"③ {item['name']:<26} 중간값 {s['median']:>9,}원 · 시도 {len(item['by_sido'])}개",
+              file=sys.stderr)
     return finish_payload(items, sample_mode=False, skipped=skipped)
 
 
@@ -577,7 +850,8 @@ def collect_sample(seed: int = 20261202) -> dict:
             by_cl.append({"cl": name, "median": med, "avg": int(med * 1.08),
                           "min": int(med * 0.5), "max": int(med * 2.2), "n": 1})
         items.append({
-            "id": spec["id"], "name": spec["name"], "category": spec["category"],
+            "id": spec["id"], "slug": spec.get("slug", spec["id"]),
+            "name": spec["name"], "category": spec["category"],
             "unit": spec["unit"], "codes": ["SAMPLE-" + spec["id"]],
             "official_name": spec["name"], "note": spec.get("note", ""),
             "standard_date": "2026-12-02", "stats": stats,
@@ -651,12 +925,25 @@ def main() -> int:
     ap.add_argument("--key", help="공공데이터포털 인증키 (기본: 환경변수 DATA_GO_KR_KEY)")
     ap.add_argument("--sample", action="store_true", help="인증키가 있어도 샘플 데이터로 만든다")
     ap.add_argument("--items", help="쉼표로 구분한 항목 이름 일부 (예: 도수치료,MRI)")
+    ap.add_argument("--from-cache", help="API 대신 캐시 폴더(.cache)의 응답으로 생성")
     ap.add_argument("--out", default=str(root / "data" / "nonpay.json"))
     ap.add_argument("--js", default=str(root / "site" / "data" / "nonpay.js"))
     args = ap.parse_args()
 
-    key = (args.key or os.environ.get("DATA_GO_KR_KEY") or "").strip()
     item_filter = [s.strip() for s in args.items.split(",")] if args.items else None
+
+    if args.from_cache:
+        payload = collect_cached(Path(args.from_cache), item_filter)
+        write_outputs(payload, Path(args.out), Path(args.js))
+        meta = payload["meta"]
+        print(
+            f"\n캐시로 생성 — 항목 {meta['item_count']}개 · 보류 {len(meta['skipped_items'])}개 · "
+            f"기준일 {meta['standard_date']}",
+            file=sys.stderr,
+        )
+        return 0
+
+    key = (args.key or os.environ.get("DATA_GO_KR_KEY") or "").strip()
 
     if key and not args.sample:
         print(f"실제 API 모드 — 인증키 {'*' * 6}{key[-4:]}", file=sys.stderr)

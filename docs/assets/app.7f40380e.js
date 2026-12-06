@@ -154,7 +154,14 @@
 
     if (data.meta && data.meta.sample_mode) showSampleBar();
     if (el.stamp && data.meta) {
-      el.stamp.textContent = "자료 기준일 " + (data.meta.standard_date || "—").replace(/-/g, ". ");
+      var ds = (data.meta.standard_dates && data.meta.standard_dates.length)
+        ? data.meta.standard_dates.slice().sort()
+        : [data.meta.standard_date];
+      var pretty = function (d) { return (d || "—").replace(/-/g, ". "); };
+      var first = ds[0] || "", last = ds[ds.length - 1] || "";
+      var tail = last ? last.slice(5).replace("-", ". ") + "." : "—";
+      el.stamp.textContent = "자료 기준일 " + (first === last ? pretty(first)
+        : pretty(first) + " ~ " + tail);
     }
     if (el.count) el.count.textContent = data.items.length;
     if (el.sdCount) el.sdCount.textContent = sidos.length;
