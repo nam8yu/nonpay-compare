@@ -851,7 +851,10 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
 }
 .ic-input button:hover { color: var(--ink); }
 
-.ic-result { font-size: 13.5px; color: var(--ink-2); min-height: 150px; }
+.ic-result {
+  font-size: 13.5px; color: var(--ink-2); min-height: 150px;
+  padding: 16px 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+}
 .ic-empty { margin: 0; line-height: 1.65; }
 .ic-empty b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ic-verdict { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 4px; }
