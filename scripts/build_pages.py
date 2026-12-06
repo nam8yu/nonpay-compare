@@ -699,6 +699,7 @@ def item_page(item: dict, items: list[dict]) -> str:
     <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
     <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. 전국 대비는 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
     {sido_table}
+    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 평균과 신고 범위를 볼 수 있습니다.</p>
     <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, 판단은 중간값을 기준으로 하세요.</p>
   </section>
 
