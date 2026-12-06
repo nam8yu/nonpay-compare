@@ -72,6 +72,8 @@ def main() -> int:
         s for s in new["meta"].get("skipped_items", [])
         if not any(p["id"] == s["id"] for p in prev["meta"].get("skipped_items", []))
     ]
+    # 실제로 게시된 항목은 '보류' 목록에서 뺀다 (이전 판에 이미 있던 항목이 여기 섞이는 것을 막는다)
+    skipped = [s for s in skipped if s["id"] not in seen]
     meta = dict(prev["meta"])
     meta.update({
         "item_count": len(merged),
