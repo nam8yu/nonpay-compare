@@ -157,9 +157,14 @@
       var ds = (data.meta.standard_dates && data.meta.standard_dates.length)
         ? data.meta.standard_dates.slice().sort()
         : [data.meta.standard_date];
-      var pretty = function (d) { return (d || "—").replace(/-/g, ". "); };
+      var pretty = function (d) {
+        if (!d) return "—";
+        var p = d.split("-");
+        return p.length === 3 ? p[0] + ". " + parseInt(p[1], 10) + ". " + parseInt(p[2], 10) + "." : d;
+      };
       var first = ds[0] || "", last = ds[ds.length - 1] || "";
-      var tail = last ? last.slice(5).replace("-", ". ") + "." : "—";
+      var lp = last ? last.split("-") : [];
+      var tail = lp.length === 3 ? parseInt(lp[1], 10) + ". " + parseInt(lp[2], 10) + "." : "—";
       el.stamp.textContent = "자료 기준일 " + (first === last ? pretty(first)
         : pretty(first) + " ~ " + tail);
     }

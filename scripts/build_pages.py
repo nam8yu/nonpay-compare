@@ -1099,7 +1099,7 @@ def update_home(items: list[dict]) -> None:
       <div class="item-index">
         {''.join(blocks)}
       </div>
-      <p class="table-note">금액은 {dot(items[0].get('standard_date', ''))} 기준 전국 중간값입니다. 항목을 누르면 지역별 표와 적정가 체크로 이동합니다.</p>
+      <p class="table-note">금액은 항목별 기준일의 전국 중간값입니다. 기준일은 각 페이지 상단에 표시됩니다. 항목을 누르면 지역별 표와 적정가 체크로 이동합니다.</p>
     </div>
   </section>
   <!-- ITEM_INDEX:END -->"""
