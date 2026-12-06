@@ -12,7 +12,24 @@
 
 ---
 
-## 1. 2026-12-02 개편에서 바뀐 것
+## 1. 2026-12-07 1단계 개편에서 바뀐 것
+
+| 구분 | 이전 | 지금 |
+| --- | --- | --- |
+| 구조 | 홈 1장 + 가이드 12편 (16 URL) | **항목 전용 페이지 31개 + 신뢰 페이지 3종 + 홈·가이드 (51 HTML, 사이트맵 50 URL)** |
+| 검색 노출 | 항목이 JS 버튼으로만 연결 | `/items/{slug}.html` 고유 URL·제목·설명·JSON-LD, 시·도/종별 **정적 HTML 표** |
+| 항목 | 20개 | **31개** (라섹·단순/특수추나·약침·3인실·HPV·폐렴구균·모발이식·드림렌즈·A형간염·수두 추가) |
+| 신뢰 장치 | about·privacy | + `methodology.html`(산출 기준) · `editorial-policy.html`(편집 원칙) · `corrections.html`(정정 요청), 전 페이지 푸터 연결 |
+| 검수 | 수동 | `scripts/validate_site.py` — 링크·GA4·canonical·제목 중복·수치 일치·사이트맵 전수 검사 |
+
+지역별 통계 API(`getNonPaymentItemSidoCdList`)가 2026-12-07 현재 간헐적으로 `SERVICETIMEOUT_ERROR`를
+반환합니다(공공데이터포털 상세기능 일시 중단 안내도 있음). 그래서 이번 판은 **이미 받아 둔 응답으로
+항목 단위 병합**했습니다: 기존 20개는 2026-12-02 응답, 신규 11개는 2026-12-07 응답이며 각 페이지에
+자기 기준일을 표시합니다. 시·도 응답을 확보하지 못한 9개(MRI 어깨·무릎, MRA, 유방 정밀초음파,
+상해진단서, 채용신체검사서, 레진, 인레이, 증식치료 사지)는 `data/nonpay.json`의 `meta.skipped_items`에
+남겨 두고, API가 정상화되면 `fetch_hira.py` 재실행으로 편입합니다.
+
+### 2026-12-02 개편(이전 단계)에서 바뀐 것
 
 | 구분 | 이전 | 지금 |
 | --- | --- | --- |
@@ -87,7 +104,7 @@ python3 scripts/fetch_hira.py
 
 ---
 
-## 4. 수집하는 20개 항목
+## 4. 수집·게시 항목 (스펙 40개)
 
 | 분류 | 항목 (통계 코드) |
 | --- | --- |
@@ -101,8 +118,13 @@ python3 scripts/fetch_hira.py
 | 한방 | 추나요법 복잡(`407200000`) |
 | 안과 | 라식(`2Z9610001`) |
 
-2026-12-02 수집 결과: 항목 20개 · 시·도 16개 · 종별 3개 · 기준일 2026-12-02.
-지역 자료가 없는 항목(2인실 15개 시·도, 라식 11개 시·도)은 화면에 빠진 지역을 표시합니다.
+2026-12-07 게시 결과: **항목 31개** · 기준일 2026-12-02/2026-12-07 · 시·도 최대 16개.
+지역 자료가 없는 항목(2인실 15개, 라식 11개, 모발이식 6개 시·도 등)은 값이 있는 지역만 표시합니다.
+
+추가된 11개: 라섹(`2Z9620001`), 단순추나(`407100000`), 특수추나(`407300001`), 약침(`490100000`),
+3인실(`ABZ030001`), HPV 가다실9(`3Z5201003`), 폐렴구균(4개 코드), 모발이식 500~1,000모(`1Z9230002`),
+드림렌즈(11개 코드), A형간염(9개 코드), 수두(4개 코드).
+보류 9개는 `meta.skipped_items` 참고.
 
 ---
 
@@ -157,16 +179,23 @@ nonpay-compare/
 ├─ README.md
 ├─ .gitignore
 ├─ scripts/
-│  ├─ fetch_hira.py          통계 수집 (표준 라이브러리만)
+│  ├─ fetch_hira.py          통계 수집 (표준 라이브러리만, --from-cache 지원)
+│  ├─ merge_sources.py       기준일이 다른 두 수집 결과를 항목 단위로 병합
+│  ├─ build_pages.py         항목 페이지 31개·신뢰 페이지 3종·사이트맵·홈 색인 생성
+│  ├─ validate_site.py       배포 전 전수 검사 (링크·GA4·canonical·수치·사이트맵)
 │  └─ build_site.py          site/ → docs/ 동기화 + 에셋 버전 해시
 ├─ data/
 │  └─ nonpay.json            수집 결과(JSON)
 ├─ site/                     ← 수정은 항상 여기서
 │  ├─ index.html             비교 화면 (지역·종별·가격 체크·전체 표·FAQ)
 │  ├─ about.html             자료 소개(출처·계산 방식·한계)
-│  ├─ privacy.html           개인정보처리방침 (문의: nam8yu@gmail.com)
+│  ├─ methodology.html       산출 기준
+│  ├─ editorial-policy.html  편집·검수 원칙
+│  ├─ corrections.html       정정 요청 (문의: nam8yu@gmail.com)
+│  ├─ items/{slug}.html      항목 전용 페이지 31개 (요약 3수치·체크·정적 표·FAQ·JSON-LD)
+│  ├─ privacy.html           개인정보처리방침
 │  ├─ 404.html
-│  ├─ sitemap.xml            메인·about·가이드 12편·privacy
+│  ├─ sitemap.xml            홈·신뢰 페이지·가이드 13·항목 31 = 50 URL
 │  ├─ robots.txt
 │  ├─ assets/{app.js,style.css,favicon.svg}
 │  ├─ data/nonpay.js
@@ -210,6 +239,13 @@ git add -A && git commit -m "데이터 갱신 $(date +%F)" && git push
 ---
 
 ## 9. 배포 전 체크리스트
+
+```bash
+python3 scripts/build_pages.py     # 항목·신뢰 페이지·사이트맵 재생성
+python3 scripts/build_site.py      # site/ → docs/
+python3 scripts/validate_site.py   # 오류 0건 확인 (종료코드 1이면 배포 중단)
+```
+
 
 - [x] 도메인 — `nonpaycheck.com`
 - [x] 문의 이메일 — `nam8yu@gmail.com` (about·privacy)
