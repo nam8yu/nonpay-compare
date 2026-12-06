@@ -299,7 +299,10 @@ def won(value) -> str:
 def pct(a: int, b: int) -> str:
     if not b:
         return "–"
-    return f"{(a / b - 1) * 100:+.0f}%"
+    value = round((a / b - 1) * 100)
+    if value == 0:
+        return "0%"
+    return f"{value:+.0f}%"
 
 
 def dot(date: str) -> str:
@@ -427,7 +430,7 @@ def item_page(item: dict, items: list[dict]) -> str:
         low, high = sido_sorted[0], sido_sorted[-1]
         region_sentence = (
             f"지역 중간값이 가장 낮은 곳은 {low['sido']} {won(low['median'])}, "
-            f"가장 높은 곳은 {high['sido']} {won(high['median'])}로 "
+            f"가장 높은 곳은 {high['sido']} {won(high['median'])}으로 "
             f"{won(high['median'] - low['median'])} 차이가 납니다."
         )
 
