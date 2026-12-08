@@ -847,7 +847,7 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
 .ic-num.is-key { background: var(--accent-soft); }
 .ic-num.is-key .label { color: var(--accent-ink); }
 .ic-num.is-key .value { color: var(--accent-ink); }
-.ic-num.is-key .hint { color: var(--accent-ink); opacity: 0.78; }
+.ic-num.is-key .hint { color: var(--accent-ink); }
 .ic-stamp { margin: 10px 2px 0; font-size: 11.5px; color: var(--muted); }
 
 .ic-check {
@@ -938,6 +938,7 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
 .ic-table .range { color: var(--muted); font-size: 12.5px; }
 .ic-table tr.is-national { background: var(--accent-soft); }
 .ic-table tr.is-national th, .ic-table tr.is-national .num b { color: var(--accent-ink); }
+.ic-table tr.is-national .range { color: var(--accent-ink); }
 .ic-bar {
   display: inline-block; height: 8px; width: var(--w); min-width: 3px; max-width: 110px;
   margin-right: 9px; border-radius: 999px; background: var(--accent-line);
