@@ -619,6 +619,11 @@ input.control { background-image: none; padding-right: 12px; cursor: text; }
   .htp-links { grid-template-columns: 1fr; }
 }
 
+/* 본문(가이드) 표의 숫자 칸은 오른쪽 정렬해 자리수를 맞춘다 */
+.prose table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prose table th[scope="col"] { vertical-align: bottom; }
+.prose table caption { text-align: left; }
+
 /* ── 안내 블록 ─────────────────────────────────────────── */
 .note {
   display: grid; grid-template-columns: 92px 1fr; gap: 18px;
