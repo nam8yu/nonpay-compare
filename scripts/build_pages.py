@@ -26,9 +26,11 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -39,6 +41,25 @@ GA_ID = "G-460PKM71KB"
 NAVER = "87fcb748b8e05e7085ea139539c285a0f6c0a8cf"
 BRAND = "진료비 지도"
 EMAIL = "nam8yu@gmail.com"
+
+# 사이트 전체가 한 판에 바뀌는 날의 수정일. JSON-LD dateModified · 화면 '최근 수정' ·
+# sitemap lastmod 가 모두 이 값을 쓴다(세 곳이 어긋나지 않게). 필요하면 SITE_REVISION 으로 고정한다.
+REVISION = os.environ.get("SITE_REVISION") or datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+# 항목 전용 40페이지를 처음 공개한 날(README 2026-12-07 1단계 개편). data 기준일과는 다른 값이다.
+ITEMS_PUBLISHED = "2026-12-07"
+TRUST_PUBLISHED = "2026-12-02"
+
+OG_IMAGE = SITE_URL + "/assets/og-cover.png"
+ORG_ID = SITE_URL + "/#org"
+ORGANIZATION = {
+    "@type": "Organization",
+    "@id": ORG_ID,
+    "name": BRAND,
+    "url": SITE_URL + "/",
+    "logo": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
+    "description": "건강보험심사평가원 공개 비급여 진료비 통계를 항목·지역·종별로 정리한 정보 사이트",
+    "contactPoint": {"@type": "ContactPoint", "contactType": "customer service", "email": EMAIL},
+}
 
 # ── 항목별 세 번째 FAQ (나머지 두 개는 데이터에서 자동 생성) ──────────────
 FAQ3: dict[str, tuple[str, str]] = {
@@ -382,7 +403,7 @@ def footer(prefix: str) -> str:
       </div>
       <div class="foot-links">
         <div class="foot-col">
-          <h4>사이트</h4>
+          <h2>사이트</h2>
           <a href="{prefix}about.html">자료 소개</a>
           <a href="{prefix}methodology.html">산출 기준</a>
           <a href="{prefix}editorial-policy.html">편집 원칙</a>
@@ -390,7 +411,7 @@ def footer(prefix: str) -> str:
           <a href="{prefix}privacy.html">개인정보처리방침</a>
         </div>
         <div class="foot-col">
-          <h4>원자료</h4>
+          <h2>원자료</h2>
           <a href="https://www.data.go.kr/data/15001700/openapi.do" target="_blank" rel="noopener">공공데이터포털</a>
           <a href="https://www.hira.or.kr" target="_blank" rel="noopener">건강보험심사평가원</a>
         </div>
@@ -446,7 +467,10 @@ def item_page(item: dict, items: list[dict]) -> str:
     if len(related) < 3:
         related += [it for it in items if it["id"] != item["id"] and it not in related][:3 - len(related)]
 
-    guide_links = GUIDES.get(item["category"], ["nonpay-basics", "insurance-claim"])
+    guide_links = list(GUIDES.get(item["category"], ["nonpay-basics", "insurance-claim"]))
+    # 종별·지역 차이를 다루는 가이드로 항목 페이지에서 직접 연결한다(P2 내부 링크).
+    if item["category"] in ("영상검사", "재활·물리치료") and "hospital-type-price" not in guide_links:
+        guide_links.append("hospital-type-price")
     guide_titles = {
         "physical-therapy-cost": "도수치료·체외충격파, 회차권이 유리할까",
         "mri-cost-guide": "MRI 비용, 무엇이 가격을 가르나",
@@ -456,7 +480,7 @@ def item_page(item: dict, items: list[dict]) -> str:
         "dental-implant-cost": "임플란트·크라운, 견적서에서 확인할 것",
         "nonpay-basics": "비급여·선택진료·전액본인부담, 뭐가 다른가요",
         "hospital-room-cost": "상급병실료, 하루 차액이 총액이 되는 순간",
-        "hospital-type-price": "병원 종별로 가격이 다른 이유",
+        "hospital-type-price": "비급여 진료비, 병원 종별·지역별로 왜 다를까",
         "vaccine-cost": "예방접종 비용, 국가지원과 비급여 구분",
         "medical-certificate-cost": "진단서·제증명 수수료, 무엇에 따라 달라지나",
         "insurance-claim": "비급여 진료비, 실손보험으로 돌려받는 방법",
@@ -665,7 +689,7 @@ def item_page(item: dict, items: list[dict]) -> str:
         <span class="hint">병원이 신고한 값 중 가장 높음</span>
       </div>
     </div>
-    <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)}</p>
+    <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)} · 최근 수정 {dot(REVISION)}</p>
   </section>
 
   <section class="wrap">
@@ -861,8 +885,8 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
         "name": title,
         "description": desc,
         "inLanguage": "ko-KR",
-        "datePublished": "2026-12-02",
-        "dateModified": updated,
+        "datePublished": TRUST_PUBLISHED,
+        "dateModified": REVISION,
         "isPartOf": {"@type": "WebSite", "name": BRAND, "url": SITE_URL + "/"},
     }
     return head(title, desc, url, "", "article", ld) + f"""
@@ -874,7 +898,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
     <h1>{esc(h1)}</h1>
     <p class="lede">{lede}</p>
     {body}
-    <p class="meta-line">최근 수정 {dot(updated)}</p>
+    <p class="meta-line">최근 수정 {dot(REVISION)}</p>
   </article>
 </main>
 """ + footer("")
@@ -1058,7 +1082,7 @@ def build_sitemap(items: list[dict], std: str) -> str:
     urls += [(f"/items/{(it.get('slug') or it['id'])}.html", "0.9", "weekly") for it in items]
 
     body = "".join(
-        f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{std}</lastmod>\n"
+        f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{REVISION}</lastmod>\n"
         f"    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>\n"
         for path, prio, freq in urls
     )
@@ -1144,10 +1168,379 @@ def update_footers() -> None:
             print(f"  ! 푸터를 찾지 못함: {p}")
 
 
+# ── 홈 첫 상태 정적 렌더 (P1) ────────────────────────────────────────
+def update_home_static(items: list[dict], meta: dict) -> None:
+    import static_home
+
+    path = SITE / "index.html"
+    blocks = static_home.build_static(items, meta)
+    text = static_home.apply_to_home(path.read_text(encoding="utf-8"), blocks)
+    if blocks["region-toggle-hidden"] == "true":
+        text = text.replace('id="region-toggle" aria-expanded="false"',
+                            'id="region-toggle" aria-expanded="false" hidden')
+    path.write_text(text, encoding="utf-8")
+
+
+# ── 가이드: 병원 종별·지역별 가격 차이 (P2) ────────────────────────
+def _cl_prices(item: dict) -> dict[str, int]:
+    return {r["cl"]: r["median"] for r in (item.get("by_cl") or [])}
+
+
+def _ratio(a: int, b: int) -> str:
+    return f"{a / b:.2f}".rstrip("0").rstrip(".") + "배"
+
+
+def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> dict[str, str]:
+    by_id = {it["id"]: it for it in items}
+
+    # 표 A — 영상검사·재활 항목의 종별 중간값
+    rows_a = []
+    for iid in ("mri_brain", "mri_spine", "mri_neck", "mra_brain", "us_abdomen",
+                "us_breast", "dose", "shockwave"):
+        it = by_id.get(iid)
+        if not it:
+            continue
+        cl = _cl_prices(it)
+        if len(cl) < 2:
+            continue
+        vals = [cl.get(c) for c in ("상급종합", "종합병원", "병원")]
+        nums = [v for v in vals if v]
+        ratio = _ratio(max(nums), min(nums)) if nums else "–"
+        cells = "".join(f'<td class="num">{won(v) if v else "–"}</td>' for v in vals)
+        rows_a.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
+                      f'{esc(it["name"])}</a></th>{cells}<td class="num">{ratio}</td></tr>')
+
+    # 표 B — MRI(허리) 시·도 중간값
+    spine = by_id.get("mri_spine") or items[0]
+    national = (spine.get("stats") or {}).get("median") or 1
+    rows_b = []
+    for r in sorted(spine.get("by_sido") or [], key=lambda x: -x["median"]):
+        diff = round((r["median"] / national - 1) * 100)
+        tone = "mid" if abs(diff) < 3 else ("up" if diff > 0 else "down")
+        rows_b.append(f'<tr><th scope="row">{esc(r["sido"])}</th>'
+                      f'<td class="num"><b>{won(r["median"])}</b></td>'
+                      f'<td class="num">{won(r.get("avg"))}</td>'
+                      f'<td class="num"><span class="badge {tone}">{pct(r["median"], national)}</span></td></tr>')
+
+    # 표 C — 종별 격차가 큰 항목 (40개 전수)
+    ranked = []
+    for it in items:
+        cl = _cl_prices(it)
+        if len(cl) < 2:
+            continue
+        hi_cl, hi = max(cl.items(), key=lambda kv: kv[1])
+        lo_cl, lo = min(cl.items(), key=lambda kv: kv[1])
+        if not lo:
+            continue
+        ranked.append((hi / lo, it, hi_cl, hi, lo_cl, lo))
+    ranked.sort(key=lambda x: -x[0])
+    rows_c = []
+    for ratio, it, hi_cl, hi, lo_cl, lo in ranked[:10]:
+        rows_c.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
+                      f'{esc(it["name"])}</a></th>'
+                      f'<td class="num">{esc(lo_cl)} {won(lo)}</td>'
+                      f'<td class="num">{esc(hi_cl)} {won(hi)}</td>'
+                      f'<td class="num"><b>{ratio:.2f}배</b></td></tr>')
+
+    top = ranked[0] if ranked else None
+    low_hi = min(ranked, key=lambda x: x[0]) if ranked else None
+    tables = f"""<section aria-labelledby="htp-t1">
+        <h3 id="htp-t1">표 1. 같은 항목, 다른 종별 — 2026년 종별 중간값</h3>
+        <p>종별 차이가 큰 항목과 작은 항목이 한눈에 보입니다. 마지막 열은 가장 비싼 종별이 가장 싼 종별의 몇 배인지를 나타냅니다.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">영상검사·재활 항목의 상급종합·종합병원·병원 중간값과 격차</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">상급종합</th><th scope="col">종합병원</th><th scope="col">병원</th><th scope="col">최고÷최저</th></tr></thead>
+            <tbody>{''.join(rows_a)}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="htp-t2">
+        <h3 id="htp-t2">표 2. 같은 검사, 다른 지역 — {esc(spine['name'])} 시·도 중간값</h3>
+        <p>같은 검사도 지역에 따라 중간값이 달라집니다. 아래는 {len(spine.get('by_sido') or [])}개 시·도의 중간값을 높은 순서로 세운 표입니다.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">{esc(spine['name'])} 시·도별 중간값과 전국 대비</caption>
+            <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">전국 대비</th></tr></thead>
+            <tbody>{''.join(rows_b)}</tbody>
+          </table>
+        </div>
+        <p class="table-note">지역 중간값은 그 지역 병원들의 신고값을 모은 값입니다. 병원 수가 적은 지역은 몇 곳의 가격이 중간값을 크게 움직일 수 있습니다.</p>
+      </section>
+
+      <section aria-labelledby="htp-t3">
+        <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — 40개 항목 중 상위 10</h3>
+        <p>40개 항목 중 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">종별 중간값 격차가 큰 비급여 항목 10개</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">가장 낮은 종별</th><th scope="col">가장 높은 종별</th><th scope="col">격차</th></tr></thead>
+            <tbody>{''.join(rows_c)}</tbody>
+          </table>
+        </div>
+        <p class="table-note">상급종합병원이 항상 가장 비싼 것은 아닙니다. 표에서 항목별 순서를 확인하세요. 금액은 병원급 이상 신고값의 중간값이며 기준일은 항목마다 다릅니다.</p>
+      </section>"""
+
+    # FAQ 3문항 (화면과 JSON-LD 가 같은 문장을 쓴다)
+    brain = by_id.get("mri_brain") or spine
+    cl_spine = _cl_prices(spine)
+    faq = [
+        (f"같은 {esc(spine['name'])}인데 왜 병원마다 가격이 "
+         f"{f'{max(cl_spine.values()) / min(cl_spine.values()):.1f}배' if len(cl_spine) > 1 else '–'}까지 차이 나나요?",
+         f"비급여는 병원이 가격을 직접 정합니다. 2026년 심평원 통계에서 {esc(spine['name'])}의 종별 중간값은 "
+         f"상급종합 {won(cl_spine.get('상급종합'))}, 종합병원 {won(cl_spine.get('종합병원'))}, "
+         f"병원 {won(cl_spine.get('병원'))}으로 최대 "
+         f"{f'{max(cl_spine.values()) / min(cl_spine.values()):.2f}배' if len(cl_spine) > 1 else '–'} 차이가 납니다. "
+         "장비·인력·환자 구성이 다르기 때문입니다."),
+        ("우리 지역 중간값은 어디서 볼 수 있나요?",
+         f"위 표 2에서 {esc(spine['name'])}의 시·도 중간값을 볼 수 있습니다. 가장 낮은 지역은 "
+         f"{esc(min(spine.get('by_sido') or [{'sido': '–', 'median': 0}], key=lambda r: r['median'])['sido'])} "
+         f"{won(min((r['median'] for r in (spine.get('by_sido') or [])), default=None))}, 가장 높은 지역은 "
+         f"{esc(max(spine.get('by_sido') or [{'sido': '–', 'median': 0}], key=lambda r: r['median'])['sido'])} "
+         f"{won(max((r['median'] for r in (spine.get('by_sido') or [])), default=None))}입니다. "
+         "항목별 시·도 표는 각 항목 페이지에 있습니다."),
+        ("여기 나온 금액을 병원에 제시해도 되나요?",
+         "금액은 병원이 신고한 값의 통계이며 고지의 효력이 없습니다. 실제 청구 금액은 그 병원의 비급여 고지가 "
+         "우선합니다. 상담할 때 '이 항목이 비급여로 얼마인지, 재료비·판독료·마취비가 포함인지'를 확인하는 데 "
+         "쓰는 것이 적절합니다."),
+    ]
+    faq_html = "".join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)
+
+    # 관련 항목 페이지 (가이드 → 항목 내부 링크)
+    link_ids = ["mri_brain", "mri_spine", "mri_neck", "mri_shoulder", "mri_knee", "mra_brain",
+                "us_abdomen", "us_thyroid", "us_breast", "us_breast_detail", "dose", "shockwave"]
+    links = []
+    for iid in link_ids:
+        it = by_id.get(iid)
+        if it:
+            links.append(f'<li><a href="../items/{it.get("slug") or it["id"]}.html">{esc(it["name"])}</a>'
+                         f'<span>{won((it.get("stats") or {}).get("median"))}</span></li>')
+    links_html = '<ul class="htp-links">' + "".join(links) + "</ul>"
+
+    page_url = SITE_URL + "/guides/hospital-type-price.html"
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "홈", "item": SITE_URL + "/"},
+                    {"@type": "ListItem", "position": 2, "name": "가이드", "item": SITE_URL + "/guides/"},
+                    {"@type": "ListItem", "position": 3, "name": "비급여 진료비, 병원 종별·지역별 차이",
+                     "item": page_url},
+                ],
+            },
+            {"@type": "FAQPage",
+             "mainEntity": [{"@type": "Question", "name": html.unescape(q),
+                             "acceptedAnswer": {"@type": "Answer", "text": html.unescape(a)}}
+                            for q, a in faq]},
+        ],
+    }
+    ld_html = ('<script type="application/ld+json">\n'
+               + json.dumps(ld, ensure_ascii=False, indent=2) + "\n</script>")
+    return {"tables": tables, "faq": faq_html, "links": links_html, "ld": ld_html}
+
+
+def update_hospital_type_price(items: list[dict], sidos: list[str], std: str) -> None:
+    path = SITE / "guides" / "hospital-type-price.html"
+    text = path.read_text(encoding="utf-8")
+    blocks = guide_type_price_blocks(items, sidos, std)
+    for key, value in blocks.items():
+        pattern = re.compile(rf"(<!-- HTP_{key.upper()} -->)(.*?)(<!-- /HTP_{key.upper()} -->)", re.S)
+        if not pattern.search(text):
+            raise SystemExit(f"hospital-type-price.html 에 HTP_{key.upper()} 마커가 없습니다.")
+        text = pattern.sub(lambda m: m.group(1) + value + m.group(3), text)
+    path.write_text(text, encoding="utf-8")
+
+
+# ── llms.txt (GEO 보조 파일) ──────────────────────────────────────────
+def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
+    lines = [
+        "# 진료비 지도 (nonpaycheck.com)",
+        "",
+        "> 건강보험심사평가원이 공개한 2026년 비급여 진료비 통계를 항목·지역(16개 시·도)·병원 종별"
+        "(상급종합·종합병원·병원) 중간값으로 정리한 비교 정보 사이트입니다. 개별 병원 가격이 아니라"
+        " 병원급 이상 의료기관이 신고한 값의 통계이며, 진료나 보험 가입을 권유하지 않습니다.",
+        "",
+        "## 자료 기준",
+        f"- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
+        "- 라이선스: 공공누리 제1유형(출처표시)",
+        f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, 2026-12-02~2026-12-07 공개분(항목별 기준일 상이)",
+        "- 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.",
+        "- 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다.",
+        "",
+        "## 주요 페이지",
+        f"- 홈(항목·지역 비교): {SITE_URL}/",
+        f"- 항목별 상세 {len(items)}편: {SITE_URL}/#item-pages",
+        f"- 가이드 12편: {SITE_URL}/guides/",
+        f"- 산출 기준: {SITE_URL}/methodology.html",
+        f"- 편집·검수 원칙: {SITE_URL}/editorial-policy.html",
+        f"- 정정 요청: {SITE_URL}/corrections.html",
+        "",
+        "## 항목별 전국 중간값",
+    ]
+    for it in items:
+        s = it.get("stats") or {}
+        if s.get("min") is not None and s.get("max") is not None:
+            span = f"최저 {won(s.get('min'))} ~ 최고 {won(s.get('max'))}"
+        elif s.get("max") is not None:
+            span = f"최고 {won(s.get('max'))}"
+        else:
+            span = "신고 범위 없음"
+        lines.append(f"- {it['name']}: {won(s.get('median'))} ({span}, "
+                     f"기준일 {it.get('standard_date')}) — {SITE_URL}/items/{it.get('slug') or it['id']}.html")
+    lines += ["", "## 가이드"]
+    for p in sorted((SITE / "guides").glob("*.html")):
+        if p.name == "index.html":
+            continue
+        head_text = p.read_text(encoding="utf-8")
+        m = re.search(r"<title>(.*?)</title>", head_text, re.S)
+        title = html.unescape(m.group(1).strip()) if m else p.stem
+        lines.append(f"- {title} — {SITE_URL}/guides/{p.name}")
+    lines += [
+        "",
+        "## 인용할 때",
+        "- 금액은 지역·종별 중간값이며 개별 병원의 가격이 아닙니다.",
+        "- 중간값 기준으로 인용하고, 평균은 비싼 병원의 영향을 받는다는 점을 함께 적어 주세요.",
+        "- 기준일과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
+        "",
+    ]
+    (SITE / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
+
+
+# ── 공통 결손 일괄 패치 (P3) ────────────────────────────────────────
+OG_BLOCK = (
+    f'<meta property="og:image" content="{OG_IMAGE}">\n'
+    '<meta property="og:image:width" content="1200">\n'
+    '<meta property="og:image:height" content="630">\n'
+    '<meta property="og:image:alt" content="진료비 지도 — 2026년 비급여 진료비 지역·종별 중간값 비교">'
+)
+
+
+def _ensure_og_image(text: str) -> str:
+    marker = "<!-- SEO:OG -->"
+    block = marker + "\n" + OG_BLOCK + "\n<!-- /SEO:OG -->"
+    if marker in text:
+        return re.sub(r"<!-- SEO:OG -->.*?<!-- /SEO:OG -->", lambda m: block, text, flags=re.S)
+    m = re.search(r'<meta property="og:url"[^>]*>', text)
+    if not m:
+        return text
+    return text[:m.end()] + "\n" + block + text[m.end():]
+
+
+def _ensure_twitter_card(text: str) -> str:
+    if '<meta name="twitter:card" content="summary_large_image">' in text:
+        return text
+    if '<meta name="twitter:card" content="summary">' in text:
+        return text.replace('<meta name="twitter:card" content="summary">',
+                            '<meta name="twitter:card" content="summary_large_image">')
+    m = re.search(r'<meta property="og:url"[^>]*>', text)
+    if not m:
+        return text
+    return text[:m.end()] + '\n<meta name="twitter:card" content="summary_large_image">' + text[m.end():]
+
+
+def _image_node() -> dict:
+    return {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630}
+
+
+def _patch_jsonld(text: str, rel: str) -> str:
+    """JSON-LD 에 Organization·Article image·수정일을 채운다(여러 번 돌려도 같은 결과)."""
+    pattern = re.compile(r'(<script type="application/ld\+json">)(.*?)(</script>)', re.S)
+    blocks = list(pattern.finditer(text))
+    if not blocks:
+        return text
+
+    has_org = False
+    for m in blocks:
+        try:
+            data = json.loads(m.group(2))
+        except json.JSONDecodeError:
+            continue
+        nodes = data.get("@graph") if isinstance(data, dict) else None
+        if nodes is None and isinstance(data, dict):
+            nodes = [data]
+        if isinstance(nodes, list) and any(isinstance(n, dict) and n.get("@id") == ORG_ID for n in nodes):
+            has_org = True
+
+    out = text
+    offset = 0
+    for index, m in enumerate(blocks):
+        body = m.group(2)
+        try:
+            data = json.loads(body)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(data, dict):
+            continue
+        if "@graph" in data and isinstance(data["@graph"], list):
+            nodes = data["@graph"]
+        elif "@context" in data:
+            nodes = [{k: v for k, v in data.items() if k != "@context"}]
+            data = {"@context": data["@context"], "@graph": nodes}
+        else:
+            continue
+
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            kind = node.get("@type")
+            if kind == "Article":
+                node["image"] = [_image_node()]
+                node["publisher"] = {"@id": ORG_ID}
+                node["author"] = {"@id": ORG_ID}
+                node["dateModified"] = REVISION
+                node.setdefault("mainEntityOfPage", {"@type": "WebPage", "@id": node.get("url") or SITE_URL + "/"})
+            elif kind in ("WebPage", "AboutPage", "CollectionPage"):
+                node["dateModified"] = REVISION
+                if rel.startswith("items/"):
+                    node["datePublished"] = ITEMS_PUBLISHED
+                elif not rel.startswith("guides/"):
+                    node["datePublished"] = node.get("datePublished") or TRUST_PUBLISHED
+                node["isPartOf"] = {"@type": "WebSite", "@id": SITE_URL + "/#website",
+                                    "name": BRAND, "url": SITE_URL + "/"}
+            elif kind == "WebSite":
+                node["publisher"] = {"@id": ORG_ID}
+            elif kind == "Dataset":
+                node["url"] = (SITE_URL + "/" if rel == "index.html"
+                               else SITE_URL + "/" + rel)
+
+        if not has_org and index == 0:
+            nodes.append(ORGANIZATION)
+            has_org = True
+
+        new_body = "\n" + json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+        start = m.start(2) + offset
+        end = m.end(2) + offset
+        out = out[:start] + new_body + out[end:]
+        offset += len(new_body) - len(body)
+    return out
+
+
+def finalize_pages() -> None:
+    """모든 HTML 에 P3 공통 결손(og:image · Organization · Article image · 수정일)을 채운다."""
+    for path in sorted(SITE.rglob("*.html")):
+        rel = path.relative_to(SITE).as_posix()
+        text = path.read_text(encoding="utf-8")
+        before = text
+        text = _ensure_og_image(text)
+        text = _ensure_twitter_card(text)
+        text = _patch_jsonld(text, rel)
+        # 가이드 본문 상단 날짜 줄에 '최근 수정'을 붙인다(JSON-LD dateModified 와 같은 값).
+        if rel.startswith("guides/") and "최근 수정" not in text:
+            text = re.sub(r'(<p class="meta-line">)([^<]*?)(</p>)',
+                          lambda m: m.group(1) + m.group(2) + " · 최근 수정 " +
+                          f"{dot(REVISION)}" + m.group(3), text, count=1)
+        if text != before:
+            path.write_text(text, encoding="utf-8")
+
+
 def main() -> int:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     items = data["items"]
     std = data["meta"]["standard_date"]
+    sidos = data["meta"].get("sidos") or []
 
     items_dir = SITE / "items"
     items_dir.mkdir(exist_ok=True)
@@ -1162,10 +1555,14 @@ def main() -> int:
 
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
     update_home(items)
+    update_home_static(items, data["meta"])
     update_about(items, std)
+    update_hospital_type_price(items, sidos, std)
+    write_llms_txt(items, sidos, std)
     update_footers()
+    finalize_pages()
 
-    print(f"생성 완료 — 항목 페이지 {len(items)}개 · 신뢰 페이지 {len(trust)}개 · 기준일 {std}")
+    print(f"생성 완료 — 항목 페이지 {len(items)}개 · 신뢰 페이지 {len(trust)}개 · 기준일 {std} · 수정일 {REVISION}")
     return 0
 
 

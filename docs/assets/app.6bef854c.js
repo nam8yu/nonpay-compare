@@ -174,10 +174,20 @@
     readUrl();
     buildItemSelect();
     buildSidoSelect();
-    buildQuick();
-    buildAllTable();
+    /* 첫 상태는 빌드 시점에 HTML 로 그려 두었다(scripts/static_home.py).
+       그 마크업이 있으면 첫 렌더를 건너뛰어 레이아웃 이동(CLS)을 만들지 않고,
+       항목·지역을 바꿀 때만 다시 그린다. */
+    var hasStatic = !!(el.summary && el.summary.querySelector(".stat"));
+    if (!hasStatic) {
+      buildQuick();
+      buildAllTable();
+    }
     bind();
-    render();
+    if (hasStatic) {
+      renderQuickState();
+    } else {
+      render();
+    }
   }
 
   function showSampleBar() {
