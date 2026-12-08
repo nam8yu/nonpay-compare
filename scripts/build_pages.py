@@ -1356,6 +1356,8 @@ def update_hospital_type_price(items: list[dict], sidos: list[str], std: str) ->
 
 # ── llms.txt (GEO 보조 파일) ──────────────────────────────────────────
 def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
+    """llms.txt — H1·요약·마크다운 링크 형식을 지킨다(링크 없는 파일은 Lighthouse 감사에서 걸린다)."""
+    root = SITE_URL + "/"
     lines = [
         "# 진료비 지도 (nonpaycheck.com)",
         "",
@@ -1364,19 +1366,20 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         " 병원급 이상 의료기관이 신고한 값의 통계이며, 진료나 보험 가입을 권유하지 않습니다.",
         "",
         "## 자료 기준",
-        f"- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
+        "- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
         "- 라이선스: 공공누리 제1유형(출처표시)",
         f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, 2026-12-02~2026-12-07 공개분(항목별 기준일 상이)",
         "- 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.",
         "- 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다.",
         "",
         "## 주요 페이지",
-        f"- 홈(항목·지역 비교): {SITE_URL}/",
-        f"- 항목별 상세 {len(items)}편: {SITE_URL}/#item-pages",
-        f"- 가이드 12편: {SITE_URL}/guides/",
-        f"- 산출 기준: {SITE_URL}/methodology.html",
-        f"- 편집·검수 원칙: {SITE_URL}/editorial-policy.html",
-        f"- 정정 요청: {SITE_URL}/corrections.html",
+        f"- [홈 — 항목·지역 비교]({root})",
+        f"- [항목별 상세 {len(items)}편]({root}#item-pages)",
+        f"- [가이드 12편]({root}guides/)",
+        f"- [병원 종별·지역별 가격 차이 가이드]({root}guides/hospital-type-price.html)",
+        f"- [산출 기준]({root}methodology.html)",
+        f"- [편집·검수 원칙]({root}editorial-policy.html)",
+        f"- [정정 요청]({root}corrections.html)",
         "",
         "## 항목별 전국 중간값",
     ]
@@ -1388,8 +1391,9 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
             span = f"최고 {won(s.get('max'))}"
         else:
             span = "신고 범위 없음"
-        lines.append(f"- {it['name']}: {won(s.get('median'))} ({span}, "
-                     f"기준일 {it.get('standard_date')}) — {SITE_URL}/items/{it.get('slug') or it['id']}.html")
+        url = f"{root}items/{it.get('slug') or it['id']}.html"
+        lines.append(f"- [{it['name']}]({url}): {won(s.get('median'))} ({span}, "
+                     f"기준일 {it.get('standard_date')})")
     lines += ["", "## 가이드"]
     for p in sorted((SITE / "guides").glob("*.html")):
         if p.name == "index.html":
@@ -1397,7 +1401,8 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         head_text = p.read_text(encoding="utf-8")
         m = re.search(r"<title>(.*?)</title>", head_text, re.S)
         title = html.unescape(m.group(1).strip()) if m else p.stem
-        lines.append(f"- {title} — {SITE_URL}/guides/{p.name}")
+        title = title.split(" | ")[0]
+        lines.append(f"- [{title}]({root}guides/{p.name})")
     lines += [
         "",
         "## 인용할 때",
