@@ -1429,6 +1429,15 @@ def _ensure_og_image(text: str) -> str:
     return text[:m.end()] + "\n" + block + text[m.end():]
 
 
+def _ensure_favicon_ico(text: str) -> str:
+    if 'href="/favicon.ico"' in text:
+        return text
+    m = re.search(r'<link rel="icon" href="[^"]*favicon\.svg"[^>]*>', text)
+    if not m:
+        return text
+    return text[:m.end()] + '\n<link rel="icon" href="/favicon.ico" sizes="32x32">' + text[m.end():]
+
+
 def _ensure_twitter_card(text: str) -> str:
     if '<meta name="twitter:card" content="summary_large_image">' in text:
         return text
@@ -1526,6 +1535,7 @@ def finalize_pages() -> None:
         before = text
         text = _ensure_og_image(text)
         text = _ensure_twitter_card(text)
+        text = _ensure_favicon_ico(text)
         text = _patch_jsonld(text, rel)
         # 가이드 본문 상단 날짜 줄에 '최근 수정'을 붙인다(JSON-LD dateModified 와 같은 값).
         if rel.startswith("guides/") and "최근 수정" not in text:

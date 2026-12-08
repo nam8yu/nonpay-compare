@@ -140,6 +140,9 @@ def main() -> int:
     draw_mark(dd, 0, 0, 64)
     ico_path = SITE / "assets" / "favicon.ico"
     ico.save(ico_path, sizes=[(16, 16), (32, 32), (48, 48)])
+    # 루트 /favicon.ico 도 함께 둔다 — 브라우저·크롤러가 링크 태그 없이 이 경로를 먼저 찾는다.
+    root_ico = SITE / "favicon.ico"
+    ico.save(root_ico, sizes=[(16, 16), (32, 32), (48, 48)])
 
     print(f"og-cover.png {og_path.stat().st_size:,}B · favicon.ico {ico_path.stat().st_size:,}B")
     return 0
