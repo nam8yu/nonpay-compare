@@ -382,6 +382,7 @@ gtag('config', '{GA_ID}');
     <nav class="nav" aria-label="주요 메뉴">
       <a href="{prefix}guides/">가이드</a>
       <a href="{prefix}about.html">자료 소개</a>
+      <a href="{prefix}tools/medical-expense-credit.html">계산기</a>
       <a class="nav-cta" href="{compare}">가격 비교</a>
     </nav>
   </div>
