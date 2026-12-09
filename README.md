@@ -16,7 +16,7 @@
 
 | 구분 | 이전 | 지금 |
 | --- | --- | --- |
-| 구조 | 홈 1장 + 가이드 12편 (16 URL) | **항목 전용 페이지 40개 + 신뢰 페이지 3종 + 홈·가이드 (60 HTML, 사이트맵 59 URL)** |
+| 구조 | 홈 1장 + 가이드 12편 (16 URL) | **항목 전용 페이지 40개 + 계산기 1종 + 신뢰 페이지 3종 + 홈·가이드 (61 HTML, 사이트맵 60 URL)** |
 | 검색 노출 | 항목이 JS 버튼으로만 연결 | `/items/{slug}.html` 고유 URL·제목·설명·JSON-LD, 시·도/종별 **정적 HTML 표** |
 | 항목 | 20개 | **40개** (라섹·단순/특수추나·약침·3인실·HPV·폐렴구균·모발이식·드림렌즈·A형간염·수두 + MRI 어깨·무릎·MRA·유방 정밀초음파·상해진단서·채용신체검사서·레진·인레이·증식치료 사지) |
 | 신뢰 장치 | about·privacy | + `methodology.html`(산출 기준) · `editorial-policy.html`(편집 원칙) · `corrections.html`(정정 요청), 전 페이지 푸터 연결 |
@@ -199,9 +199,10 @@ nonpay-compare/
 │  ├─ editorial-policy.html  편집·검수 원칙
 │  ├─ corrections.html       정정 요청 (문의: nam8yu@gmail.com)
 │  ├─ items/{slug}.html      항목 전용 페이지 40개 (요약 3수치·체크·정적 표·FAQ·JSON-LD)
+│  ├─ tools/medical-expense-credit.html  의료비 세액공제 계산기 (2026년 귀속)
 │  ├─ privacy.html           개인정보처리방침
 │  ├─ 404.html
-│  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40 = 59 URL
+│  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40·계산기 1 = 60 URL
 │  ├─ robots.txt
 │  ├─ assets/{app.js,style.css,favicon.svg}
 │  ├─ data/nonpay.js
