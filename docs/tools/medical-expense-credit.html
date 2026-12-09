@@ -31,7 +31,7 @@ gtag('config', 'G-460PKM71KB');
 <meta name="theme-color" content="#f8fafc">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="stylesheet" href="../assets/style.dc4eb2ad.css">
+<link rel="stylesheet" href="../assets/style.0a7274b5.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -519,7 +519,7 @@ gtag('config', 'G-460PKM71KB');
     var rows = [];
     function row(label, spent, base, rate, credit) {
       if (spent <= 0 && base <= 0) return;
-      rows.push('<tr><th scope="row">' + label + '</th><td class="num">' + won(spent) + '</td><td class="num">' + won(base) + '</td><td class="num">' + rate + '</td><td class="num cr">' + won(credit) + '</td></tr>');
+      rows.push('<tr><th scope="row">' + label + '</th><td class="num tx-spend">' + won(spent) + '</td><td class="num">' + won(base) + '</td><td class="num">' + rate + '</td><td class="num cr">' + won(credit) + '</td></tr>');
     }
     row("일반 부양가족", r.gen, r.baseGen, "15%", r.cGen);
     row("본인·6세 이하·65세 이상 등", r.self, r.baseSelf, "15%", r.cSelf);
@@ -564,7 +564,7 @@ gtag('config', 'G-460PKM71KB');
     if (rows) {
       html += '<div class="table-wrap tx-table"><table>' +
         '<caption class="sr-only">대상별 공제 대상 금액과 세액공제액</caption>' +
-        '<thead><tr><th scope="col">구분</th><th scope="col">지출</th><th scope="col">공제 대상</th><th scope="col">공제율</th><th scope="col">세액공제</th></tr></thead>' +
+        '<thead><tr><th scope="col">구분</th><th scope="col" class="tx-spend">지출</th><th scope="col">공제 대상</th><th scope="col">공제율</th><th scope="col">세액공제</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table></div>';
     }
 

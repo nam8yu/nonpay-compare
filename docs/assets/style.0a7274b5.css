@@ -1221,7 +1221,10 @@ tr.is-national .ic-bar { background: var(--accent-2); opacity: 0.55; }
   .tx-main .val { font-size: 28px; }
   .tx-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .tx-chips button { font-size: 11px; padding: 5px 0; text-align: center; }
-  .tx-table th, .tx-table td { padding: 6px 7px; font-size: 11px; }
+  .tx-table .tx-spend { display: none; }
+  .tx-table th, .tx-table td { padding: 6px 6px; font-size: 11px; }
+  .tx-table thead th { font-size: 10px; padding-bottom: 5px; }
+  .tx-table tbody th { white-space: normal; }
   .tx-table tbody th { font-size: 10.5px; }
   .tx-band { padding: 18px 16px; gap: 14px; }
   .tx-band-cta { width: 100%; justify-content: center; }
