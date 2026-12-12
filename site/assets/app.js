@@ -325,7 +325,6 @@
       var digits = el.quote.value.replace(/[^\d]/g, "");
       state.quote = digits ? parseInt(digits, 10) : null;
       el.quote.value = digits ? won.format(parseInt(digits, 10)) : "";
-      track("quote_compare_start");
       renderQuote();
     });
     el.quoteClear && el.quoteClear.addEventListener("click", function () {
