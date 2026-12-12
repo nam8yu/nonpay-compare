@@ -11,6 +11,7 @@
 
 ## 주요 페이지
 - [홈 — 항목·지역 비교](https://nonpaycheck.com/)
+- [의료비 세액공제 계산기 (2026년 귀속)](https://nonpaycheck.com/tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준
 - [항목별 상세 40편](https://nonpaycheck.com/#item-pages)
 - [가이드 12편](https://nonpaycheck.com/guides/)
 - [병원 종별·지역별 가격 차이 가이드](https://nonpaycheck.com/guides/hospital-type-price.html)

@@ -1416,6 +1416,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "",
         "## 주요 페이지",
         f"- [홈 — 항목·지역 비교]({root})",
+        f"- [의료비 세액공제 계산기 (2026년 귀속)]({root}tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준",
         f"- [항목별 상세 {len(items)}편]({root}#item-pages)",
         f"- [가이드 12편]({root}guides/)",
         f"- [병원 종별·지역별 가격 차이 가이드]({root}guides/hospital-type-price.html)",
