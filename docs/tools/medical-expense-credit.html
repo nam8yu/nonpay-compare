@@ -31,7 +31,7 @@ gtag('config', 'G-460PKM71KB');
 <meta name="theme-color" content="#f8fafc">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="stylesheet" href="../assets/style.0a7274b5.css">
+<link rel="stylesheet" href="../assets/style.91bde0f2.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,7 +44,7 @@ gtag('config', 'G-460PKM71KB');
       "description": "총급여와 병원비를 넣으면 2026년 귀속 의료비 세액공제액을 바로 계산합니다. 총급여의 3% 문턱, 700만원 한도, 실손보험금 차감, 난임 30%·미숙아 20%까지 반영합니다.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-13",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://nonpaycheck.com/#website",
@@ -441,6 +441,7 @@ gtag('config', 'G-460PKM71KB');
 
   var LIMIT = 7000000;
   var LOT = { gen: 0.15, self: 0.15, nicu: 0.20, infer: 0.30 };
+  var calcDone = false;
 
   function num(id) {
     var digits = (el[id].value || "").replace(/[^0-9]/g, "");
@@ -585,6 +586,11 @@ gtag('config', 'G-460PKM71KB');
 
     html += '<p class="tx-caveat">실손보험금은 일반 부양가족 의료비에서 먼저 뺍니다. 어느 지출을 보전했는지에 따라 결과가 조금 달라질 수 있습니다.</p>';
     out.innerHTML = html;
+    // GA4 — 계산이 끝난 시점에 한 번만. 입력 금액·소득은 전송하지 않는다.
+    if (!calcDone) {
+      calcDone = true;
+      if (typeof window.gtag === "function") window.gtag("event", "tool_calc_complete");
+    }
   }
 
   render();

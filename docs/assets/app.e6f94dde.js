@@ -16,6 +16,12 @@
   var CL_ORDER = ["상급종합", "종합병원", "병원"];
   var TOP_REGIONS = 6;      // 처음에 보여 줄 지역 수 (선택 지역은 항상 포함)
 
+  // GA4 이벤트 — 진료 항목명·입력 금액은 파라미터로 보내지 않는다.
+  function track(name) {
+    if (typeof window.gtag === "function") window.gtag("event", name);
+  }
+  var quoteStarted = false, quoteTimer = null;
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -281,11 +287,13 @@
       state.item = el.item.value;
       state.quote = null;
       if (el.quote) el.quote.value = "";
+      track("hospital_list_filter");
       render();
       scrollToCompare();
     });
     el.sido && el.sido.addEventListener("change", function () {
       state.sido = el.sido.value;
+      track("hospital_list_filter");
       render();
     });
     el.quick && el.quick.addEventListener("click", function (e) {
@@ -306,6 +314,7 @@
       var s = row.getAttribute("data-sido");
       state.sido = state.sido === s ? "" : s;
       if (el.sido) el.sido.value = state.sido;
+      track("hospital_list_filter");
       render();
     });
     el.regionToggle && el.regionToggle.addEventListener("click", function () {
@@ -316,6 +325,7 @@
       var digits = el.quote.value.replace(/[^\d]/g, "");
       state.quote = digits ? parseInt(digits, 10) : null;
       el.quote.value = digits ? won.format(parseInt(digits, 10)) : "";
+      track("quote_compare_start");
       renderQuote();
     });
     el.quoteClear && el.quoteClear.addEventListener("click", function () {
@@ -573,7 +583,7 @@
     el.detail.innerHTML = parts.join("");
   }
 
-  /* ── 적정 가격 기준선 체크 ────────────────────────────── */
+  /* ── 신고 가격 기준선 비교 ────────────────────────────── */
   function gaugeHtml(o) {
     return '<div class="q-gauge" aria-hidden="true">' +
       '<div class="q-track">' +
@@ -619,6 +629,12 @@
         gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: null, tone: "mid" });
       return;
     }
+    if (!quoteStarted) {
+      quoteStarted = true;
+      track("quote_compare_start");
+    }
+    clearTimeout(quoteTimer);
+    quoteTimer = setTimeout(function () { track("quote_compare_result"); }, 600);
 
     var v = state.quote;
     var dMed = med ? ((v - med) / med) * 100 : null;

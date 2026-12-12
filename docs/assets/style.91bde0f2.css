@@ -270,7 +270,7 @@ input.control { background-image: none; padding-right: 12px; cursor: text; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* ── 적정 가격 기준선 체크 (상단 핵심) ─────────────────── */
+/* ── 신고 가격 기준선 비교 (상단 핵심) ─────────────────── */
 .block {
   background: var(--card);
   border: 1px solid var(--line);
@@ -921,6 +921,23 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
 }
 .ic-scale b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ic-caveat { margin: 12px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.ic-copy-row { margin: 10px 0 0; }
+.ic-copy {
+  border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2);
+  font: inherit; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 9px; cursor: pointer;
+}
+.ic-copy:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.ic-aftercheck { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-top: 12px; }
+.ic-disclaimer { flex: 1 1 320px; margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+.ic-disclaimer strong { color: var(--ink-2); font-weight: 600; }
+.ic-hira-btn {
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+  padding: 10px 15px; border-radius: 10px; border: 1px solid var(--accent-line);
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none;
+}
+.ic-hira-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ic-hira-btn .ic-ext { font-size: 12px; opacity: 0.8; }
 
 .ic-sec { padding-top: 34px; }
 .ic-sec h2 { font-size: clamp(18px, 2.4vw, 22px); margin-bottom: 5px; letter-spacing: -0.03em; }
