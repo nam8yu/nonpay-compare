@@ -39,7 +39,7 @@ DATA_PATH = ROOT / "data" / "nonpay.json"
 SITE_URL = "https://nonpaycheck.com"
 GA_ID = "G-460PKM71KB"
 # 심평원 공식 병원별 비급여 조회 화면(소개 페이지). 페이지마다 '직접 조회' 버튼이 이 주소로 나간다.
-HIRA_URL = "https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA030009000000"
+HIRA_URL = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000"
 NAVER = "87fcb748b8e05e7085ea139539c285a0f6c0a8cf"
 BRAND = "진료비 지도"
 EMAIL = "nam8yu@gmail.com"
