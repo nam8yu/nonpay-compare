@@ -711,7 +711,7 @@ gtag('config', 'G-460PKM71KB');
     var total = est + hair.extra;
     var rows = [
       ["＋ 전국 중간값 " + won(hairItem.median) + " ÷ " + basis + "모", won(Math.round(unit)) + " / 모"],
-      ["× " + hair.mo + "모 (10,000원 단위 반올림)", won(est)]
+      ["× " + hair.mo.toLocaleString("ko-KR") + "모 (10,000원 단위 반올림)", won(est)]
     ];
     if (hair.extra) rows.push(["추가 항목 (직접 입력)", won(hair.extra)]);
 
