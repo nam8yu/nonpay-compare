@@ -1159,14 +1159,14 @@ def item_page(item: dict, items: list[dict]) -> str:
             crows.append(f"""<tr>
       <th scope="row">{esc(r['cl'])}</th>
       <td class="num"><b>{won(r['median'])}</b></td>
-      <td class="num">{won(r.get('avg'))}</td>
+      {'' if var_item else f'<td class="num">{won(r.get("avg"))}</td>'}
       <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
       <td class="num">{pct(r['median'], median)}</td>
     </tr>""")
         cl_table = f"""<div class="table-wrap ic-table">
       <table>
-        <caption class="sr-only">{name} 병원 종별 중간값·평균·신고 범위</caption>
-        <thead><tr><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
+        <caption class="sr-only">{name} 병원 종별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}</caption>
+        <thead><tr><th scope="col">종별</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
         <tbody>{''.join(crows)}</tbody>
       </table>
     </div>"""
