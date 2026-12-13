@@ -322,9 +322,21 @@
       renderRegion(items[state.item]);
     });
     el.quote && el.quote.addEventListener("input", function () {
-      var digits = el.quote.value.replace(/[^\d]/g, "");
+      var digits = el.quote.value.replace(/[^\d]/g, "").slice(0, 12);
       state.quote = digits ? parseInt(digits, 10) : null;
-      el.quote.value = digits ? won.format(parseInt(digits, 10)) : "";
+      // 입력 중에 값을 다시 쓰면 커서가 끝으로 튄다. 커서 앞 숫자 개수를 기준으로 자리를 되찾는다.
+      var pos = el.quote.selectionStart || 0;
+      var before = el.quote.value.slice(0, pos).replace(/[^\d]/g, "").length;
+      var text = digits ? won.format(parseInt(digits, 10)) : "";
+      if (text !== el.quote.value) {
+        el.quote.value = text;
+        var i = 0, seen = 0;
+        while (i < text.length && seen < before) {
+          if (/\d/.test(text.charAt(i))) seen++;
+          i++;
+        }
+        try { el.quote.setSelectionRange(i, i); } catch (e) {}
+      }
       renderQuote();
     });
     el.quoteClear && el.quoteClear.addEventListener("click", function () {

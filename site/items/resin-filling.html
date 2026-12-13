@@ -11,13 +11,13 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', 'G-460PKM71KB');
 </script>
-<title>레진 충전 (충치 1면) 비급여 진료비 2026 — 전국·지역 중간값 | 진료비 지도</title>
-<meta name="description" content="2026년 심평원 공개 통계로 레진 충전 (충치 1면)의 전국 중간값 100,000원, 최저 20,000원, 최고 760,000원을 정리했습니다. 시·도·병원 종별 중간값 표와 내 금액을 신고 가격과 비교하는 화면, 자주 묻는 질문까지 확인하세요.">
+<title>레진 충전 2026 — 1면 중간값 10만원</title>
+<meta name="description" content="2026년 심평원 공개분 기준 레진 충전 (충치 1면) 전국 중간값 100,000원. 시·도 중간값은 부산 80,000원에서 세종 125,600원까지입니다. 병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다. 기준일 2026. 12. 7.">
 <link rel="canonical" href="https://nonpaycheck.com/items/resin-filling.html">
 <meta name="naver-site-verification" content="87fcb748b8e05e7085ea139539c285a0f6c0a8cf" />
 <meta property="og:type" content="article">
-<meta property="og:title" content="레진 충전 (충치 1면) 비급여 진료비 2026 — 전국·지역 중간값 | 진료비 지도">
-<meta property="og:description" content="2026년 심평원 공개 통계로 레진 충전 (충치 1면)의 전국 중간값 100,000원, 최저 20,000원, 최고 760,000원을 정리했습니다. 시·도·병원 종별 중간값 표와 내 금액을 신고 가격과 비교하는 화면, 자주 묻는 질문까지 확인하세요.">
+<meta property="og:title" content="레진 충전 2026 — 1면 중간값 10만원">
+<meta property="og:description" content="2026년 심평원 공개분 기준 레진 충전 (충치 1면) 전국 중간값 100,000원. 시·도 중간값은 부산 80,000원에서 세종 125,600원까지입니다. 병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다. 기준일 2026. 12. 7.">
 <meta property="og:url" content="https://nonpaycheck.com/items/resin-filling.html">
 <!-- SEO:OG -->
 <meta property="og:image" content="https://nonpaycheck.com/assets/og-cover.png">
@@ -40,8 +40,8 @@ gtag('config', 'G-460PKM71KB');
       "@type": "WebPage",
       "@id": "https://nonpaycheck.com/items/resin-filling.html#webpage",
       "url": "https://nonpaycheck.com/items/resin-filling.html",
-      "name": "레진 충전 (충치 1면) 비급여 진료비 2026 — 전국·지역 중간값 | 진료비 지도",
-      "description": "2026년 심평원 공개 통계로 레진 충전 (충치 1면)의 전국 중간값 100,000원, 최저 20,000원, 최고 760,000원을 정리했습니다. 시·도·병원 종별 중간값 표와 내 금액을 신고 가격과 비교하는 화면, 자주 묻는 질문까지 확인하세요.",
+      "name": "레진 충전 2026 — 1면 중간값 10만원",
+      "description": "2026년 심평원 공개분 기준 레진 충전 (충치 1면) 전국 중간값 100,000원. 시·도 중간값은 부산 80,000원에서 세종 125,600원까지입니다. 병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다. 기준일 2026. 12. 7.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-07",
       "dateModified": "2026-12-13",
@@ -438,6 +438,18 @@ gtag('config', 'G-460PKM71KB');
   var track = function (name) { if (typeof window.gtag === "function") window.gtag("event", name); };
   var started = false, resultTimer = null;
   var fmt = function (n) { return Number(n).toLocaleString("ko-KR") + "원"; };
+  // 입력 중 콤마를 다시 쓰면서 커서가 끝으로 튀지 않게, 커서 앞 숫자 개수를 기준으로 자리를 되찾는다.
+  function formatAmount() {
+    var pos = amount.selectionStart || 0;
+    var before = amount.value.slice(0, pos).replace(/[^0-9]/g, "").length;
+    var digits = amount.value.replace(/[^0-9]/g, "").slice(0, 12);
+    var text = digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "";
+    if (text === amount.value) return;
+    amount.value = text;
+    var i = 0, seen = 0;
+    while (i < text.length && seen < before) { if (/[0-9]/.test(text.charAt(i))) seen++; i++; }
+    try { amount.setSelectionRange(i, i); } catch (e) {}
+  }
   Object.keys(D.bySido).forEach(function (name) {
     var o = document.createElement("option");
     o.value = name; o.textContent = name;
@@ -460,7 +472,7 @@ gtag('config', 'G-460PKM71KB');
     if (!started) { started = true; track("quote_compare_start"); }
     clearTimeout(resultTimer);
     resultTimer = setTimeout(function () { track("quote_compare_result"); }, 600);
-    amount.value = v.toLocaleString("ko-KR");
+    formatAmount();
     var region = sido.value || "전국";
     var base = region === "전국" ? D.median : D.bySido[region];
     var vd = verdict(v, base);

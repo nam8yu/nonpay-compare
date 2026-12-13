@@ -1255,3 +1255,30 @@ tr.is-national .ic-bar { background: var(--accent-2); opacity: 0.55; }
 @media (min-width: 621px) {
   .tx-grid2 .tx-field > label { min-height: 42px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   총비용 계산기 (2026-12, /tools/total-cost-calculator.html)
+   항목 칩과 세 개의 계산기 섹션. 입력·결과 토큰은 세액공제 계산기(tx-*)를 그대로 쓴다.
+   ───────────────────────────────────────────────────────────── */
+.tcc-jump { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 2px; }
+.tcc-jump a {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px;
+  border: 1px solid var(--line-2); border-radius: 999px; background: var(--card);
+  font-size: 12.5px; font-weight: 600; color: var(--ink-2); text-decoration: none;
+}
+.tcc-jump a:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.tcc-sec { scroll-margin-top: 12px; }
+.tcc-sec > .eyebrow { margin-bottom: 6px; }
+.tcc-check { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.tcc-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.tx-form > h3 { font-size: 15px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.tcc-sec .tx-chips button[aria-pressed="true"] {
+  border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); font-weight: 700;
+}
+.tcc-sec .tx-chips button { font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .tcc-jump { gap: 6px; }
+  .tcc-jump a { min-height: 32px; padding: 5px 10px; font-size: 11.5px; }
+  .tcc-sec .tx-chips { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+  .tcc-sec .tx-chips button { font-size: 11.5px; padding: 7px 2px; }
+}

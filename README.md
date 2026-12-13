@@ -200,9 +200,10 @@ nonpay-compare/
 │  ├─ corrections.html       정정 요청 (문의: nam8yu@gmail.com)
 │  ├─ items/{slug}.html      항목 전용 페이지 40개 (요약 3수치·체크·정적 표·FAQ·JSON-LD)
 │  ├─ tools/medical-expense-credit.html  의료비 세액공제 계산기 (2026년 귀속)
+│  ├─ tools/total-cost-calculator.html   총비용 계산기 (MRI·임플란트·모발이식, 입력은 데이터에서 채움)
 │  ├─ privacy.html           개인정보처리방침
 │  ├─ 404.html
-│  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40·계산기 1 = 60 URL
+│  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40·계산기 2 = 61 URL
 │  ├─ robots.txt
 │  ├─ assets/{app.js,style.css,favicon.svg}
 │  ├─ data/nonpay.js

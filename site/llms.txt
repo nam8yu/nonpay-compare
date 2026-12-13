@@ -12,6 +12,7 @@
 ## 주요 페이지
 - [홈 — 항목·지역 비교](https://nonpaycheck.com/)
 - [의료비 세액공제 계산기 (2026년 귀속)](https://nonpaycheck.com/tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준
+- [총비용 계산기 — MRI·임플란트·모발이식](https://nonpaycheck.com/tools/total-cost-calculator.html): 심평원 신고 중간값으로 부위·재료·개수·모수별 총비용과 신고 최저~최고 범위 계산
 - [항목별 상세 40편](https://nonpaycheck.com/#item-pages)
 - [가이드 12편](https://nonpaycheck.com/guides/)
 - [병원 종별·지역별 가격 차이 가이드](https://nonpaycheck.com/guides/hospital-type-price.html)
@@ -64,15 +65,15 @@
 ## 가이드
 - [건강검진과 비급여, 어디까지가 무료인가 — 진료비 지도](https://nonpaycheck.com/guides/checkup-nonpay.html)
 - [임플란트·크라운, 견적서에서 확인할 것 — 진료비 지도](https://nonpaycheck.com/guides/dental-implant-cost.html)
-- [수면 위내시경, 진정료가 따로 붙는 이유 — 진료비 지도](https://nonpaycheck.com/guides/endoscopy-sedation-guide.html)
+- [수면내시경 비용 2026 — 진정료 9만원 별도](https://nonpaycheck.com/guides/endoscopy-sedation-guide.html)
 - [상급병실료, 하루 차액이 총액이 되는 순간 — 진료비 지도](https://nonpaycheck.com/guides/hospital-room-cost.html)
-- [비급여 진료비, 병원 종별·지역별 차이 2026 — 같은 MRI가 45만~79만 원인 이유](https://nonpaycheck.com/guides/hospital-type-price.html)
-- [비급여 진료비, 실손보험으로 돌려받는 방법 — 진료비 지도](https://nonpaycheck.com/guides/insurance-claim.html)
+- [병원 종별 비급여 가격 — MRI 45만~79만원](https://nonpaycheck.com/guides/hospital-type-price.html)
+- [실손보험 청구 2026 — 비급여 병원비 돌려받기](https://nonpaycheck.com/guides/insurance-claim.html)
 - [진단서·영문 진단서 수수료, 왜 병원마다 다를까 — 진료비 지도](https://nonpaycheck.com/guides/medical-certificate-cost.html)
-- [MRI 비용, 무엇이 가격을 가르나 — 진료비 지도](https://nonpaycheck.com/guides/mri-cost-guide.html)
+- [MRI 비용 2026 — 뇌 49만·허리 48만원](https://nonpaycheck.com/guides/mri-cost-guide.html)
 - [비급여·선택진료·전액본인부담, 뭐가 다른가요 — 진료비 지도](https://nonpaycheck.com/guides/nonpay-basics.html)
 - [도수치료·체외충격파, 회차권이 유리할까 — 진료비 지도](https://nonpaycheck.com/guides/physical-therapy-cost.html)
-- [복부·갑상선·유방 초음파, 가격이 다른 이유 — 진료비 지도](https://nonpaycheck.com/guides/ultrasound-guide.html)
+- [초음파 비용 2026 — 복부 12만·갑상선 9만원](https://nonpaycheck.com/guides/ultrasound-guide.html)
 - [대상포진·독감 예방접종, 병원마다 왜 다를까 — 진료비 지도](https://nonpaycheck.com/guides/vaccine-cost.html)
 
 ## 인용할 때

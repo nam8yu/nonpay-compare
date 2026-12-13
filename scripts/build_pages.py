@@ -319,6 +319,106 @@ def won(value) -> str:
     return f"{int(value):,}원"
 
 
+def man(value) -> str:
+    """금액을 만원 단위로 줄여 쓴다(제목·스니펫용). 490000 → '49만원', 35000 → '3만 5천원'."""
+    if value in (None, ""):
+        return "–"
+    n = int(round(float(value)))
+    if n == 0:
+        return "0원"
+    if n % 10000 == 0:
+        return f"{n // 10000}만원"
+    if n < 10000:
+        return f"{n // 1000}천원" if n % 1000 == 0 else f"{n:,}원"
+    man_, rest = divmod(n, 10000)
+    if rest % 1000 == 0:
+        return f"{man_}만 {rest // 1000}천원"
+    return f"{man_}만 {rest:,}원"
+
+
+# ── P1 제목 (검색 스니펫 30자 이내 · 핵심 금액은 데이터에서 계산) ──────────
+# 모바일 검색 결과는 30자 안팎에서 잘리므로 브랜드 접미사 없이 '항목 + 2026 + 중간값'으로 쓴다.
+# 금액 자리 {m}은 item_title() 이 데이터의 중간값으로 채운다(손으로 적은 값 없음).
+ITEM_TITLE = {
+    "dose": "도수치료 1회 2026 — 중간값 {m}",
+    "shockwave": "체외충격파 1회 2026 — 중간값 {m}",
+    "prolo": "증식치료 척추 2026 — 중간값 {m}",
+    "prolo_limb": "증식치료 사지관절 2026 — 중간값 {m}",
+    "mri_brain": "뇌 MRI 비용 2026 — 중간값 {m}",
+    "mri_spine": "허리 MRI 비용 2026 — 중간값 {m}",
+    "mri_neck": "목 MRI 비용 2026 — 중간값 {m}",
+    "mri_shoulder": "어깨 MRI 비용 2026 — 중간값 {m}",
+    "mri_knee": "무릎 MRI 비용 2026 — 중간값 {m}",
+    "mra_brain": "뇌 MRA 비용 2026 — 중간값 {m}",
+    "us_abdomen": "복부 초음파 비용 2026 — 중간값 {m}",
+    "us_thyroid": "갑상선 초음파 비용 2026 — 중간값 {m}",
+    "us_breast": "유방 초음파 비용 2026 — 중간값 {m}",
+    "us_breast_detail": "유방 정밀초음파 2026 — 중간값 {m}",
+    "endo_sedation": "수면내시경 진정료 2026 — 중간값 {m}",
+    "implant": "임플란트 비용 2026 — 1치아 중간값 {m}",
+    "crown": "지르코니아 크라운 2026 — 중간값 {m}",
+    "room_1p": "1인실 병실료 2026 — 1일 중간값 {m}",
+    "room_2p": "2인실 병실료 2026 — 1일 중간값 {m}",
+    "room_3p": "3인실 병실료 2026 — 1일 중간값 {m}",
+    "shingles": "대상포진 백신 2026 — 1회 중간값 {m}",
+    "flu": "독감 백신 2026 — 1회 중간값 {m}",
+    "hpv": "HPV 백신 가격 2026 — 가다실9 1회 {m}",
+    "pneumococcal": "폐렴구균 백신 2026 — 1회 중간값 {m}",
+    "hep_a": "A형간염 백신 2026 — 1회 중간값 {m}",
+    "chickenpox": "수두 백신 2026 — 1회 중간값 {m}",
+    "cert_diagnosis": "진단서 수수료 2026 — 중간값 {m}",
+    "cert_en": "영문 진단서 2026 — 중간값 {m}",
+    "cert_injury": "상해진단서 2026 — 중간값 {m}",
+    "cert_employment": "채용신체검사서 2026 — 중간값 {m}",
+    "chuna": "복잡추나 2026 — 1회 중간값 {m}",
+    "chuna_simple": "단순추나 2026 — 1회 중간값 {m}",
+    "chuna_special": "특수추나 2026 — 1회 중간값 {m}",
+    "pharmacopuncture": "약침 비용 2026 — 1회 중간값 {m}",
+    "lasik": "라식 비용 2026 — 중간값 {m}",
+    "lasek": "라섹 비용 2026 — 중간값 {m}",
+    "dreamlens": "드림렌즈 가격 2026 — 중간값 {m}",
+    "hair_transplant": "모발이식 비용 2026 — 중간값 {m}",
+    "resin_filling": "레진 충전 2026 — 1면 중간값 {m}",
+    "inlay": "인레이 비용 2026 — 재료별 중간값 {m}",
+}
+
+# 총비용 계산기로 이어지는 항목 (보유 데이터가 계산에 그대로 쓰이는 항목만)
+CALC_LINK = {
+    "mri_brain": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "mri_spine": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "mri_neck": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "mri_shoulder": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "mri_knee": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "mra_brain": ("#mri", "MRI 총비용 계산기", "부위·MRA·조영제"),
+    "implant": ("#implant", "임플란트 총비용 계산기", "개수·재료별"),
+    "hair_transplant": ("#hair", "모발이식 총비용 계산기", "모수·추가 비용"),
+}
+
+
+def item_title(item: dict) -> str:
+    s = item.get("stats") or {}
+    tpl = ITEM_TITLE.get(item["id"], "{name} 2026 — 중간값 {m}")
+    return tpl.format(m=man(s.get("median")), name=item["name"])
+
+
+def item_desc(item: dict) -> str:
+    """검색 스니펫용 설명 — 금액은 데이터에서만, 모바일에서 잘리지 않게 2문장."""
+    s = item.get("stats") or {}
+    name = item["name"]
+    parts = [f"2026년 심평원 공개분 기준 {name} 전국 중간값 {won(s.get('median'))}."]
+    by = item.get("by_sido") or []
+    if len(by) >= 2:
+        lo = min(by, key=lambda r: r["median"])
+        hi = max(by, key=lambda r: r["median"])
+        parts.append(f"시·도 중간값은 {lo['sido']} {won(lo['median'])}에서 {hi['sido']} {won(hi['median'])}까지입니다.")
+    calc = CALC_LINK.get(item["id"])
+    tail = f"총비용 계산기로 {calc[2]}까지 계산하고, 병원에서 안내받은 금액도 바로 비교해 보세요." if calc \
+        else "병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다."
+    parts.append(tail)
+    parts.append(f"기준일 {dot(item.get('standard_date') or '')}")
+    return " ".join(parts)
+
+
 def pct(a: int, b: int) -> str:
     if not b:
         return "–"
@@ -458,12 +558,8 @@ def item_page(item: dict, items: list[dict]) -> str:
             f"{won(high['median'] - low['median'])} 차이가 납니다."
         )
 
-    title = f"{name} 비급여 진료비 2026 — 전국·지역 중간값 | {BRAND}"
-    desc = (
-        f"2026년 심평원 공개 통계로 {name}의 전국 중간값 {won(median)}, "
-        f"최저 {won(lo)}, 최고 {won(hi)}을 정리했습니다. "
-        f"시·도·병원 종별 중간값 표와 내 금액을 신고 가격과 비교하는 화면, 자주 묻는 질문까지 확인하세요."
-    )
+    title = item_title(item)
+    desc = item_desc(item)
 
     faqs = build_faqs(item)
     related = [it for it in items if it["category"] == item["category"] and it["id"] != item["id"]]
@@ -476,7 +572,7 @@ def item_page(item: dict, items: list[dict]) -> str:
         guide_links.append("hospital-type-price")
     guide_titles = {
         "physical-therapy-cost": "도수치료·체외충격파, 회차권이 유리할까",
-        "mri-cost-guide": "MRI 비용, 무엇이 가격을 가르나",
+        "mri-cost-guide": "MRI 비용 2026 — 뇌·허리 중간값 비교",
         "ultrasound-guide": "초음파 검사비, 종류별로 어떻게 다른가",
         "endoscopy-sedation-guide": "수면내시경, 진정관리료는 무엇인가",
         "checkup-nonpay": "건강검진에서 비급여로 나오는 항목",
@@ -658,6 +754,15 @@ def item_page(item: dict, items: list[dict]) -> str:
             "그때 실제 부담금은 이 비급여 금액과 다릅니다.")
     cond_html = "".join(f"<li>{c}</li>" for c in cond_items)
 
+    calc = CALC_LINK.get(item["id"])
+    calc_html = ""
+    if calc:
+        calc_html = ("\n      <div>\n        <h3>계산기</h3>\n"
+                     "        <div class=\"ic-rel-list\">"
+                     f"<a class=\"ic-rel-link\" href=\"../tools/total-cost-calculator.html{calc[0]}\">"
+                     f"{esc(calc[1])}<span>{esc(calc[2])}</span></a>"
+                     "</div>\n      </div>")
+
     return head(title, desc, url, "../", "article", ld) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
@@ -778,7 +883,7 @@ def item_page(item: dict, items: list[dict]) -> str:
 
   <section class="wrap ic-sec" aria-labelledby="rel-title">
     <h2 id="rel-title">함께 보면 좋은 자료</h2>
-    <div class="ic-rel">
+    <div class="ic-rel">{calc_html}
       <div>
         <h3>가이드</h3>
         <div class="ic-rel-list">{guides_html}</div>
@@ -801,6 +906,18 @@ def item_page(item: dict, items: list[dict]) -> str:
   var track = function (name) {{ if (typeof window.gtag === "function") window.gtag("event", name); }};
   var started = false, resultTimer = null;
   var fmt = function (n) {{ return Number(n).toLocaleString("ko-KR") + "원"; }};
+  // 입력 중 콤마를 다시 쓰면서 커서가 끝으로 튀지 않게, 커서 앞 숫자 개수를 기준으로 자리를 되찾는다.
+  function formatAmount() {{
+    var pos = amount.selectionStart || 0;
+    var before = amount.value.slice(0, pos).replace(/[^0-9]/g, "").length;
+    var digits = amount.value.replace(/[^0-9]/g, "").slice(0, 12);
+    var text = digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "";
+    if (text === amount.value) return;
+    amount.value = text;
+    var i = 0, seen = 0;
+    while (i < text.length && seen < before) {{ if (/[0-9]/.test(text.charAt(i))) seen++; i++; }}
+    try {{ amount.setSelectionRange(i, i); }} catch (e) {{}}
+  }}
   Object.keys(D.bySido).forEach(function (name) {{
     var o = document.createElement("option");
     o.value = name; o.textContent = name;
@@ -823,7 +940,7 @@ def item_page(item: dict, items: list[dict]) -> str:
     if (!started) {{ started = true; track("quote_compare_start"); }}
     clearTimeout(resultTimer);
     resultTimer = setTimeout(function () {{ track("quote_compare_result"); }}, 600);
-    amount.value = v.toLocaleString("ko-KR");
+    formatAmount();
     var region = sido.value || "전국";
     var base = region === "전국" ? D.median : D.bySido[region];
     var vd = verdict(v, base);
@@ -1108,6 +1225,173 @@ def build_trust_pages(std: str) -> dict[str, str]:
 
 
 # ── 사이트맵 ────────────────────────────────────────────────────────────
+# ── 총비용 계산기 (/tools/total-cost-calculator.html) ─────────────────
+# 계산기의 입력·금액은 모두 이 스크립트가 데이터에서 채운다(손으로 적은 금액 없음).
+# 페이지의 마커 사이만 교체하므로 디자인·문장은 HTML 에서 고친다.
+TCC_PARTS = ["mri_brain", "mri_spine", "mri_neck", "mri_shoulder", "mri_knee"]
+TCC_CHIP = {
+    "mri_brain": "뇌", "mri_spine": "허리", "mri_neck": "목",
+    "mri_shoulder": "어깨", "mri_knee": "무릎",
+}
+TCC_HAIR_BASIS = 750
+
+
+def _tcc_item(it: dict, label: str = "") -> dict:
+    s = it.get("stats") or {}
+    return {
+        "label": label or it["name"],
+        "median": s.get("median"),
+        "min": s.get("min"),
+        "max": s.get("max"),
+        "avg": s.get("avg"),
+        "date": it.get("standard_date"),
+        "sido": {r["sido"]: r["median"] for r in (it.get("by_sido") or [])},
+        "cl": {r["cl"]: r["median"] for r in (it.get("by_cl") or [])},
+        "variants": [
+            {"name": v["name"], "median": v["median"],
+             "min": v.get("min"), "max": v.get("max")}
+            for v in (it.get("variants") or [])
+        ],
+    }
+
+
+def _range(min_v, max_v) -> str:
+    if min_v in (None, "") and max_v in (None, ""):
+        return "공개 범위 없음"
+    if min_v in (None, ""):
+        return f"최고 {won(max_v)}"
+    if max_v in (None, ""):
+        return f"최저 {won(min_v)}"
+    return f"{won(min_v)} ~ {won(max_v)}"
+
+
+def _sido_span(item: dict) -> str:
+    rows = item.get("by_sido") or []
+    if len(rows) < 2:
+        return "–"
+    lo = min(rows, key=lambda r: r["median"])
+    hi = max(rows, key=lambda r: r["median"])
+    return f"{esc(lo['sido'])} {won(lo['median'])} ~ {esc(hi['sido'])} {won(hi['median'])}"
+
+
+def update_total_cost_calculator(items: list[dict]) -> None:
+    path = SITE / "tools" / "total-cost-calculator.html"
+    if not path.exists():
+        raise SystemExit("tools/total-cost-calculator.html 이 없습니다.")
+    text = path.read_text(encoding="utf-8")
+    by = {it["id"]: it for it in items}
+    for need in TCC_PARTS + ["mra_brain", "implant", "hair_transplant"]:
+        if need not in by:
+            raise SystemExit(f"계산기에 필요한 항목이 데이터에 없습니다: {need}")
+
+    def put(marker: str, value: str) -> None:
+        nonlocal text
+        pattern = re.compile(rf"(<!-- {re.escape(marker)} -->)(.*?)(<!-- /{re.escape(marker)} -->)", re.S)
+        if not pattern.search(text):
+            raise SystemExit(f"total-cost-calculator.html 에 {marker} 마커가 없습니다.")
+        text = pattern.sub(lambda m: m.group(1) + value + m.group(3), text)
+
+    # 1) 계산기 데이터 (JS)
+    implant = by["implant"]
+    variants = implant.get("variants") or []
+    default_index = next((i for i, v in enumerate(variants)
+                          if v["median"] == (implant.get("stats") or {}).get("median")), 0)
+    payload = {
+        "items": {i: _tcc_item(by[i], by[i]["name"]) for i in TCC_PARTS + ["mra_brain", "implant", "hair_transplant"]},
+        "parts": TCC_PARTS,
+        "mra_id": "mra_brain",
+        "implant_id": "implant",
+        "implant_default": default_index,
+        "hair_id": "hair_transplant",
+        "hair_basis": TCC_HAIR_BASIS,
+    }
+    payload["items"]["mra_brain"]["label"] = by["mra_brain"]["name"]
+    put("TCC_DATA", '<script type="application/json" id="tcc-data">'
+                    + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+                    + "</script>")
+
+    # 2) MRI 부위 칩
+    chips = "".join(
+        f'<button type="button" data-part="{i}" aria-pressed="{"true" if i == TCC_PARTS[0] else "false"}">'
+        f'{esc(TCC_CHIP.get(i, by[i]["name"]))} {(by[i].get("stats") or {}).get("median") and man((by[i]["stats"])["median"]) or "–"}</button>'
+        for i in TCC_PARTS
+    )
+    put("TCC_PARTS", chips)
+
+    # 3) 임플란트 재료 선택지
+    opts = "".join(
+        f'<option value="{n}">{esc(v["name"])} — 중간값 {won(v["median"])}</option>'
+        for n, v in enumerate(variants)
+    )
+    put("TCC_IMPLANT_OPTS", opts)
+
+    # 4) 기준값 요약 (스크립트 없이도 보이는 숫자)
+    mri_facts = "<dl class=\"tx-facts\">" + "".join(
+        f'<div><dt>{esc(TCC_CHIP[i])} MRI</dt><dd>{won((by[i]["stats"])["median"])}</dd></div>' for i in TCC_PARTS
+    ) + f'<div><dt>MRA (뇌혈관)</dt><dd>{won((by["mra_brain"]["stats"])["median"])}</dd></div>' \
+      + '<div><dt>조영제·판독료</dt><dd>공개 데이터 없음</dd></div></dl>' \
+      + '<p class="tx-caveat">2026년 심평원 공개분 전국 중간값입니다. 조영제를 쓰는 검사는 별도 코드로 청구되어 이 값보다 높습니다.</p>'
+    put("TCC_FACTS:MRI", mri_facts)
+
+    vmed = [v["median"] for v in variants]
+    imp_facts = '<dl class="tx-facts">' \
+        + f'<div><dt>대표값 (재료별 중간값의 중앙)</dt><dd>{won((implant["stats"])["median"])}</dd></div>' \
+        + f'<div><dt>재료 {len(variants)}종 중간값</dt><dd>{won(min(vmed))} ~ {won(max(vmed))}</dd></div>' \
+        + '<div><dt>뼈이식·상악동 거상</dt><dd>공개 데이터 없음</dd></div>' \
+        + '</dl><p class="tx-caveat">1치아(수술료+보철료) 기준 전국 중간값입니다. 치과의원은 통계에 없습니다.</p>'
+    put("TCC_FACTS:IMPLANT", imp_facts)
+
+    hair = by["hair_transplant"]
+    hs = hair["stats"]
+    per_mo = round((hs["median"] or 0) / TCC_HAIR_BASIS)
+    hair_facts = '<dl class="tx-facts">' \
+        + f'<div><dt>500~1,000모 중간값</dt><dd>{won(hs["median"])}</dd></div>' \
+        + f'<div><dt>{TCC_HAIR_BASIS}모 기준 1모당 (환산)</dt><dd>약 {per_mo:,}원</dd></div>' \
+        + f'<div><dt>신고 범위</dt><dd>{_range(hs.get("min"), hs.get("max"))}</dd></div>' \
+        + '<div><dt>검사·약제비</dt><dd>공개 데이터 없음</dd></div>' \
+        + '</dl><p class="tx-caveat">모수 비례로 환산한 참고값입니다. 병원의 구간별 단가표와는 다를 수 있습니다.</p>'
+    put("TCC_FACTS:HAIR", hair_facts)
+
+    # 5) 부위·재료 표
+    mri_rows = "".join(
+        f'<tr><th scope="row"><a href="../items/{(by[i].get("slug") or i)}.html">{esc(by[i]["name"])}</a></th>'
+        f'<td class="num"><b>{won((by[i]["stats"])["median"])}</b></td>'
+        f'<td class="num range">{_range((by[i]["stats"]).get("min"), (by[i]["stats"]).get("max"))}</td>'
+        f'<td class="range">{_sido_span(by[i])}</td></tr>'
+        for i in TCC_PARTS
+    )
+    mra = by["mra_brain"]
+    mri_rows += (f'<tr><th scope="row"><a href="../items/{mra.get("slug") or "mra-brain"}.html">{esc(mra["name"])}</a></th>'
+                 f'<td class="num"><b>{won((mra["stats"])["median"])}</b></td>'
+                 f'<td class="num range">{_range((mra["stats"]).get("min"), (mra["stats"]).get("max"))}</td>'
+                 f'<td class="range">{_sido_span(mra)}</td></tr>')
+    put("TCC_TABLE:MRI", '<table>\n<caption class="sr-only">MRI 부위별·MRA 전국 중간값과 신고 범위, 지역 중간값 범위</caption>\n'
+        '<thead><tr><th scope="col">부위</th><th scope="col">전국 중간값</th><th scope="col">신고 범위</th><th scope="col">지역 중간값</th></tr></thead>\n'
+        f'<tbody>{mri_rows}</tbody>\n</table>')
+
+    imp_rows = "".join(
+        f'<tr><th scope="row">{esc(v["name"])}</th><td class="num"><b>{won(v["median"])}</b></td>'
+        f'<td class="num range">{_range(v.get("min"), v.get("max"))}</td></tr>'
+        for v in variants
+    )
+    put("TCC_TABLE:IMPLANT", '<table>\n<caption class="sr-only">임플란트 보철 재료별 1치아 전국 중간값과 신고 범위</caption>\n'
+        '<thead><tr><th scope="col">보철 재료</th><th scope="col">1치아 중간값</th><th scope="col">신고 범위</th></tr></thead>\n'
+        f'<tbody>{imp_rows}</tbody>\n</table>')
+
+    hrows = (f'<tr><th scope="row">전국 중간값 (500~1,000모)</th><td class="num"><b>{won(hs["median"])}</b></td></tr>'
+             f'<tr><th scope="row">전국 평균</th><td class="num">{won(hs.get("avg"))}</td></tr>'
+             f'<tr><th scope="row">신고 범위</th><td class="num range">{_range(hs.get("min"), hs.get("max"))}</td></tr>'
+             f'<tr><th scope="row">{TCC_HAIR_BASIS}모 기준 1모당 (환산 가정)</th><td class="num">약 {per_mo:,}원</td></tr>'
+             f'<tr><th scope="row">공개 지역 중간값 ({len(hair.get("by_sido") or [])}개 시·도)</th><td class="range">{_sido_span(hair)}</td></tr>')
+    put("TCC_TABLE:HAIR", '<table>\n<caption class="sr-only">모발이식 500~1,000모 전국 통계와 환산 기준</caption>\n'
+        '<thead><tr><th scope="col">구분</th><th scope="col">값</th></tr></thead>\n'
+        f'<tbody>{hrows}</tbody>\n</table>')
+
+    # 6) 수정일
+    put("TCC_REV", dot(REVISION))
+    path.write_text(text, encoding="utf-8")
+
+
 def build_sitemap(items: list[dict], std: str) -> str:
     urls = [
         ("/", "1.0", "weekly"),
@@ -1117,7 +1401,8 @@ def build_sitemap(items: list[dict], std: str) -> str:
         ("/corrections.html", "0.5", "monthly"),
         ("/privacy.html", "0.3", "yearly"),
         ("/guides/", "0.7", "monthly"),
-        ("/tools/medical-expense-credit.html", "0.7", "monthly"),
+        ("/tools/medical-expense-credit.html", "0.8", "monthly"),
+        ("/tools/total-cost-calculator.html", "0.8", "monthly"),
     ]
     guides = sorted(p.name for p in (SITE / "guides").glob("*.html") if p.name != "index.html")
     urls += [(f"/guides/{g}", "0.6", "monthly") for g in guides]
@@ -1417,6 +1702,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "## 주요 페이지",
         f"- [홈 — 항목·지역 비교]({root})",
         f"- [의료비 세액공제 계산기 (2026년 귀속)]({root}tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준",
+        f"- [총비용 계산기 — MRI·임플란트·모발이식]({root}tools/total-cost-calculator.html): 심평원 신고 중간값으로 부위·재료·개수·모수별 총비용과 신고 최저~최고 범위 계산",
         f"- [항목별 상세 {len(items)}편]({root}#item-pages)",
         f"- [가이드 12편]({root}guides/)",
         f"- [병원 종별·지역별 가격 차이 가이드]({root}guides/hospital-type-price.html)",
@@ -1612,6 +1898,7 @@ def main() -> int:
         (SITE / f"{slug}.html").write_text(html_text, encoding="utf-8")
 
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
+    update_total_cost_calculator(items)
     update_home(items)
     update_home_static(items, data["meta"])
     update_about(items, std)

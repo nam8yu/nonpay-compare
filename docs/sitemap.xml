@@ -46,7 +46,13 @@
     <loc>https://nonpaycheck.com/tools/medical-expense-credit.html</loc>
     <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nonpaycheck.com/tools/total-cost-calculator.html</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nonpaycheck.com/guides/checkup-nonpay.html</loc>
