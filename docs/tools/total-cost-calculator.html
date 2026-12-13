@@ -400,7 +400,7 @@ gtag('config', 'G-460PKM71KB');
       <div class="tx-step">
         <span class="tx-step-n">03</span>
         <h3>범위와 함께 비교</h3>
-        <p>신고 최저~최고 범위를 함께 보여 주고, 병원에서 안내받은 총액을 넣으면 계산값과 얼마나 차이 나는지 표시합니다. 최저·최고에는 이벤트·특수 장비 같은 극단값이 섞입니다.</p>
+        <p>계산값 옆에 신고 최저~최고 범위를 함께 보여 줍니다. 최저·최고에는 이벤트·특수 장비 같은 극단값이 섞여 있어, 판단은 중간값을 기준으로 하세요.</p>
       </div>
     </div>
 
@@ -663,6 +663,7 @@ gtag('config', 'G-460PKM71KB');
     impMat.innerHTML = impItem.variants.map(function (v, i) {
       return '<option value="' + i + '">' + esc(v.name) + " — 중간값 " + won(v.median) + "</option>";
     }).join("");
+    impMat.value = String(imp.variant);
     impMat.addEventListener("change", function () {
       imp.variant = parseInt(impMat.value, 10) || 0;
       renderImp();

@@ -395,6 +395,14 @@ CALC_LINK = {
 }
 
 
+# 계산기로 이어질 때 설명문에 쓸 문장 (계산기가 실제로 하는 일만 적는다).
+CALC_DESC = {
+    "#mri": "총비용 계산기에서 부위와 지역 중간값에 MRA를 더하고, 조영제·판독료 견적까지 넣어 볼 수 있습니다.",
+    "#implant": "총비용 계산기에서 보철 재료와 개수를 곱하고, 뼈이식·발치 견적을 더해 볼 수 있습니다.",
+    "#hair": "총비용 계산기에서 모수별 환산 금액과 검사·약제비 견적을 더해 볼 수 있습니다.",
+}
+
+
 def item_title(item: dict) -> str:
     s = item.get("stats") or {}
     tpl = ITEM_TITLE.get(item["id"], "{name} 2026 — 중간값 {m}")
@@ -412,7 +420,7 @@ def item_desc(item: dict) -> str:
         hi = max(by, key=lambda r: r["median"])
         parts.append(f"시·도 중간값은 {lo['sido']} {won(lo['median'])}에서 {hi['sido']} {won(hi['median'])}까지입니다.")
     calc = CALC_LINK.get(item["id"])
-    tail = f"총비용 계산기로 {calc[2]}까지 계산하고, 병원에서 안내받은 금액도 바로 비교해 보세요." if calc \
+    tail = CALC_DESC.get(calc[0], "") if calc \
         else "병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다."
     parts.append(tail)
     parts.append(f"기준일 {dot(item.get('standard_date') or '')}")
