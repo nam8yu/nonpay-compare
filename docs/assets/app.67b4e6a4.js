@@ -201,7 +201,9 @@
       buildAllTable();
     }
     bind();
-    if (hasStatic) {
+    /* 정적 첫 화면은 기본 항목(전주·요천추 MRI)·전국 기준일 때만 맞다.
+       주소에 다른 항목·지역이 있으면 정적 마크업을 그대로 두면 안 되므로 다시 그린다. */
+    if (hasStatic && state.item === DEFAULT_ITEM && !state.sido) {
       renderQuickState();
     } else {
       render();
