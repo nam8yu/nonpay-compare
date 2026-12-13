@@ -42,8 +42,8 @@ GUIDE_INFO = {
                                              "진정관리료와 검사비를 나눠 보는 법, 예약 전 확인 사항."),
     "guides/dental-implant-cost.html": ("임플란트·크라운, 견적서에서 확인할 것",
                                         "재료별 가격 차이와 뼈이식·발치 같은 추가 비용."),
-    "guides/physical-therapy-cost.html": ("도수치료·체외충격파, 회차권이 유리할까",
-                                          "1회 가격과 묶음 가격을 비교하는 계산법, 실손 한도."),
+    "guides/physical-therapy-cost.html": ("체외충격파·도수치료, 관리급여 전환과 회차권",
+                                          "도수치료 관리급여 기준과 체외충격파 회차권 계산법."),
     "guides/hospital-room-cost.html": ("상급병실료, 하루 차액이 총액이 되는 순간",
                                        "1인실·2인실 차액 계산과 입원 전 확인 사항."),
     "guides/vaccine-cost.html": ("대상포진·독감 예방접종, 병원마다 왜 다를까",
@@ -153,10 +153,25 @@ def summary_html(item: dict, sidos: list[str]) -> str:
         spread_hint = cl_rows[0]["cl"] + " 통계만 공개"
     else:
         spread_hint = "자료 없음"
+    if is_converted(item):
+        return "".join([
+            stat("관리급여", "2026. 7. 1. 전환", "비급여 가격 비교를 중단했습니다"),
+            stat("본인부담", "수가·부담률", "항목 페이지에서 확인"),
+            stat("인정 기준", "주 2회", "연 15회(예외 인정 시 24회)"),
+            stat("전환 전 중간값", money(s.get("median")), "참고자료 · 급여 본인부담과 다름"),
+        ])
+    kind = VAR_KIND.get(item["id"], "제품·재료")
+    if is_variant(item):
+        third = stat("대표값 계산", f"{kind}별 중간값",
+                     f"코드 {s.get('code_count') or len(item.get('variants') or [])}개의 중앙값")
+        first_hint = f"{kind}별 중간값의 중앙값"
+    else:
+        third = stat("전국 평균", money(s.get("avg")), "평균은 비싼 병원 쪽으로 끌립니다")
+        first_hint = "병원급 이상 신고값의 중간"
     return "".join([
-        stat("전국 중간값", money(s.get("median")), "병원급 이상 신고값의 중간"),
+        stat("전국 중간값", money(s.get("median")), first_hint),
         stat("시·도 중간값", f"{len(sidos)}개 지역", "지역을 고르면 전국과 비교"),
-        stat("전국 평균", money(s.get("avg")), "평균은 비싼 병원 쪽으로 끌립니다"),
+        third,
         stat("종별 격차", f"{spread:.1f}배" if spread else "–", spread_hint),
     ])
 
@@ -275,9 +290,8 @@ def detail_html(item: dict, items: list[dict]) -> str:
     parts.append('<dt>통계 코드</dt><dd class="code">' +
                  ", ".join(esc(c) for c in item.get("codes") or []) + "</dd>")
     if s.get("basis") == "variant_median":
-        parts.append("<dt>대표값 계산</dt><dd>코드 " +
-                     str(s.get("code_count") or len(item.get("codes") or [])) +
-                     "개의 중간값 가운데 가운데 값</dd>")
+        parts.append("<dt>대표값 계산</dt><dd>대표값은 코드별 신고 중간값의 중앙값(코드 " +
+                     str(s.get("code_count") or len(item.get("codes") or [])) + "개)</dd>")
     parts.append("</dl>")
     if item.get("note"):
         parts.append('<p class="detail-note">' + esc(item["note"]) + "</p>")
@@ -343,6 +357,13 @@ def gauge_html(o: dict) -> str:
 
 def quote_html(item: dict) -> str:
     s = item.get("stats") or {}
+    if is_converted(item):
+        return ('<p class="q-lead">' + esc(item["name"]) + "은 2026년 7월 1일부터 <strong>관리급여</strong>로 " +
+                '전환되어 비급여 가격 비교를 제공하지 않습니다. 항목 페이지에서 1회 수가와 본인부담률을 확인하세요.</p>')
+    if is_variant(item):
+        kind = VAR_KIND.get(item["id"], "제품·재료")
+        return ('<p class="q-lead">' + esc(item["name"]) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 " +
+                '비교하지 않습니다. 항목 페이지에서 " + esc(kind) + "를 고른 뒤 비교하세요.</p>')
     med = s.get("median")
     lo = s.get("min") if s.get("min") is not None else js_round(med * 0.5)
     hi = s.get("max") if s.get("max") is not None else js_round(med * 1.8)
@@ -381,8 +402,8 @@ def all_table_html(items: list[dict]) -> str:
             out.append("<tr><td>" +
                        '<button type="button" class="linkish" data-item="' + esc(it["id"]) + '">' +
                        esc(it["name"]) + "</button></td>" +
-                       '<td class="num">' + money(s.get("median")) + "</td>" +
-                       '<td class="num">' + money(s.get("avg")) + "</td>" +
+                       '<td class="num">' + ("관리급여" if is_converted(it) else money(s.get("median"))) + "</td>" +
+                       '<td class="num">' + ("–" if (is_converted(it) or is_variant(it)) else money(s.get("avg"))) + "</td>" +
                        '<td class="num range">' + rng + "</td></tr>")
         out.append("</tbody>")
     return "".join(out)
@@ -407,11 +428,29 @@ def stamp_text(meta: dict) -> str:
 DEFAULT_ID = ""
 
 
+DEFAULT_ITEM = "mri_spine"   # 첫 화면 기본 항목 = 허리·요천추 MRI
+CONVERTED = {"dose"}          # 2026-07-01 관리급여 전환 — 비급여 비교 중단
+VAR_KIND = {
+    "implant": "재료", "inlay": "재료", "crown": "재료",
+    "dreamlens": "제품", "shingles": "백신", "flu": "백신",
+    "pneumococcal": "백신", "hep_a": "백신", "chickenpox": "백신",
+}
+
+
+def is_variant(item: dict) -> bool:
+    return (item.get("stats") or {}).get("basis") == "variant_median"
+
+
+def is_converted(item: dict) -> bool:
+    return item.get("id") in CONVERTED
+
+
 def build_static(items: list[dict], meta: dict) -> dict[str, str]:
-    """홈 첫 상태 마크업 묶음. 기본 항목은 데이터 첫 항목(도수치료)이다."""
+    """홈 첫 상태 마크업 묶음. 기본 항목은 허리·요천추 MRI다."""
     global DEFAULT_ID
-    DEFAULT_ID = items[0]["id"]
-    default = items[0]
+    by_id = {it["id"]: it for it in items}
+    default = by_id.get(DEFAULT_ITEM) or items[0]
+    DEFAULT_ID = default["id"]
     items_by_id = {it["id"]: it for it in items}
     sidos = meta.get("sidos") or []
     toggle_text, toggle_hidden = region_toggle_html(default)

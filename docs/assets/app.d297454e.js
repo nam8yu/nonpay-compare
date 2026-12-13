@@ -15,6 +15,18 @@
   var won = new Intl.NumberFormat("ko-KR");
   var CL_ORDER = ["상급종합", "종합병원", "병원"];
   var TOP_REGIONS = 6;      // 처음에 보여 줄 지역 수 (선택 지역은 항상 포함)
+  var DEFAULT_ITEM = "mri_spine";   // 첫 화면 기본 항목 = 허리·요천추 MRI
+
+  /* 2026-07-01 관리급여로 전환된 항목 — 비급여 가격 비교를 하지 않는다. */
+  var CONVERTED = { dose: true };
+  /* 여러 코드(재료·제품·백신)로 나뉜 항목 — 재료를 고르기 전에는 비교하지 않는다. */
+  var VAR_KIND = {
+    implant: "재료", inlay: "재료", crown: "재료",
+    dreamlens: "제품", shingles: "백신", flu: "백신",
+    pneumococcal: "백신", hep_a: "백신", chickenpox: "백신"
+  };
+  function isVariant(it) { return !!(it && it.stats && it.stats.basis === "variant_median"); }
+  function isConverted(it) { return !!(it && CONVERTED[it.id]); }
 
   // GA4 이벤트 — 진료 항목명·입력 금액은 파라미터로 보내지 않는다.
   function track(name) {
@@ -72,8 +84,8 @@
       desc: "재료별 가격 차이와 뼈이식·발치 같은 추가 비용."
     },
     "guides/physical-therapy-cost.html": {
-      title: "도수치료·체외충격파, 회차권이 유리할까",
-      desc: "1회 가격과 묶음 가격을 비교하는 계산법, 실손 한도."
+      title: "체외충격파·도수치료, 관리급여 전환과 회차권",
+      desc: "도수치료 관리급여 기준과 체외충격파 회차권 계산법."
     },
     "guides/hospital-room-cost.html": {
       title: "상급병실료, 하루 차액이 총액이 되는 순간",
@@ -149,7 +161,7 @@
   };
 
   var DATA, items = {}, sidos = [];
-  var state = { item: "", sido: "", quote: null };
+  var state = { item: "", sido: "", quote: null, variant: null };
   var regionExpanded = false;
 
   /* ── 데이터 준비 ───────────────────────────────────────── */
@@ -209,8 +221,9 @@
   /* ── URL ──────────────────────────────────────────────── */
   function readUrl() {
     var p = new URLSearchParams(location.search);
-    var first = DATA.items.length ? DATA.items[0].id : "";
+    var first = items[DEFAULT_ITEM] ? DEFAULT_ITEM : (DATA.items.length ? DATA.items[0].id : "");
     state.item = items[p.get("item")] ? p.get("item") : first;
+    state.variant = null;
     var s = p.get("sido") || p.get("region") || "";
     state.sido = sidos.indexOf(s) >= 0 ? s : "";
   }
@@ -272,8 +285,8 @@
         var s = it.stats || {};
         return "<tr><td>" +
           '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button></td>" +
-          '<td class="num">' + money(s.median) + "</td>" +
-          '<td class="num">' + money(s.avg) + "</td>" +
+          '<td class="num">' + (isConverted(it) ? "관리급여" : money(s.median)) + "</td>" +
+          '<td class="num">' + (isConverted(it) || isVariant(it) ? "–" : money(s.avg)) + "</td>" +
           '<td class="num range">' + (s.min != null ? money(s.min) + " ~ " + money(s.max)
             : (s.max != null ? "최고 " + money(s.max) : "–")) + "</td></tr>";
       }).join("");
@@ -286,6 +299,7 @@
     el.item && el.item.addEventListener("change", function () {
       state.item = el.item.value;
       state.quote = null;
+      state.variant = null;
       if (el.quote) el.quote.value = "";
       track("hospital_list_filter");
       render();
@@ -345,6 +359,16 @@
       renderQuote();
     });
     el.quoteOut && el.quoteOut.addEventListener("click", function (e) {
+      var vb = e.target.closest("[data-variant]");
+      if (vb) {
+        var idx = parseInt(vb.getAttribute("data-variant"), 10);
+        if (!isFinite(idx) || state.variant === idx) return;
+        state.variant = idx;
+        state.quote = null;
+        if (el.quote) el.quote.value = "";
+        renderQuote();
+        return;
+      }
       var b = e.target.closest("[data-quote]");
       if (!b || !el.quote) return;
       var v = parseInt(b.getAttribute("data-quote"), 10);
@@ -358,6 +382,7 @@
     if (!items[id]) return;
     state.item = id;
     state.quote = null;
+    state.variant = null;
     if (el.item) el.item.value = id;
     if (el.quote) el.quote.value = "";
     render();
@@ -415,12 +440,25 @@
       ? clRows[0].cl + " ↔ " + clRows[clRows.length - 1].cl
       : (clRows.length ? clRows[0].cl + " 통계만 공개" : "자료 없음");
 
+    if (isConverted(it)) {
+      el.summary.innerHTML = [
+        stat("관리급여", "2026. 7. 1. 전환", "비급여 가격 비교를 중단했습니다"),
+        stat("본인부담", "수가·부담률", "항목 페이지에서 확인"),
+        stat("인정 기준", "주 2회", "연 15회(예외 인정 시 24회)"),
+        stat("전환 전 중간값", money(s.median), "참고자료 · 급여 본인부담과 다름")
+      ].join("");
+      return;
+    }
+    var kind = VAR_KIND[it.id] || "제품·재료";
+    var third = isVariant(it)
+      ? stat("대표값 계산", kind + "별 중간값", "코드 " + ((s.code_count || (it.variants || []).length)) + "개의 중앙값")
+      : stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다");
     el.summary.innerHTML = [
-      stat("전국 중간값", money(s.median), "병원급 이상 신고값의 중간"),
+      stat("전국 중간값", money(s.median), isVariant(it) ? kind + "별 중간값의 중앙값" : "병원급 이상 신고값의 중간"),
       state.sido
         ? stat(state.sido + " 중간값", regionMed != null ? money(regionMed) : "–", regionHint)
         : stat("시·도 중간값", sidos.length + "개 지역", "지역을 고르면 전국과 비교"),
-      stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다"),
+      third,
       stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
   }
@@ -552,8 +590,8 @@
     parts.push("<dt>기준일</dt><dd>" + esc(sd.length === 3 ? sd[0] + ". " + parseInt(sd[1], 10) + ". " + parseInt(sd[2], 10) + "." : (it.standard_date || "")) + "</dd>");
     parts.push('<dt>통계 코드</dt><dd class="code">' + it.codes.map(esc).join(", ") + "</dd>");
     if (s.basis === "variant_median") {
-      parts.push("<dt>대표값 계산</dt><dd>코드 " + (s.code_count || it.codes.length) +
-        "개의 중간값 가운데 가운데 값</dd>");
+      parts.push("<dt>대표값 계산</dt><dd>대표값은 코드별 신고 중간값의 중앙값(코드 " +
+        (s.code_count || it.codes.length) + "개)</dd>");
     }
     parts.push("</dl>");
     if (it.note) parts.push('<p class="detail-note">' + esc(it.note) + "</p>");
@@ -616,6 +654,95 @@
     if (!el.quoteOut) return;
     var it = items[state.item];
     if (!it) return;
+    if (el.quote) el.quote.disabled = false;
+
+    if (isConverted(it)) {
+      if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
+      el.quoteOut.innerHTML =
+        '<p class="q-lead">' + esc(it.name) + "은 2026년 7월 1일부터 <strong>관리급여</strong>로 전환되어 " +
+        "비급여 가격 비교를 제공하지 않습니다. 1회 수가와 본인부담률, 인정 기준은 " +
+        '<a href="items/' + esc(it.slug || it.id) + '.html">항목 페이지</a>에서 확인하세요.</p>';
+      return;
+    }
+    if (isVariant(it)) { renderVariantQuote(it); return; }
+    renderPlainQuote(it);
+  }
+
+  /* 다중 코드 항목 — 재료를 고르기 전에는 비교하지 않는다. */
+  function renderVariantQuote(it) {
+    var kind = VAR_KIND[it.id] || "제품·재료";
+    var variants = it.variants || [];
+    if (!variants.length) {
+      el.quoteOut.innerHTML = '<p class="q-lead">이 항목은 코드별 값이 공개되지 않아 금액 비교를 제공하지 않습니다.</p>';
+      if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
+      return;
+    }
+    var cur = state.variant != null ? variants[state.variant] : null;
+    if (!cur) {
+      if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
+      el.quoteOut.innerHTML =
+        '<p class="q-lead">' + esc(it.name) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 판정이 뒤집힐 수 있습니다. " +
+        esc(kind) + "를 고르면 그 " + esc(kind) + "의 전국 중간값과 비교합니다.</p>" +
+        '<div class="q-presets">' + variants.map(function (v, i) {
+          return '<button type="button" data-variant="' + i + '">' + esc(v.name) + " " + money(v.median) + "</button>";
+        }).join("") + "</div>" +
+        '<p class="q-caveat">' + esc(kind) + "별 지역 통계는 공개되지 않아 전국 값과만 비교합니다.</p>";
+      return;
+    }
+    if (el.quote) el.quote.disabled = false;
+
+    var base = cur.median;
+    var lo = cur.min != null ? cur.min : Math.round(base * 0.5);
+    var hi = cur.max != null ? cur.max : Math.round(base * 1.8);
+    if (hi <= lo) hi = lo + 1;
+    var medPos = clamp(((base - lo) / (hi - lo)) * 100);
+    var head =
+      '<p class="q-lead">' + esc(it.name) + " · " + esc(cur.name) + "의 전국 중간값은 <strong>" + money(base) +
+      "</strong>입니다.</p>" +
+      '<div class="q-presets">' + variants.map(function (v, i) {
+        return '<button type="button" data-variant="' + i + '"' + (i === state.variant ? ' aria-pressed="true"' : "") +
+          ">" + esc(v.name) + " " + money(v.median) + "</button>";
+      }).join("") + "</div>";
+
+    if (state.quote == null) {
+      el.quoteOut.innerHTML = head +
+        gaugeHtml({ lo: lo, hi: hi, med: base, avg: null, medPos: medPos, avgPos: null, dotPos: null, tone: "mid" });
+      return;
+    }
+    if (!quoteStarted) {
+      quoteStarted = true;
+      track("quote_compare_start");
+    }
+    clearTimeout(quoteTimer);
+    quoteTimer = setTimeout(function () { track("quote_compare_result"); }, 600);
+
+    var v = state.quote;
+    var dMed = base ? ((v - base) / base) * 100 : null;
+    var verdict, tone, tag;
+    if (dMed != null && dMed <= -10) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; tag = "낮음"; }
+    else if (dMed != null && dMed < -3) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; tag = "낮음"; }
+    else if (dMed != null && Math.abs(dMed) <= 10) { verdict = "중간값과 비슷한 수준입니다"; tone = "mid"; tag = "중간"; }
+    else { verdict = "중간값보다 높은 편입니다"; tone = "up"; tag = "높음"; }
+
+    var pos = ((v - lo) / (hi - lo)) * 100;
+    var pct1 = function (d) {
+      if (d == null || !isFinite(d)) return "–";
+      var r = Math.round(d * 10) / 10;
+      if (r === 0) return "0%";
+      return (r > 0 ? "+" : "\u2212") + Math.abs(r).toFixed(1).replace(".0", "") + "%";
+    };
+    el.quoteOut.innerHTML = head +
+      '<div class="q-verdict-row">' +
+        '<span class="q-badge ' + tone + '">' + tag + "</span>" +
+        '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
+      "</div>" +
+      gaugeHtml({ lo: lo, hi: hi, med: base, avg: null, medPos: medPos, avgPos: null, dotPos: clamp(pos), tone: tone }) +
+      '<dl class="q-compare"><div><dt>' + esc(cur.name) + " 중간값</dt><dd>" + money(base) +
+        ' <span class="q-delta ' + deltaClass(dMed) + '">' + pct1(dMed) + "</span></dd></div></dl>" +
+      '<p class="q-caveat">' + esc(kind) + "를 바꾸면 입력 금액과 결과가 초기화됩니다.</p>";
+  }
+
+  function renderPlainQuote(it) {
     var s = it.stats || {};
     var row = currentSidoRow(it);
     var hasRegion = !!(row && row.median != null);

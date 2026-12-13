@@ -38,7 +38,7 @@ gtag('config', 'G-460PKM71KB');
       "headline": "병원 종별 비급여 가격 — MRI 45만~79만원",
       "description": "2026년 심평원 통계로 본 비급여 가격 차이의 구조. 종별·지역·코드가 가격을 가르는 방식과 중간값을 읽는 법을 정리했습니다.",
       "datePublished": "2026-12-02",
-      "dateModified": "2026-12-13",
+      "dateModified": "2026-12-14",
       "inLanguage": "ko-KR",
       "author": {
         "@id": "https://nonpaycheck.com/#org"
@@ -213,9 +213,10 @@ gtag('config', 'G-460PKM71KB');
       </p>
       <h3>그런데 순서가 항상 같지는 않습니다</h3>
       <p>
-        도수치료는 반대입니다. 2026년 통계에서 병원급 중간값이 10만 원으로, 상급종합병원 8만 3,900원, 종합병원 7만 원보다 높습니다.
-        도수치료는 장비보다 사람 손이 중요한 항목이라 규모의 이점이 작고, 도수치료를 주력으로 하는 병원이 많은 영향으로 보입니다.
+        증식치료(척추부위)는 종합병원 중간값이 5만 원, 병원이 9만 원으로 병원급이 더 높습니다.
+        규모가 큰 병원일수록 장비·인력 원가가 높다는 공식이 모든 항목에 적용되지는 않습니다.
         <strong>“큰 병원이 무조건 비싸다”는 공식은 성립하지 않습니다.</strong> 항목마다 표를 확인해야 합니다.
+        도수치료는 2026년 7월 1일부터 관리급여로 바뀌어 이 비교에서 빠졌습니다.
       </p>
 
       <h2 id="s3">3. 지역이 만드는 차이</h2>
@@ -236,7 +237,7 @@ gtag('config', 'G-460PKM71KB');
         <li><strong>부위</strong> — 뇌, 뇌혈관, 경추, 요천추, 어깨, 무릎이 각각 다른 항목입니다.</li>
         <li><strong>조영제</strong> — 조영제를 쓰는 검사와 안 쓰는 검사는 코드가 다릅니다. 뇌 MRI는 기본 검사 중간값이 49만 원이고, 조영제를 쓰는 검사는 공개 통계에 따로 없어 견적서에서 확인해야 합니다.</li>
         <li><strong>범위</strong> — 복부 초음파는 상복부 ‘일반’과 ‘정밀’이 다른 코드입니다. 정밀 쪽이 더 비쌉니다.</li>
-        <li><strong>묶음 여부</strong> — 임플란트는 보철 재료에 따라, 도수치료는 1회인지 10회 묶음인지에 따라 금액이 달라집니다.</li>
+        <li><strong>묶음 여부</strong> — 임플란트는 보철 재료에 따라, 체외충격파는 1회인지 10회 묶음인지에 따라 금액이 달라집니다.</li>
       </ul>
       <p>
         병원 두 곳을 비교할 때는 <strong>같은 코드, 같은 조건</strong>인지 먼저 확인해야 합니다.
@@ -251,7 +252,7 @@ gtag('config', 'G-460PKM71KB');
       </p>
       <p>
         그래서 이 사이트는 <strong>중간값</strong>을 기준으로 삼습니다. 병원을 가격순으로 세웠을 때 한가운데 값이라, 대부분의 병원이 어느 수준인지 보여 줍니다.
-        평균과의 차이가 크면 병원 간 가격 분포가 넓다는 신호로 읽으면 됩니다.
+        일부 높거나 낮은 가격의 영향으로 평균과 중간값에 차이가 생길 수 있습니다. 요약 통계만으로 전체 분포를 확인하기는 어렵습니다.
       </p>
 
       <h2 id="s6">6. 자료에 없는 것</h2>
@@ -290,7 +291,7 @@ gtag('config', 'G-460PKM71KB');
           <table>
             <caption class="sr-only">영상검사·재활 항목의 상급종합·종합병원·병원 중간값과 격차</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상급종합</th><th scope="col">종합병원</th><th scope="col">병원</th><th scope="col">최고÷최저</th></tr></thead>
-            <tbody><tr><th scope="row"><a href="../items/mri-brain.html">MRI (뇌)</a></th><td class="num">782,000원</td><td class="num">550,000원</td><td class="num">450,000원</td><td class="num">1.74배</td></tr><tr><th scope="row"><a href="../items/mri-lumbar.html">MRI (허리·요천추)</a></th><td class="num">790,000원</td><td class="num">530,000원</td><td class="num">450,000원</td><td class="num">1.76배</td></tr><tr><th scope="row"><a href="../items/mri-neck.html">MRI (목·경추)</a></th><td class="num">795,935원</td><td class="num">530,000원</td><td class="num">450,000원</td><td class="num">1.77배</td></tr><tr><th scope="row"><a href="../items/mra-brain.html">MRA (뇌혈관)</a></th><td class="num">527,000원</td><td class="num">445,000원</td><td class="num">445,000원</td><td class="num">1.18배</td></tr><tr><th scope="row"><a href="../items/ultrasound-abdomen.html">복부 초음파 (상복부)</a></th><td class="num">216,600원</td><td class="num">132,600원</td><td class="num">100,000원</td><td class="num">2.17배</td></tr><tr><th scope="row"><a href="../items/ultrasound-breast.html">유방 초음파 (일반)</a></th><td class="num">220,000원</td><td class="num">130,000원</td><td class="num">100,000원</td><td class="num">2.2배</td></tr><tr><th scope="row"><a href="../items/dose-therapy.html">도수치료 (1회)</a></th><td class="num">83,900원</td><td class="num">70,000원</td><td class="num">100,000원</td><td class="num">1.43배</td></tr><tr><th scope="row"><a href="../items/shockwave-therapy.html">체외충격파치료 (1회)</a></th><td class="num">130,000원</td><td class="num">83,195원</td><td class="num">90,000원</td><td class="num">1.56배</td></tr></tbody>
+            <tbody><tr><th scope="row"><a href="../items/mri-brain.html">MRI (뇌)</a></th><td class="num">782,000원</td><td class="num">550,000원</td><td class="num">450,000원</td><td class="num">1.74배</td></tr><tr><th scope="row"><a href="../items/mri-lumbar.html">MRI (허리·요천추)</a></th><td class="num">790,000원</td><td class="num">530,000원</td><td class="num">450,000원</td><td class="num">1.76배</td></tr><tr><th scope="row"><a href="../items/mri-neck.html">MRI (목·경추)</a></th><td class="num">795,935원</td><td class="num">530,000원</td><td class="num">450,000원</td><td class="num">1.77배</td></tr><tr><th scope="row"><a href="../items/mra-brain.html">MRA (뇌혈관)</a></th><td class="num">527,000원</td><td class="num">445,000원</td><td class="num">445,000원</td><td class="num">1.18배</td></tr><tr><th scope="row"><a href="../items/ultrasound-abdomen.html">복부 초음파 (상복부)</a></th><td class="num">216,600원</td><td class="num">132,600원</td><td class="num">100,000원</td><td class="num">2.17배</td></tr><tr><th scope="row"><a href="../items/ultrasound-breast.html">유방 초음파 (일반)</a></th><td class="num">220,000원</td><td class="num">130,000원</td><td class="num">100,000원</td><td class="num">2.2배</td></tr><tr><th scope="row"><a href="../items/shockwave-therapy.html">체외충격파치료 (1회)</a></th><td class="num">130,000원</td><td class="num">83,195원</td><td class="num">90,000원</td><td class="num">1.56배</td></tr></tbody>
           </table>
         </div>
       </section>
@@ -328,7 +329,7 @@ gtag('config', 'G-460PKM71KB');
 
       <h2 id="s10">10. 항목별 페이지로 바로가기</h2>
       <p>표에 나온 항목을 누르면 시·도 표와 병원 종별 표, 내 가격 체크가 있는 항목 페이지로 이동합니다.</p>
-      <!-- HTP_LINKS --><ul class="htp-links"><li><a href="../items/mri-brain.html">MRI (뇌)</a><span>490,000원</span></li><li><a href="../items/mri-lumbar.html">MRI (허리·요천추)</a><span>480,000원</span></li><li><a href="../items/mri-neck.html">MRI (목·경추)</a><span>480,000원</span></li><li><a href="../items/mri-shoulder.html">MRI (어깨·견관절)</a><span>470,000원</span></li><li><a href="../items/mri-knee.html">MRI (무릎·슬관절)</a><span>470,000원</span></li><li><a href="../items/mra-brain.html">MRA (뇌혈관)</a><span>490,000원</span></li><li><a href="../items/ultrasound-abdomen.html">복부 초음파 (상복부)</a><span>120,000원</span></li><li><a href="../items/ultrasound-thyroid.html">갑상선 초음파</a><span>90,000원</span></li><li><a href="../items/ultrasound-breast.html">유방 초음파 (일반)</a><span>120,000원</span></li><li><a href="../items/ultrasound-breast-detail.html">유방 정밀초음파</a><span>222,780원</span></li><li><a href="../items/dose-therapy.html">도수치료 (1회)</a><span>90,000원</span></li><li><a href="../items/shockwave-therapy.html">체외충격파치료 (1회)</a><span>90,000원</span></li></ul><!-- /HTP_LINKS -->
+      <!-- HTP_LINKS --><ul class="htp-links"><li><a href="../items/mri-brain.html">MRI (뇌)</a><span>490,000원</span></li><li><a href="../items/mri-lumbar.html">MRI (허리·요천추)</a><span>480,000원</span></li><li><a href="../items/mri-neck.html">MRI (목·경추)</a><span>480,000원</span></li><li><a href="../items/mri-shoulder.html">MRI (어깨·견관절)</a><span>470,000원</span></li><li><a href="../items/mri-knee.html">MRI (무릎·슬관절)</a><span>470,000원</span></li><li><a href="../items/mra-brain.html">MRA (뇌혈관)</a><span>490,000원</span></li><li><a href="../items/ultrasound-abdomen.html">복부 초음파 (상복부)</a><span>120,000원</span></li><li><a href="../items/ultrasound-thyroid.html">갑상선 초음파</a><span>90,000원</span></li><li><a href="../items/ultrasound-breast.html">유방 초음파 (일반)</a><span>120,000원</span></li><li><a href="../items/ultrasound-breast-detail.html">유방 정밀초음파</a><span>222,780원</span></li><li><a href="../items/shockwave-therapy.html">체외충격파치료 (1회)</a><span>90,000원</span></li></ul><!-- /HTP_LINKS -->
 
       <p>
         종별·지역 차이가 큰 항목의 예상 총액이 궁금하면
