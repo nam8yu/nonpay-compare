@@ -208,7 +208,7 @@ def main() -> int:
             if nums != want:
                 errors.append(f"[num] {rel}: 카드 {nums} ≠ {want}")
             # 표 전국 행
-            nat = re.search(r'<tr class="is-national">.*?<b>([^<]+)</b>', text, re.S)
+            nat = re.search(r'<tr class="is-national"[^>]*>.*?<b>([^<]+)</b>', text, re.S)
             if not nat or nat.group(1) != money(s.get("median")):
                 errors.append(f"[num] {rel}: 표 전국 중간값 불일치")
             # 요약 문장

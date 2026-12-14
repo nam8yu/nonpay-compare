@@ -854,23 +854,23 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
 
     # 참고자료 — 전환 전 비급여 신고 통계(접어 둔다)
     max_med = max([r["median"] for r in by_sido], default=1)
-    rows = [f"""<tr class="is-national">
+    rows = [f"""<tr class="is-national" style="--w:100">
       <th scope="row">전국</th>
-      <td class="num"><span class="ic-bar" style="--w:100%"></span><b>{won(median)}</b></td>
-      <td class="num">{won(avg)}</td>
-      <td class="num range">{won(lo)} ~ {won(hi)}</td>
-      <td class="num">기준</td>
+      <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
+      <td class="num" data-label="평균">{won(avg)}</td>
+      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
+      <td class="num" data-label="전국 대비">기준</td>
     </tr>"""]
     for r in by_sido:
         w = max(3, round(r["median"] / max_med * 100))
-        rows.append(f"""<tr>
+        rows.append(f"""<tr style="--w:{w}">
       <th scope="row">{esc(r['sido'])}</th>
-      <td class="num"><span class="ic-bar" style="--w:{w}%"></span><b>{won(r['median'])}</b></td>
-      <td class="num">{won(r.get('avg'))}</td>
-      <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-      <td class="num">{pct(r['median'], median) if median else '–'}</td>
+      <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
+      <td class="num" data-label="평균">{won(r.get('avg'))}</td>
+      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num" data-label="전국 대비">{pct(r['median'], median) if median else '–'}</td>
     </tr>""")
-    sido_table = f"""<div class="table-wrap ic-table">
+    sido_table = f"""<div class="table-wrap ic-table ic-rows">
         <table>
           <caption class="sr-only">{name} 시·도별 중간값·평균·신고 범위 (2026년 7월 1일 전 신고값)</caption>
           <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
@@ -881,12 +881,12 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
     if by_cl:
         crows = "".join(f"""<tr>
         <th scope="row">{esc(r['cl'])}</th>
-        <td class="num"><b>{won(r['median'])}</b></td>
-        <td class="num">{won(r.get('avg'))}</td>
-        <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-        <td class="num">{pct(r['median'], median)}</td>
+        <td class="num med"><b>{won(r['median'])}</b></td>
+        <td class="num" data-label="평균">{won(r.get('avg'))}</td>
+        <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+        <td class="num" data-label="전국 대비">{pct(r['median'], median)}</td>
       </tr>""" for r in by_cl)
-        cl_block = f"""<div class="table-wrap ic-table">
+        cl_block = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
           <caption class="sr-only">{name} 병원 종별 중간값·평균·신고 범위 (2026년 7월 1일 전 신고값)</caption>
           <thead><tr><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
@@ -1121,24 +1121,24 @@ def item_page(item: dict, items: list[dict]) -> str:
     # 다중 코드 항목은 코드를 합친 통합 평균이 의미를 갖지 않으므로 평균 열 자체를 두지 않는다.
     var_item = is_variant(item)
     max_med = max([r["median"] for r in by_sido], default=1)
-    rows = [f"""<tr class="is-national">
+    rows = [f"""<tr class="is-national" style="--w:100">
       <th scope="row">전국</th>
-      <td class="num"><span class="ic-bar" style="--w:100%"></span><b>{won(median)}</b></td>
-      {'' if var_item else f'<td class="num">{won(avg)}</td>'}
-      <td class="num range">{won(lo)} ~ {won(hi)}</td>
-      <td class="num">기준</td>
+      <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
+      {'' if var_item else f'<td class="num" data-label="평균">{won(avg)}</td>'}
+      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
+      <td class="num" data-label="전국 대비">기준</td>
     </tr>"""]
     for r in by_sido:
         w = max(3, round(r["median"] / max_med * 100))
         diff = pct(r["median"], median) if median else "–"
-        rows.append(f"""<tr>
+        rows.append(f"""<tr style="--w:{w}">
       <th scope="row">{esc(r['sido'])}</th>
-      <td class="num"><span class="ic-bar" style="--w:{w}%"></span><b>{won(r['median'])}</b></td>
-      {'' if var_item else f'<td class="num">{won(r.get("avg"))}</td>'}
-      <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-      <td class="num">{diff}</td>
+      <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
+      {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
+      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num" data-label="전국 대비">{diff}</td>
     </tr>""")
-    sido_table = f"""<div class="table-wrap ic-table">
+    sido_table = f"""<div class="table-wrap ic-table ic-rows">
       <table>
         <caption class="sr-only">{name} 시·도별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}</caption>
         <thead><tr><th scope="col">지역</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
@@ -1158,12 +1158,12 @@ def item_page(item: dict, items: list[dict]) -> str:
         for r in by_cl:
             crows.append(f"""<tr>
       <th scope="row">{esc(r['cl'])}</th>
-      <td class="num"><b>{won(r['median'])}</b></td>
-      {'' if var_item else f'<td class="num">{won(r.get("avg"))}</td>'}
-      <td class="num range">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-      <td class="num">{pct(r['median'], median)}</td>
+      <td class="num med"><b>{won(r['median'])}</b></td>
+      {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
+      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num" data-label="전국 대비">{pct(r['median'], median)}</td>
     </tr>""")
-        cl_table = f"""<div class="table-wrap ic-table">
+        cl_table = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
       <table>
         <caption class="sr-only">{name} 병원 종별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}</caption>
         <thead><tr><th scope="col">종별</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
@@ -1178,15 +1178,15 @@ def item_page(item: dict, items: list[dict]) -> str:
     variant_block = ""
     if variants:
         vrows = "".join(
-            f"""<tr><th scope="row">{esc(v['name'])}</th><td class="num">{won(v['median'])}</td>
-            <td class="num">{won(v.get('avg'))}</td>
-            <td class="num range">{won(v.get('min'))} ~ {won(v.get('max'))}</td></tr>"""
+            f"""<tr><th scope="row">{esc(v['name'])}</th><td class="num med">{won(v['median'])}</td>
+            <td class="num" data-label="평균">{won(v.get('avg'))}</td>
+            <td class="num range" data-label="신고">{won(v.get('min'))} ~ {won(v.get('max'))}</td></tr>"""
             for v in variants
         )
         variant_block = f"""<section class="wrap ic-sec" aria-labelledby="v-title">
       <h2 id="v-title">제품·재료별 전국 중간값</h2>
       <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 값을 그대로 보여 줍니다. 대표값은 코드별 신고 중간값의 중앙값이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
-      <div class="table-wrap ic-table">
+      <div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
           <caption class="sr-only">{name} 제품·재료별 중간값</caption>
           <thead><tr><th scope="col">구분</th><th scope="col">전국 중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th></tr></thead>
