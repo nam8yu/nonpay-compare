@@ -395,6 +395,16 @@ CALC_LINK = {
 }
 
 
+# 검색 스니펫용 설명을 직접 쓰는 항목. 금액 자리는 빌드할 때 데이터에서 채운다
+# (손으로 적은 값이 없어 데이터가 갱신되면 설명도 함께 바뀐다).
+ITEM_DESC_TMPL = {
+    "hair_transplant": (
+        "모발이식 500~1,000모 수술료는 2026년 심평원 공개 기준 전국 중간값 {median}입니다. "
+        "상급종합병원 {hi}, 병원 {lo}으로 종별 차이가 크고 검사·약제비는 별도입니다. "
+        "안내받은 견적을 항목별로 더해 보는 총비용 계산기도 있습니다."
+    ),
+}
+
 # 계산기로 이어질 때 설명문에 쓸 문장 (계산기가 실제로 하는 일만 적는다).
 CALC_DESC = {
     "#mri": "총비용 계산기에서 부위와 지역 중간값에 MRA를 더하고, 조영제·판독료 견적까지 넣어 볼 수 있습니다.",
@@ -431,6 +441,14 @@ def is_variant(item: dict) -> bool:
     return (item.get("stats") or {}).get("basis") == "variant_median"
 
 
+def cl_median(item: dict, cl: str):
+    """병원 종별(상급종합·종합병원·병원) 중간값. 없으면 None."""
+    for row in item.get("by_cl") or []:
+        if row.get("cl") == cl:
+            return row.get("median")
+    return None
+
+
 def home_price_label(item: dict) -> str:
     """목록·링크에 붙는 금액 라벨. 관리급여로 전환된 항목은 금액 대신 상태를 쓴다."""
     if item["id"] in CONVERTED_INFO:
@@ -451,6 +469,11 @@ def item_desc(item: dict) -> str:
     if item["id"] in CONVERTED_INFO:
         return CONVERTED_INFO[item["id"]]["desc"]
     s = item.get("stats") or {}
+    tmpl = ITEM_DESC_TMPL.get(item["id"])
+    if tmpl:
+        hi, lo = cl_median(item, "상급종합"), cl_median(item, "병원")
+        if hi and lo:
+            return tmpl.format(median=man(s.get("median")), hi=man(hi), lo=man(lo))
     name = item["name"]
     parts = [f"2026년 심평원 공개분 기준 {name} 전국 중간값 {won(s.get('median'))}."]
     if is_variant(item):
