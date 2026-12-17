@@ -44,7 +44,7 @@ gtag('config', 'G-460PKM71KB');
       "description": "2026년 7월 1일부터 도수치료는 관리급여로 전환됐습니다. 1회 수가 43,850원과 본인부담률 95%, 주 2회·연 15회 기준, 전환 전 비급여 신고 통계를 정리했습니다.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-07",
-      "dateModified": "2026-12-15",
+      "dateModified": "2026-12-18",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://nonpaycheck.com/#website",
@@ -172,7 +172,7 @@ gtag('config', 'G-460PKM71KB');
   <section class="ic-hero wrap">
     <p class="eyebrow"><span class="eb-badge">2026. 7. 1. 관리급여 전환</span><span>급여 기준 안내</span></p>
     <h1>도수치료 — 2026년 7월 1일부터 관리급여로 바뀌었습니다</h1>
-    <p class="lede">2026년 7월 1일부터 도수치료는 건강보험이 적용되는 관리급여입니다. 이 페이지는 달라진 본인부담 기준을 먼저 안내하고, 전환 전 비급여 신고 통계는 접어서 참고자료로만 둡니다.</p>
+    <p class="lede np-lead">도수치료는 2026년 7월 1일부터 관리급여로 전환됐습니다. 진료 날짜와 영수증의 급여 구분을 먼저 확인하세요. 전환 전 신고액으로 현재 부담액을 계산할 수 없습니다.</p>
     <p class="hero-meta">
       <span>분류 <b>재활·물리치료</b></span>
       <span>기준 <b>1회</b></span>
@@ -197,6 +197,21 @@ gtag('config', 'G-460PKM71KB');
       급여 적용 여부와 본인부담금은 진단과 청구 내용에 따라 달라질 수 있습니다.</p>
   </section>
 
+  <section class="wrap np-next" aria-label="비용 확인 방법">
+<details data-np-panel="before" open><summary>비용을 문의할 때</summary>
+<p>도수치료와 함께 결제한 다른 항목이 있나요? 각각 급여인지 비급여인지 나눠서 설명해 주실 수 있나요?</p>
+</details>
+<details data-np-panel="paid"><summary>이미 결제했다면</summary>
+<p>최종 영수증과 세부내역서에서 항목명과 부담 구분을 확인하세요.</p>
+<p>관리급여 본인일부부담금은 심평원 진료비 확인 대상에 포함되지 않습니다.</p>
+<p>비급여·전액본인부담으로 낸 진료비가 건강보험 대상인지 의문이 있을 때만 확인하세요. 가격 차이로 환불 여부를 판단할 수 없습니다.</p>
+<a data-np-route="verify" href="https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001" target="_blank" rel="noopener noreferrer">심평원 진료비 확인 대상·제외 사유 보기 (새 창)</a>
+<p>실손 가입자는 약관과 보험사 요구 서류를 확인하세요. 보장 여부는 계약과 진료 내용에 따라 달라집니다.</p>
+<a data-np-route="claim" href="../guides/insurance-claim.html#step2">실손 청구 서류 확인</a>
+</details>
+<p class="ic-disclaimer np-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+</section>
+
   <section class="wrap ic-sec" aria-labelledby="ref-title">
     <h2 id="ref-title">참고자료 — 2026년 7월 1일 전 비급여 신고 통계</h2>
     <p class="ic-sub">관리급여로 바뀌기 전에 병원이 신고한 비급여 가격입니다. 급여 전환 이후의 본인부담금과 비교하는 값이 아닙니다.</p>
@@ -219,7 +234,7 @@ gtag('config', 'G-460PKM71KB');
           <span class="hint">병원이 신고한 값 중 가장 높음</span>
         </div>
       </div>
-      <p class="ic-stamp">기준일 2026. 12. 2. · 병원급 이상 신고값 · 전국 평균 101,486원 · 최근 수정 2026. 12. 15.</p>
+      <p class="ic-stamp">기준일 2026. 12. 2. · 병원급 이상 신고값 · 전국 평균 101,486원 · 최근 수정 2026. 12. 18.</p>
 
       <h3>시·도별 중간값</h3>
       <div class="table-wrap ic-table ic-rows">
@@ -395,6 +410,35 @@ gtag('config', 'G-460PKM71KB');
     </div>
   </section>
 </main>
+<script>
+(function () {
+  if (window.__npNextBound) return;
+  window.__npNextBound = true;
+  function send(name, key, value) {
+    if (typeof window.gtag === "function") window.gtag("event", name, { [key]: value });
+  }
+  function opened(el) {
+    if (el.dataset.npCounted) return;
+    el.dataset.npCounted = "1";
+    var panel = el.dataset.npPanel;
+    if (panel === "before" || panel === "paid") send("np_step_open", "np_panel", panel);
+  }
+  document.addEventListener("toggle", function (event) {
+    var el = event.target;
+    if (!el || !el.matches || !el.matches(".np-next details[data-np-panel]") || !el.open) return;
+    opened(el);
+  }, true);
+  document.addEventListener("click", function (event) {
+    var el = event.target && event.target.closest ? event.target.closest(".np-next a[data-np-route]") : null;
+    var route = el && el.dataset ? el.dataset.npRoute : "";
+    if (route === "notice" || route === "price" || route === "verify" || route === "claim") {
+      send("np_step_click", "np_route", route);
+    }
+  });
+  var initial = document.querySelectorAll(".np-next details[data-np-panel][open]");
+  for (var i = 0; i < initial.length; i++) opened(initial[i]);
+})();
+</script>
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">

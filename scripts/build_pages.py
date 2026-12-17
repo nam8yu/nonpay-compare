@@ -336,6 +336,252 @@ def man(value) -> str:
     return f"{man_}만 {rest:,}원"
 
 
+# ── 편집 문안(첫 화면 문단·다음 행동) 2026-12-18 ──────────────────────
+# 편집 원본은 data/editorial.json 하나다. 수치는 실제 data/nonpay.json 에서만 채운다
+# (키트의 sample_stats.json 같은 시험자료는 읽지 않는다).
+EDITORIAL_PATH = ROOT / "data" / "editorial.json"
+EDITORIAL = json.loads(EDITORIAL_PATH.read_text(encoding="utf-8"))
+PILOT = ("mri-lumbar", "endoscopy-sedation", "dental-implant", "hospital-room-2p", "dose-therapy")
+NP_DENTAL = {"dental-implant", "dental-crown", "resin-filling", "dental-inlay"}
+NP_IMAGING = set("mri-brain mri-lumbar mri-neck ultrasound-abdomen ultrasound-thyroid "
+                 "ultrasound-breast mri-shoulder mri-knee mra-brain ultrasound-breast-detail".split())
+NP_REGIONS = "서울 부산 대구 인천 대전 울산 세종 경기 강원 충북 충남 전북 전남광주 경북 경남 제주".split()
+NP_CL_TYPES = ("병원", "종합병원", "상급종합")   # a=병원 H, b=종합병원 G, c=상급종합
+NP_PRICE_URL = HIRA_URL
+NP_VERIFY_URL = "https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001"
+NP_GUIDE = {"notice": "nonpay-basics.html", "claim": "insurance-claim.html"}
+NP_ANCHOR = {"notice": "s5", "claim": "step2"}
+
+
+def _np_amount(n) -> bool:
+    return type(n) is int and n > 0
+
+
+def _np_won(n) -> str:
+    if not _np_amount(n):
+        raise ValueError("양의 정수 금액 필요")
+    return f"{n:,}원"
+
+
+def josa_은는(word: str) -> str:
+    """마지막 한글 글자의 받침으로 은/는을 고른다(괄호·영문·숫자 뒤는 건너뛴다)."""
+    for ch in reversed(str(word)):
+        code = ord(ch)
+        if 0xAC00 <= code <= 0xD7A3:
+            return "은" if (code - 0xAC00) % 28 else "는"
+    return "는"
+
+
+def np_actions(slug: str, group: str) -> str:
+    """Q 질문 · P 심평원 가격 조회 · G 급여 여부 확인 · I 실손 서류(유형별 예외표)."""
+    if group == "a":
+        return "QPG" if slug in NP_DENTAL else "QPGI"
+    if group == "f":
+        return "QPI" if slug == "hospital-room-1p" else "QPGI"
+    return {"b": "QGI", "c": "QP", "d": "QP", "e": "QP"}[group]
+
+
+def np_stats(item: dict, ed: dict) -> dict:
+    """실제 data/nonpay.json 항목을 문장 생성용 정규화 형식으로 옮긴다."""
+    s = item.get("stats") or {}
+    variant = s.get("basis") == "variant_median"
+    return {
+        "as_of": item.get("standard_date") or "",
+        "unit": item.get("unit") or "",
+        "codes": len(item.get("codes") or []),
+        "national": {
+            "median": s.get("median"),
+            "mean": None if variant else s.get("avg"),
+            "min": s.get("min"),
+            "max": s.get("max"),
+        },
+        "types": {r["cl"]: r.get("median") for r in (item.get("by_cl") or [])
+                  if r.get("cl") in NP_CL_TYPES},
+        "regions": {r["sido"]: r.get("median") for r in (item.get("by_sido") or []) if r.get("sido")},
+        "same_basis": ed.get("same_basis") is True,
+    }
+
+
+def np_validate(slug: str, e: dict, s: dict) -> None:
+    if not re.fullmatch(r"[a-z0-9-]+", slug) or e.get("group") not in tuple("abcdef"):
+        raise ValueError(f"항목 키/유형 오류: {slug}")
+    for key in ("why", "question", "label", "unit"):
+        if not str(e.get(key) or "").strip():
+            raise ValueError(f"{slug} 빈 필드 {key}")
+    if not _np_amount(s["codes"]) or s["codes"] != e["codes"] or s["unit"] != e["unit"]:
+        raise ValueError(f"{slug} 코드 수/단위가 편집 문안과 다릅니다 — 문안 재확인 필요")
+    datetime.strptime(s["as_of"], "%Y-%m-%d")
+    n = s["national"]
+    if not _np_amount(n.get("median")) and e["group"] != "b":
+        raise ValueError(f"{slug} 전국 중간값 누락")
+    if e["group"] == "b":
+        return
+    if set(s["regions"]) - set(NP_REGIONS) or set(s["types"]) - set(NP_CL_TYPES):
+        raise ValueError(f"{slug} 지역명/종별명 매핑 확인")
+    for v in [n.get("mean"), n.get("min"), n.get("max"), *s["regions"].values(), *s["types"].values()]:
+        if v is not None and (type(v) is not int or v < 0):
+            raise ValueError(f"{slug} 금액 형식 오류")
+    if ((_np_amount(n.get("min")) and n["min"] > n["median"])
+            or (_np_amount(n.get("max")) and n["max"] < n["median"])):
+        raise ValueError(f"{slug} 전국 중간값 범위 오류")
+
+
+def np_example(slug: str, e: dict, s: dict):
+    """조건을 모두 통과할 때만 가상 견적 예시 금액을 만든다(통합 평균·무작위 값 없음)."""
+    if (e["group"] != "a" or slug not in NP_IMAGING or s["codes"] != 1
+            or s["unit"] != "1회" or s.get("same_basis") is not True):
+        return None
+    if not all(_np_amount(s["regions"].get(k)) for k in NP_REGIONS):
+        return None
+    n = s["national"]
+    a, b, c = [s["types"].get(t) for t in NP_CL_TYPES]
+    lo, hi, m = n.get("min"), n.get("max"), n.get("median")
+    if not all(map(_np_amount, (a, b, c, lo, hi, m))) or not lo <= min(a, b, c, m) <= max(a, b, c, m) <= hi:
+        return None
+    step = 50000 if m >= 300000 else (10000 if m >= 100000 else 5000)
+    x = ((a + b + step) // (2 * step)) * step
+    if min(a, b) < x < max(a, b) and lo < x < hi and x not in (m, c):
+        return x
+    return None
+
+
+def np_region_sentence(s: dict) -> str:
+    """지역명을 주어로 쓰지 않는 범위 문장(조사 오류가 구조적으로 생기지 않는다)."""
+    v = [s["regions"][k] for k in NP_REGIONS if _np_amount(s["regions"].get(k))]
+    if len(v) < 2:
+        return ""
+    if min(v) == max(v):
+        return f"공개된 {len(v)}개 시·도의 중간값은 모두 {_np_won(v[0])}입니다."
+    return f"공개된 {len(v)}개 시·도의 중간값 범위는 {_np_won(min(v))}~{_np_won(max(v))}입니다."
+
+
+def _np_compare(x: int, y: int, end: str) -> str:
+    d = x - y
+    return f"{_np_won(abs(d))} " + (("높" if d > 0 else "낮") + end)
+
+
+def np_compose(slug: str, e: dict, s: dict) -> dict:
+    """A형(단일 코드) · B형(다중 코드 중앙값) · C형(관리급여) 첫 화면 문단."""
+    np_validate(slug, e, s)
+    g = e["group"]
+    m = s["national"].get("median")
+    lead = f"{s['as_of']} 기준, 병원급 이상 의료기관의 {e['label']} 신고 자료"
+    if g == "b":
+        intro = "도수치료는 2026년 7월 1일부터 관리급여로 전환됐습니다."
+    elif s["codes"] > 1:
+        intro = f"{lead}에서 코드별 전국 중간값 {s['codes']}개의 중앙값은 {_np_won(m)}입니다."
+    else:
+        intro = f"{lead}에서 {s['unit']} 기준 전국 중간값은 {_np_won(m)}입니다."
+    intro += " " + e["why"]
+    x = np_example(slug, e, s)
+    if x:
+        a, b = [s["types"][k] for k in NP_CL_TYPES[:2]]
+        intro += (f" 같은 항목·단위·포함 범위를 가정한 계산 예시입니다. 가상 금액 {_np_won(x)}은"
+                  f" 병원 중간값({_np_won(a)})보다 {_np_compare(x, a, '고')},"
+                  f" 종합병원 중간값({_np_won(b)})보다 {_np_compare(x, b, '습니다')}.")
+    return {
+        "slug": slug, "group": g, "lead": intro, "question": e["question"], "example": x,
+        "actions": np_actions(slug, g),
+        "faq_range": np_region_sentence(s) if g != "b" and s["codes"] == 1 else "",
+    }
+
+
+def np_link(route: str, href: str, label: str, external: bool = False) -> str:
+    attrs = ' target="_blank" rel="noopener noreferrer"' if external else ""
+    shown = label + " (새 창)" if external else label
+    return f'<a data-np-route="{route}" href="{esc(href)}"{attrs}>{esc(shown)}</a>'
+
+
+def np_next_markup(row: dict) -> str:
+    """견적 비교 위젯 아래 '다음 행동' 2패널(진료 전 첫 패널 펼침 · 결제 후 접힘)."""
+    slug = row["slug"]
+    flags = row["actions"]
+
+    def guide_link(route: str, label: str) -> str:
+        return np_link(route, f"../guides/{NP_GUIDE[route]}#{NP_ANCHOR[route]}", label)
+
+    def ext_link(route: str, href: str, label: str) -> str:
+        return np_link(route, href, label, True)
+
+    pre = ['<section class="wrap np-next" aria-label="비용 확인 방법">',
+           '<details data-np-panel="before" open><summary>비용을 문의할 때</summary>',
+           f'<p>{esc(row["question"])}</p>']
+    if "P" in flags:
+        pre.append(guide_link("notice", "고지에서 확인할 네 가지"))
+    pre.append("</details>")
+    if "P" in flags:
+        pre.append('<p>이 통계에는 의원급이 빠져 있습니다. 공개 대상 병·의원은 심평원에서 조회할 수 있습니다.</p>')
+        pre.append(ext_link("price", NP_PRICE_URL, "병·의원 공개 가격 조회"))
+    if "G" in flags or "I" in flags:
+        pre.append('<details data-np-panel="paid"><summary>이미 결제했다면</summary>')
+        pre.append('<p>최종 영수증과 세부내역서에서 항목명과 부담 구분을 확인하세요.</p>')
+        if slug == "endoscopy-sedation":
+            pre.append('<p>검진 목적의 검사비와 질병 진료비를 구분하세요. 아래 안내는 질병 진료분에 한합니다.</p>')
+        if slug == "dose-therapy":
+            pre.append('<p>관리급여 본인일부부담금은 심평원 진료비 확인 대상에 포함되지 않습니다.</p>')
+        if slug in ("hospital-room-2p", "hospital-room-3p"):
+            pre.append('<p>2·3인실은 일부 의료기관에서 건강보험이 적용됩니다. '
+                       '영수증에서 급여 본인부담금과 비급여 차액을 구분해 확인하세요.</p>')
+        if slug in NP_DENTAL:
+            pre.append('<p>일반 보철 가격 차이를 심사하는 절차가 아닙니다. '
+                       '급여 대상인 진료가 섞였는지 의문이 있을 때만 확인하세요.</p>')
+        if "G" in flags:
+            pre.append('<p>비급여·전액본인부담으로 낸 진료비가 건강보험 대상인지 의문이 있을 때만 확인하세요. '
+                       '가격 차이로 환불 여부를 판단할 수 없습니다.</p>')
+            pre.append(ext_link("verify", NP_VERIFY_URL, "심평원 진료비 확인 대상·제외 사유 보기"))
+        if "I" in flags:
+            pre.append('<p>실손 가입자는 약관과 보험사 요구 서류를 확인하세요. '
+                       '보장 여부는 계약과 진료 내용에 따라 달라집니다.</p>')
+            pre.append(guide_link("claim", "실손 청구 서류 확인"))
+        pre.append("</details>")
+    pre.append('<p class="ic-disclaimer np-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> '
+               '통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>')
+    pre.append("</section>")
+    return "\n".join(pre)
+
+
+NP_NEXT_SCRIPT = """<script>
+(function () {
+  if (window.__npNextBound) return;
+  window.__npNextBound = true;
+  function send(name, key, value) {
+    if (typeof window.gtag === "function") window.gtag("event", name, { [key]: value });
+  }
+  function opened(el) {
+    if (el.dataset.npCounted) return;
+    el.dataset.npCounted = "1";
+    var panel = el.dataset.npPanel;
+    if (panel === "before" || panel === "paid") send("np_step_open", "np_panel", panel);
+  }
+  document.addEventListener("toggle", function (event) {
+    var el = event.target;
+    if (!el || !el.matches || !el.matches(".np-next details[data-np-panel]") || !el.open) return;
+    opened(el);
+  }, true);
+  document.addEventListener("click", function (event) {
+    var el = event.target && event.target.closest ? event.target.closest(".np-next a[data-np-route]") : null;
+    var route = el && el.dataset ? el.dataset.npRoute : "";
+    if (route === "notice" || route === "price" || route === "verify" || route === "claim") {
+      send("np_step_click", "np_route", route);
+    }
+  });
+  var initial = document.querySelectorAll(".np-next details[data-np-panel][open]");
+  for (var i = 0; i < initial.length; i++) opened(initial[i]);
+})();
+</script>"""
+
+
+def np_check_guide_anchors() -> None:
+    for route, name in NP_GUIDE.items():
+        anchor = NP_ANCHOR[route]
+        path = SITE / "guides" / name
+        if not path.exists():
+            raise SystemExit(f"가이드 파일이 없습니다: {path}")
+        text = path.read_text(encoding="utf-8")
+        if len(re.findall(r"\sid\s*=\s*[\"']" + re.escape(anchor) + r"[\"']", text)) != 1:
+            raise SystemExit(f"가이드 앵커가 없거나 중복됨: {name}#{anchor}")
+
+
 # ── P1 제목 (검색 스니펫 30자 이내 · 핵심 금액은 데이터에서 계산) ──────────
 # 모바일 검색 결과는 30자 안팎에서 잘리므로 브랜드 접미사 없이 '항목 + 2026 + 중간값'으로 쓴다.
 # 금액 자리 {m}은 item_title() 이 데이터의 중간값으로 채운다(손으로 적은 값 없음).
@@ -606,9 +852,17 @@ def footer(prefix: str) -> str:
 """
 
 
-def compare_block(item: dict) -> str:
-    """단일 코드 항목의 '안내받은 금액' 비교 (지역 선택 포함)."""
+def compare_block(item: dict, with_hira: bool = True) -> str:
+    """단일 코드 항목의 '안내받은 금액' 비교 (지역 선택 포함).
+
+    with_hira=False 면 기존 심평원 링크를 넣지 않는다 — 다음 행동 2패널의 가격 조회 링크가 그 자리를 대신한다.
+    """
     median = (item.get("stats") or {}).get("median")
+    after = (f"""
+  <section class="wrap ic-aftercheck">
+    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
+  </section>""" if with_hira else "")
     return f"""  <section class="wrap">
     <div class="ic-check" id="check">
       <div class="ic-check-in">
@@ -634,21 +888,21 @@ def compare_block(item: dict) -> str:
         <p class="ic-empty">금액을 입력하면 전국 중간값 <b>{won(median)}</b>과 비교한 위치가 표시됩니다.</p>
       </div>
     </div>
-  </section>
-
-  <section class="wrap ic-aftercheck">
-    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
-    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </section>"""
+  </section>{after}"""
 
 
-def variant_compare_block(item: dict, variants: list[dict]) -> tuple[str, str]:
+def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = True) -> tuple[str, str]:
     """다중 코드 항목의 비교 — 재료(제품)를 고르기 전에는 비교하지 않는다.
 
     코드별 통합값(대표값)과 개별 견적을 바로 대면하지 않는다(임플란트가 대표 사례).
     재료를 바꾸면 입력 금액과 결과를 초기화한다.
     """
     kind = VAR_KIND.get(item["id"], "제품·재료")
+    after = (f"""
+  <section class="wrap ic-aftercheck">
+    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
+  </section>""" if with_hira else "")
     opts = "".join(
         f'<option value="{n}">{esc(v["name"])} — 전국 중간값 {won(v["median"])}</option>'
         for n, v in enumerate(variants)
@@ -685,12 +939,7 @@ def variant_compare_block(item: dict, variants: list[dict]) -> tuple[str, str]:
         <p class="ic-empty">{kind}를 고르면 그 {kind}의 전국 중간값과 비교합니다.</p>
       </div>
     </div>
-  </section>
-
-  <section class="wrap ic-aftercheck">
-    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
-    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </section>"""
+  </section>{after}"""
     script = """<script>
 (function () {
   var D = """ + json.dumps(payload, ensure_ascii=False) + """;
@@ -796,13 +1045,15 @@ def variant_compare_block(item: dict, variants: list[dict]) -> tuple[str, str]:
     return html_text, script
 
 
-def converted_item_page(item: dict, items: list[dict]) -> str:
+def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     """2026-07-01 관리급여로 전환된 항목(도수치료) 전용 페이지.
 
     비급여 가격 비교 위젯을 두지 않고, 전환 고지 3문단을 먼저 보여 준 뒤 기존 신고 통계는
     접어서 참고자료로만 남긴다.
     """
     slug = item.get("slug") or item["id"]
+    next_html = np_next_markup(row) if slug in PILOT else ""
+    np_script_html = NP_NEXT_SCRIPT if slug in PILOT else ""
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
     std = item.get("standard_date") or ""
@@ -925,6 +1176,8 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
     related_html = "".join(
         f'<a class="ic-rel-link" href="{esc(it.get("slug") or it["id"])}.html">{esc(it["name"])}'
         f'<span>{home_price_label(it)}</span></a>' for it in related[:6])
+    related_block = (f'<div>\n        <h3>같은 분류 항목</h3>\n'
+                     f'        <div class="ic-rel-list">{related_html}</div>\n      </div>') if related else ""
     guides_html = "".join(
         f'<a class="ic-rel-link" href="../guides/{g}.html">{esc(t)}<span>가이드</span></a>'
         for g, t in (("physical-therapy-cost", "체외충격파·도수치료 2026 — 관리급여 전환과 회차권"),
@@ -942,7 +1195,7 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
   <section class="ic-hero wrap">
     <p class="eyebrow"><span class="eb-badge">2026. 7. 1. 관리급여 전환</span><span>급여 기준 안내</span></p>
     <h1>{esc(info['h1'])}</h1>
-    <p class="lede">{esc(info['lede'])}</p>
+    <p class="lede np-lead">{esc(row['lead'])}</p>
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
       <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
@@ -966,6 +1219,8 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
     <p class="table-note">근거: 보건복지부 2026년 7월 1일 정책뉴스 · 건강보험심사평가원 「도수치료 급여기준 Q&amp;A」.
       급여 적용 여부와 본인부담금은 진단과 청구 내용에 따라 달라질 수 있습니다.</p>
   </section>
+
+  {next_html}
 
   <section class="wrap ic-sec" aria-labelledby="ref-title">
     <h2 id="ref-title">참고자료 — 2026년 7월 1일 전 비급여 신고 통계</h2>
@@ -1026,20 +1281,22 @@ def converted_item_page(item: dict, items: list[dict]) -> str:
         <h3>가이드</h3>
         <div class="ic-rel-list">{guides_html}</div>
       </div>
-      <div>
-        <h3>같은 분류 항목</h3>
-        <div class="ic-rel-list">{related_html}</div>
-      </div>
+      {related_block}
     </div>
   </section>
 </main>
+{np_script_html}
 """ + footer("../")
 
 
-def item_page(item: dict, items: list[dict]) -> str:
+def item_page(item: dict, items: list[dict], row: dict) -> str:
     if item["id"] in CONVERTED_INFO:
-        return converted_item_page(item, items)
+        return converted_item_page(item, items, row)
     slug = item.get("slug") or item["id"]
+    is_pilot = slug in PILOT
+    next_html = np_next_markup(row) if is_pilot else ""
+    np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
+    lead_html = f'<p class="lede np-lead">{esc(row["lead"])}</p>'
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
     std = item.get("standard_date") or ""
@@ -1053,24 +1310,12 @@ def item_page(item: dict, items: list[dict]) -> str:
     lo = s.get("min")
     hi = s.get("max")
 
-    # 지역 최저·최고 (중간값 기준)
-    sido_sorted = sorted(by_sido, key=lambda r: r["median"])
-    region_sentence = ""
-    if len(sido_sorted) >= 2:
-        low, high = sido_sorted[0], sido_sorted[-1]
-        region_sentence = (
-            f"지역 중간값이 가장 낮은 곳은 {low['sido']} {won(low['median'])}, "
-            f"가장 높은 곳은 {high['sido']} {won(high['median'])}으로 "
-            f"{won(high['median'] - low['median'])} 차이가 납니다."
-        )
-
     title = item_title(item)
     desc = item_desc(item)
 
     faqs = build_faqs(item)
+    # 같은 분류 항목만 보여 준다. 없으면 섹션을 숨긴다(다른 분류로 억지로 채우지 않는다).
     related = [it for it in items if it["category"] == item["category"] and it["id"] != item["id"]]
-    if len(related) < 3:
-        related += [it for it in items if it["id"] != item["id"] and it not in related][:3 - len(related)]
 
     guide_links = list(GUIDES.get(item["category"], ["nonpay-basics", "insurance-claim"]))
     # 종별·지역 차이를 다루는 가이드로 항목 페이지에서 직접 연결한다(P2 내부 링크).
@@ -1235,9 +1480,9 @@ def item_page(item: dict, items: list[dict]) -> str:
         "bySido": sido_map, "unit": item.get("unit", ""),
     }
     if var_item:
-        check_html, extra_script = variant_compare_block(item, variants)
+        check_html, extra_script = variant_compare_block(item, variants, with_hira=not is_pilot)
     else:
-        check_html, extra_script = compare_block(item), ""
+        check_html, extra_script = compare_block(item, with_hira=not is_pilot), ""
 
     faq_html = "".join(
         f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faqs
@@ -1248,6 +1493,8 @@ def item_page(item: dict, items: list[dict]) -> str:
         f'<span>{home_price_label(it)}</span></a>'
         for it in related[:6]
     )
+    related_block = (f'<div>\n        <h3>같은 분류 항목</h3>\n'
+                     f'        <div class="ic-rel-list">{related_html}</div>\n      </div>') if related else ""
 
     guides_html = "".join(
         f'<a class="ic-rel-link" href="../guides/{g}.html">{esc(guide_titles.get(g, g))}<span>가이드</span></a>'
@@ -1294,10 +1541,7 @@ def item_page(item: dict, items: list[dict]) -> str:
   <section class="ic-hero wrap">
     <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>기준일 {dot(std)}</span></p>
     <h1>{esc(name)} 비급여 진료비 — 2026년 지역별 중간값</h1>
-    <p class="lede">
-      {dot(std)} 건강보험심사평가원 공개 통계 기준, {esc(name)}의 전국 중간값은 <strong>{won(median)}</strong>입니다.
-      {region_sentence} 병원에서 안내받은 금액이 어느 위치인지 아래에서 확인하세요.
-    </p>
+    {lead_html}
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
       <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
@@ -1330,6 +1574,8 @@ def item_page(item: dict, items: list[dict]) -> str:
   {variant_top}
 
   {check_html}
+
+  {next_html}
 
   <section class="wrap ic-sec" aria-labelledby="sido-title">
     <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
@@ -1378,10 +1624,7 @@ def item_page(item: dict, items: list[dict]) -> str:
         <h3>가이드</h3>
         <div class="ic-rel-list">{guides_html}</div>
       </div>
-      <div>
-        <h3>같은 분류 항목</h3>
-        <div class="ic-rel-list">{related_html}</div>
-      </div>
+      {related_block}
     </div>
   </section>
 </main>
@@ -1479,6 +1722,7 @@ def item_page(item: dict, items: list[dict]) -> str:
 }})();
 </script>
 {extra_script}
+{np_script_html}
 """ + footer("../")
 
 
@@ -1505,17 +1749,16 @@ def build_faqs(item: dict) -> list[tuple[str, str]]:
                f"코드를 합친 통합 평균은 표시하지 않습니다.")
 
     if len(by_sido) >= 2:
-        lo = min(by_sido, key=lambda r: r["median"])
-        hi = max(by_sido, key=lambda r: r["median"])
-        q2 = f"{name}은 지역에 따라 얼마나 차이가 나나요?"
-        a2 = (f"시·도 중간값이 가장 낮은 {lo['sido']}는 {won(lo['median'])}, 가장 높은 {hi['sido']}는 "
-              f"{won(hi['median'])}으로 {won(hi['median'] - lo['median'])} 차이가 납니다. "
+        # 지역명을 주어로 쓰지 않아 받침에 따른 조사 오류가 나지 않는다.
+        range_sentence = np_region_sentence({"regions": {r["sido"]: r.get("median") for r in by_sido}})
+        q2 = f"{name}{josa_은는(name)} 지역에 따라 얼마나 차이가 나나요?"
+        a2 = (f"{range_sentence} "
               f"다만 같은 지역에서도 병원 규모와 장비에 따라 차이가 크므로, 표의 중간값을 기준으로 "
               f"내가 받은 견적과 비교해 보세요.")
     elif by_cl:
         hi = max(by_cl, key=lambda r: r["median"])
         lo = min(by_cl, key=lambda r: r["median"])
-        q2 = f"{name}은 병원 종류에 따라 얼마나 차이가 나나요?"
+        q2 = f"{name}{josa_은는(name)} 병원 종류에 따라 얼마나 차이가 나나요?"
         a2 = (f"종별 중간값은 {lo['cl']} {won(lo['median'])}, {hi['cl']} {won(hi['median'])}입니다. "
               f"항목에 따라 상급종합병원이 항상 비싼 것은 아니므로 표에서 직접 확인하세요.")
     else:
@@ -2129,9 +2372,10 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
     ]
     faq_html = "".join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)
 
-    # 관련 항목 페이지 (가이드 → 항목 내부 링크)
-    link_ids = ["mri_brain", "mri_spine", "mri_neck", "mri_shoulder", "mri_knee", "mra_brain",
-                "us_abdomen", "us_thyroid", "us_breast", "us_breast_detail", "shockwave"]
+    # 관련 항목 페이지 (가이드 → 항목 내부 링크) — 고정 목록 대신 분류에서 고른다.
+    # 이 가이드는 영상검사·재활 분류를 다루므로 두 분류에서만 고르고, 관리급여로 전환된 도수치료는 뺀다.
+    link_ids = [it["id"] for it in items
+                if it["category"] in ("영상검사", "재활·물리치료") and it["id"] not in CONVERTED_INFO]
     links = []
     for iid in link_ids:
         it = by_id.get(iid)
@@ -2385,12 +2629,25 @@ def main() -> int:
     std = data["meta"]["standard_date"]
     sidos = data["meta"].get("sidos") or []
 
+    np_check_guide_anchors()
+    slugs = [it.get("slug") or it["id"] for it in items]
+    if len(EDITORIAL) != 40 or set(EDITORIAL) != set(slugs):
+        raise SystemExit("data/editorial.json 키가 항목 40개와 일치하지 않습니다")
+    np_rows = {}
+    for it in items:
+        slug = it.get("slug") or it["id"]
+        ed = EDITORIAL[slug]
+        if ed.get("reviewed") is not True:
+            raise SystemExit(f"{slug} 문안이 아직 검수되지 않았습니다(reviewed:false)")
+        np_rows[slug] = np_compose(slug, ed, np_stats(it, ed))
+
     items_dir = SITE / "items"
     items_dir.mkdir(exist_ok=True)
     for old in items_dir.glob("*.html"):
         old.unlink()
     for it in items:
-        (items_dir / f"{(it.get('slug') or it['id'])}.html").write_text(item_page(it, items), encoding="utf-8")
+        slug = it.get("slug") or it["id"]
+        (items_dir / f"{slug}.html").write_text(item_page(it, items, np_rows[slug]), encoding="utf-8")
 
     trust = build_trust_pages(std)
     for slug, html_text in trust.items():

@@ -1362,3 +1362,23 @@ tr.is-national .ic-bar { background: var(--accent-2); opacity: 0.55; }
   .tcc-sec .tx-chips { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
   .tcc-sec .tx-chips button { font-size: 11.5px; padding: 7px 2px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   항목 페이지 첫 화면 안내 문단 · '다음 행동' 2패널 (2026-12-18)
+   ───────────────────────────────────────────────────────────── */
+.np-lead, .np-next { line-height: 1.7; overflow-wrap: anywhere; word-break: keep-all; }
+.ic-hero .np-lead { font-size: 15px; color: var(--ink-2); max-width: 74ch; line-height: 1.72; }
+.np-next { margin-block: 1rem 1.5rem; }
+.np-next details { border-block-start: 1px solid var(--line-2); padding-block: .3rem; }
+.np-next details:last-of-type { border-block-end: 1px solid var(--line-2); }
+.np-next summary { cursor: pointer; font-weight: 700; padding: .7rem .25rem; }
+.np-next p { margin: .35rem .25rem .55rem; font-size: 14px; color: var(--ink-2); line-height: 1.7; }
+.np-next a { display: block; text-underline-offset: .22em; text-decoration: underline; padding: .65rem .25rem; color: var(--accent-ink); font-weight: 600; }
+.np-next a:hover { color: var(--accent); }
+.np-next :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.np-next .np-disclaimer { font-size: 11.5px; color: var(--muted); margin-top: .5rem; }
+@media (max-width: 620px) {
+  .ic-hero .np-lead { font-size: 13.5px; }
+  .np-next p { font-size: 13.5px; }
+  .np-next a { font-size: 14px; }
+}
