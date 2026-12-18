@@ -19,6 +19,7 @@
 - [산출 기준](https://nonpaycheck.com/methodology.html)
 - [편집·검수 원칙](https://nonpaycheck.com/editorial-policy.html)
 - [정정 요청](https://nonpaycheck.com/corrections.html)
+- [문의하기](https://nonpaycheck.com/contact.html)
 
 ## 항목별 전국 중간값
 - [도수치료 (1회)](https://nonpaycheck.com/items/dose-therapy.html): 2026-07-01 관리급여 전환 — 전환 전 비급여 중간값 90,000원 (최저 2,000원 ~ 최고 500,000원, 기준일 2026-12-02)

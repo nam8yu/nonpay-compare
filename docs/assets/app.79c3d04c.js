@@ -12,6 +12,11 @@
   "use strict";
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  /* 객체 키는 own-property 만 인정한다. ?item=__proto__ · ?item=constructor · ?item=toString
+     처럼 프로토타입에서 상속된 키가 truthy 로 읽혀 기본 항목 대신 선택되지 않게 한다. */
+  var ownKey = Object.prototype.hasOwnProperty;
+  function has(obj, key) { return !!obj && ownKey.call(obj, key); }
+  function own(obj, key) { return has(obj, key) ? obj[key] : undefined; }
   var won = new Intl.NumberFormat("ko-KR");
   var CL_ORDER = ["상급종합", "종합병원", "병원"];
   var TOP_REGIONS = 6;      // 처음에 보여 줄 지역 수 (선택 지역은 항상 포함)
@@ -26,7 +31,7 @@
     pneumococcal: "백신", hep_a: "백신", chickenpox: "백신"
   };
   function isVariant(it) { return !!(it && it.stats && it.stats.basis === "variant_median"); }
-  function isConverted(it) { return !!(it && CONVERTED[it.id]); }
+  function isConverted(it) { return !!(it && has(CONVERTED, it.id) && CONVERTED[it.id]); }
 
   // GA4 이벤트 — 진료 항목명·입력 금액은 파라미터로 보내지 않는다.
   function track(name) {
@@ -145,8 +150,9 @@
   };
 
   function guideFor(it) {
-    var file = ITEM_GUIDE[it.id] || CATEGORY_GUIDE[it.category] || "guides/nonpay-basics.html";
-    var info = GUIDE_INFO[file] || GUIDE_INFO["guides/nonpay-basics.html"];
+    var file = own(ITEM_GUIDE, it.id) || own(CATEGORY_GUIDE, it.category) || "guides/nonpay-basics.html";
+    if (!has(GUIDE_INFO, file)) file = "guides/nonpay-basics.html";
+    var info = GUIDE_INFO[file];
     return { file: file, title: info.title, desc: info.desc };
   }
 
@@ -160,14 +166,16 @@
     stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count")
   };
 
-  var DATA, items = {}, sidos = [];
+  var DATA, items = Object.create(null), sidos = [];
   var state = { item: "", sido: "", quote: null, variant: null };
   var regionExpanded = false;
 
   /* ── 데이터 준비 ───────────────────────────────────────── */
   function boot(data) {
     DATA = data;
-    data.items.forEach(function (it) { items[it.id] = it; });
+    data.items.forEach(function (it) {
+      if (it && typeof it.id === "string") items[it.id] = it;
+    });
     sidos = (data.meta && data.meta.sidos) || [];
 
     if (data.meta && data.meta.sample_mode) showSampleBar();
@@ -223,8 +231,10 @@
   /* ── URL ──────────────────────────────────────────────── */
   function readUrl() {
     var p = new URLSearchParams(location.search);
-    var first = items[DEFAULT_ITEM] ? DEFAULT_ITEM : (DATA.items.length ? DATA.items[0].id : "");
-    state.item = items[p.get("item")] ? p.get("item") : first;
+    var first = has(items, DEFAULT_ITEM) ? DEFAULT_ITEM
+      : (has(items, DATA.items[0] && DATA.items[0].id) ? DATA.items[0].id : "");
+    var q = p.get("item");
+    state.item = has(items, q) ? q : first;
     state.variant = null;
     var s = p.get("sido") || p.get("region") || "";
     state.sido = sidos.indexOf(s) >= 0 ? s : "";
@@ -244,7 +254,7 @@
   /* ── 컨트롤 ───────────────────────────────────────────── */
   function buildItemSelect() {
     if (!el.item) return;
-    var groups = {}, order = [];
+    var groups = Object.create(null), order = [];
     DATA.items.forEach(function (it) {
       if (!groups[it.category]) { groups[it.category] = []; order.push(it.category); }
       groups[it.category].push(it);
@@ -269,7 +279,7 @@
     if (!el.quick) return;
     var picks = ["dose", "mri_spine", "us_abdomen", "implant", "endo_sedation",
                  "room_1p", "shingles", "cert_diagnosis"];
-    el.quick.innerHTML = picks.filter(function (id) { return items[id]; }).map(function (id) {
+    el.quick.innerHTML = picks.filter(function (id) { return has(items, id); }).map(function (id) {
       return '<button type="button" data-item="' + esc(id) + '" aria-pressed="false">' +
         esc(items[id].name) + "</button>";
     }).join("");
@@ -277,7 +287,7 @@
 
   function buildAllTable() {
     if (!el.table) return;
-    var groups = {}, order = [];
+    var groups = Object.create(null), order = [];
     DATA.items.forEach(function (it) {
       if (!groups[it.category]) { groups[it.category] = []; order.push(it.category); }
       groups[it.category].push(it);
@@ -335,7 +345,8 @@
     });
     el.regionToggle && el.regionToggle.addEventListener("click", function () {
       regionExpanded = !regionExpanded;
-      renderRegion(items[state.item]);
+      var current = own(items, state.item);
+      if (current) renderRegion(current);
     });
     el.quote && el.quote.addEventListener("input", function () {
       var digits = el.quote.value.replace(/[^\d]/g, "").slice(0, 12);
@@ -381,7 +392,7 @@
   }
 
   function pickItem(id) {
-    if (!items[id]) return;
+    if (!has(items, id)) return;
     state.item = id;
     state.quote = null;
     state.variant = null;
@@ -404,7 +415,7 @@
 
   /* ── 렌더 ─────────────────────────────────────────────── */
   function render() {
-    var it = items[state.item];
+    var it = own(items, state.item);
     if (!it) return;
     renderSummary(it);
     renderRegion(it);
@@ -451,7 +462,7 @@
       ].join("");
       return;
     }
-    var kind = VAR_KIND[it.id] || "제품·재료";
+    var kind = own(VAR_KIND, it.id) || "제품·재료";
     var third = isVariant(it)
       ? stat("대표값 계산", kind + "별 중간값", "코드 " + ((s.code_count || (it.variants || []).length)) + "개의 중앙값")
       : stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다");
@@ -654,7 +665,7 @@
 
   function renderQuote() {
     if (!el.quoteOut) return;
-    var it = items[state.item];
+    var it = own(items, state.item);
     if (!it) return;
     if (el.quote) el.quote.disabled = false;
 
@@ -672,14 +683,15 @@
 
   /* 다중 코드 항목 — 재료를 고르기 전에는 비교하지 않는다. */
   function renderVariantQuote(it) {
-    var kind = VAR_KIND[it.id] || "제품·재료";
+    var kind = own(VAR_KIND, it.id) || "제품·재료";
     var variants = it.variants || [];
     if (!variants.length) {
       el.quoteOut.innerHTML = '<p class="q-lead">이 항목은 코드별 값이 공개되지 않아 금액 비교를 제공하지 않습니다.</p>';
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       return;
     }
-    var cur = state.variant != null ? variants[state.variant] : null;
+    var cur = (state.variant != null && state.variant >= 0 && state.variant < variants.length)
+      ? variants[state.variant] : null;
     if (!cur) {
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       el.quoteOut.innerHTML =

@@ -85,6 +85,8 @@ def main() -> int:
             errors.append(f"[GA4] {rel}: 태그 없음")
         if text.count("googletagmanager.com/gtag/js?id=") != 1:
             errors.append(f"[GA4] {rel}: gtag 스크립트 개수 이상")
+        if '<meta name="referrer" content="strict-origin-when-cross-origin">' not in text:
+            errors.append(f"[referrer] {rel}: meta referrer 없음")
 
         m = re.search(r'<link rel="canonical" href="([^"]+)"', text)
         if not m:
@@ -174,7 +176,7 @@ def main() -> int:
 
         # 푸터 신뢰 링크
         if rel not in ("404.html",):
-            for label in ("자료 소개", "산출 기준", "편집 원칙", "정정 요청", "개인정보처리방침"):
+            for label in ("자료 소개", "산출 기준", "편집 원칙", "정정 요청", "문의하기", "개인정보처리방침"):
                 if label not in text:
                     errors.append(f"[footer] {rel}: {label} 링크 없음")
 

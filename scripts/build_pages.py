@@ -770,6 +770,7 @@ def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- Google tag (gtag.js) — GA4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>
 <script>
@@ -831,6 +832,7 @@ def footer(prefix: str) -> str:
           <a href="{prefix}methodology.html">산출 기준</a>
           <a href="{prefix}editorial-policy.html">편집 원칙</a>
           <a href="{prefix}corrections.html">정정 요청</a>
+          <a href="{prefix}contact.html">문의하기</a>
           <a href="{prefix}privacy.html">개인정보처리방침</a>
         </div>
         <div class="foot-col">
@@ -1775,7 +1777,8 @@ def build_faqs(item: dict) -> list[tuple[str, str]]:
 
 
 # ── 신뢰 페이지 ──────────────────────────────────────────────────────────
-def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, updated: str) -> str:
+def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, updated: str,
+               published: str = TRUST_PUBLISHED) -> str:
     url = f"{SITE_URL}/{slug}.html"
     ld = {
         "@context": "https://schema.org",
@@ -1784,7 +1787,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
         "name": title,
         "description": desc,
         "inLanguage": "ko-KR",
-        "datePublished": TRUST_PUBLISHED,
+        "datePublished": published,
         "dateModified": REVISION,
         "isPartOf": {"@type": "WebSite", "name": BRAND, "url": SITE_URL + "/"},
     }
@@ -1942,6 +1945,53 @@ def build_trust_pages(std: str) -> dict[str, str]:
 <p class="ic-links-inline"><a href="methodology.html">산출 기준</a> ·
 <a href="editorial-policy.html">편집 원칙</a></p>
 """
+    contact = f"""
+<p>진료비 지도에 대한 문의는 운영자 이메일로 받습니다. 오류 제보, 데이터 수정 요청, 그 밖의 일반 문의를
+모두 같은 주소로 보내 주시면 확인 후 순서대로 답변드립니다.</p>
+
+<h2>보내실 곳</h2>
+<p>이메일 <a href="mailto:{EMAIL}">{EMAIL}</a></p>
+<p>운영자가 직접 읽고 답변합니다. 접수하신 내용은 문의 답변 목적에만 사용하며, 다른 곳에 공개하거나
+제삼자에게 넘기지 않습니다. 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>을 참고하세요.</p>
+
+<h2>어떤 문의를 받나요</h2>
+<ul>
+  <li><strong>오류 제보</strong> — 화면의 숫자, 기준일, 링크, 문장에 잘못된 점이 있을 때 알려 주세요.
+      처리 절차는 <a href="corrections.html">정정 요청</a> 페이지에 정리해 두었습니다.</li>
+  <li><strong>데이터 수정 요청</strong> — 이 사이트의 숫자는 심평원이 공개한 원자료에서 계산하므로, 표시 오류면
+      바로 고치고 수정 날짜를 갱신합니다. 원자료 자체가 다르다고 판단되면 심평원 비급여진료비정보의
+      해당 기준일 값을 확인해 안내드립니다. 원자료의 정정 자체는 심평원에 문의하셔야 합니다.</li>
+  <li><strong>일반 문의</strong> — 사이트 이용, 자료 인용·출처 표기, 의견 제안, 광고·제휴 문의 등.
+      현재 특정 병원의 광고나 제휴는 받지 않습니다.</li>
+</ul>
+
+<h2>함께 적어 주시면 좋은 것</h2>
+<ul>
+  <li>문의 유형(오류 제보·데이터 수정 요청·일반 문의)</li>
+  <li>해당 페이지 주소(예: <code>/items/mri-lumbar.html</code>)</li>
+  <li>화면에 보이는 값과 원자료에서 확인한 값(가능하면 심평원 조회 화면의 기준일·지역·종별)</li>
+  <li>답변을 받으실 이메일 주소</li>
+</ul>
+
+<h2>처리 절차</h2>
+<ol>
+  <li>메일을 확인한 뒤 원자료(심평원 오픈API)와 화면 값을 대조합니다.</li>
+  <li>표시 오류면 바로 고치고 수정 날짜를 갱신한 뒤, 처리 결과를 회신합니다.</li>
+  <li>여러 건이면 한 번에 정리해 알려 드립니다.</li>
+</ol>
+
+<h2>알아 두실 점</h2>
+<ul>
+  <li>이 사이트는 진료를 권유하거나 특정 병원을 추천·알선하지 않습니다. 개별 병원의 진료나 가격 상담은
+      해당 병원에 문의하세요.</li>
+  <li>의학적 판단이나 법률·세무 상담은 제공하지 않습니다.</li>
+  <li>진료비 관련 제도 문의는 건강보험심사평가원(1644-2000)으로, 원자료 정정은 심평원에 문의하시면
+      정확합니다.</li>
+</ul>
+
+<p class="ic-links-inline"><a href="corrections.html">정정 요청</a> ·
+<a href="methodology.html">산출 기준</a> · <a href="editorial-policy.html">편집 원칙</a></p>
+"""
     return {
         "methodology": trust_page(
             "methodology",
@@ -1964,6 +2014,13 @@ def build_trust_pages(std: str) -> dict[str, str]:
             "정정 요청",
             "숫자나 링크가 원자료와 다르면 알려 주세요. 확인 후 고치고 수정 날짜를 남깁니다.",
             corrections, std),
+        "contact": trust_page(
+            "contact",
+            f"문의하기 — 오류 제보·수정 요청·일반 문의 | {BRAND}",
+            f"진료비 지도 운영자에게 문의하는 방법을 안내합니다. 오류 제보, 데이터 수정 요청, 일반 문의를 이메일 {EMAIL}으로 받습니다.",
+            "문의하기",
+            "오류 제보, 데이터 수정 요청, 일반 문의를 받는 곳입니다. 운영자 이메일로 보내 주시면 확인 후 답변드립니다.",
+            contact, std, published=REVISION),
     }
 
 
@@ -2137,6 +2194,7 @@ def build_sitemap(items: list[dict], std: str) -> str:
         ("/methodology.html", "0.7", "monthly"),
         ("/editorial-policy.html", "0.6", "monthly"),
         ("/corrections.html", "0.5", "monthly"),
+        ("/contact.html", "0.4", "monthly"),
         ("/privacy.html", "0.3", "yearly"),
         ("/guides/", "0.7", "monthly"),
         ("/tools/medical-expense-credit.html", "0.8", "monthly"),
@@ -2448,6 +2506,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         f"- [산출 기준]({root}methodology.html)",
         f"- [편집·검수 원칙]({root}editorial-policy.html)",
         f"- [정정 요청]({root}corrections.html)",
+        f"- [문의하기]({root}contact.html)",
         "",
         "## 항목별 전국 중간값",
     ]
@@ -2493,6 +2552,29 @@ OG_BLOCK = (
     '<meta property="og:image:height" content="630">\n'
     '<meta property="og:image:alt" content="진료비 지도 — 2026년 비급여 진료비 지역·종별 중간값 비교">'
 )
+
+
+def _ensure_referrer(text: str) -> str:
+    if 'name="referrer"' in text:
+        return text
+    m = re.search(r'<meta name="viewport"[^>]*>', text)
+    if not m:
+        m = re.search(r'<meta charset="[^"]*"[^>]*>', text)
+    if not m:
+        return text
+    return text[:m.end()] + '\n<meta name="referrer" content="strict-origin-when-cross-origin">' + text[m.end():]
+
+
+def _ensure_footer_contact(text: str, rel: str) -> str:
+    """도구 페이지처럼 자체 푸터를 쓰는 페이지에도 문의하기 링크를 넣는다."""
+    if 'contact.html">문의하기</a>' in text:
+        return text
+    prefix = "../" if "/" in rel else ""
+    link = f'\n          <a href="{prefix}contact.html">문의하기</a>'
+    anchor = f'<a href="{prefix}corrections.html">정정 요청</a>'
+    if anchor in text:
+        return text.replace(anchor, anchor + link, 1)
+    return text
 
 
 def _ensure_og_image(text: str) -> str:
@@ -2610,9 +2692,11 @@ def finalize_pages() -> None:
         rel = path.relative_to(SITE).as_posix()
         text = path.read_text(encoding="utf-8")
         before = text
+        text = _ensure_referrer(text)
         text = _ensure_og_image(text)
         text = _ensure_twitter_card(text)
         text = _ensure_favicon_ico(text)
+        text = _ensure_footer_contact(text, rel)
         text = _patch_jsonld(text, rel)
         # 가이드 본문 상단 날짜 줄에 '최근 수정'을 붙인다(JSON-LD dateModified 와 같은 값).
         if rel.startswith("guides/") and "최근 수정" not in text:
