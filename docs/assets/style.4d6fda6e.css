@@ -1382,3 +1382,112 @@ tr.is-national .ic-bar { background: var(--accent-2); opacity: 0.55; }
   .np-next p { font-size: 13.5px; }
   .np-next a { font-size: 14px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   항목 페이지 '병원별 신고 가격' 표 (2026-12-19)
+   site/assets/hosp.js 가 항목별 JSON(data/hosp/{slug}.json)을 읽어
+   tbody(#hp-rows)를 그린다. 데스크톱은 표, 640px 이하에서는 한 병원이
+   한 카드가 되는 목록으로 바꿔 가로 넘김·글자 겹침을 없앤다.
+   ───────────────────────────────────────────────────────────── */
+.hp-source { margin-top: -8px; font-size: 11.5px; }
+.hp-controls {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px;
+  padding: 14px 16px; margin: 4px 0 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.hp-controls[hidden] { display: none; }
+.hp-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 130px; }
+.hp-field--q { flex: 2 1 210px; }
+.hp-field label { font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
+.hp-field select,
+.hp-field input {
+  min-height: 42px; width: 100%; min-width: 0; padding: 8px 12px;
+  border: 1px solid var(--line-2); border-radius: 10px;
+  background-color: var(--paper); color: var(--ink); font: inherit; font-size: 14px;
+}
+.hp-field select {
+  appearance: none; -webkit-appearance: none; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9' viewBox='0 0 12 9'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center;
+}
+.hp-field input::placeholder { color: #94a3b8; }
+.hp-field select:focus,
+.hp-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); }
+.hp-reset {
+  min-height: 42px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 10px;
+  background: var(--card); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  white-space: nowrap;
+}
+.hp-reset:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.hp-reset:disabled { opacity: 0.45; cursor: default; }
+.hp-status { margin: 2px 2px 10px; font-size: 12.5px; color: var(--muted); }
+.hp-status.is-error { color: var(--warn); font-weight: 600; }
+.hp-table { margin-top: 0; }
+.hp-table thead th { white-space: nowrap; }
+.hp-table tbody th.hp-name { white-space: normal; word-break: keep-all; min-width: 150px; color: var(--ink); }
+.hp-name-t { font-weight: 600; }
+.hp-site {
+  display: inline-block; margin-left: 4px; padding: 1px 7px; border: 1px solid var(--line-2);
+  border-radius: 999px; font-size: 10.5px; font-weight: 600; color: var(--muted);
+  text-decoration: none; white-space: nowrap; vertical-align: 1px;
+}
+.hp-site:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.hp-table td.hp-region,
+.hp-table td.hp-cl,
+.hp-table td.hp-code,
+.hp-table td.hp-adt { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.hp-table td.hp-adt { font-variant-numeric: tabular-nums; }
+.hp-table td.hp-price {
+  text-align: right; font-weight: 700; color: var(--ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.hp-table td.hp-check { color: var(--warn); font-weight: 600; }
+.hp-table td.hp-norow { text-align: center; color: var(--muted); padding: 26px 12px; font-size: 13px; }
+.hp-more-wrap { display: flex; justify-content: center; margin-top: 12px; }
+.hp-more {
+  min-height: 44px; padding: 0 22px; border: 1px solid var(--accent-line); border-radius: 12px;
+  background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.hp-more:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hp-more[hidden] { display: none; }
+.hp-note { margin-top: 12px; }
+.hp-verify { margin-top: 10px; }
+.hp-noscript { margin-top: 10px; font-size: 12.5px; color: var(--warn); }
+
+@media (max-width: 640px) {
+  .hp-controls { padding: 12px; gap: 10px; }
+  .hp-field { flex: 1 1 calc(50% - 6px); }
+  .hp-field--q { flex: 1 1 100%; }
+  .hp-reset { flex: 1 1 100%; }
+  .hp-table { overflow: visible; }
+  .hp-table table,
+  .hp-table tbody { display: block; width: 100%; }
+  .hp-table thead { display: none; }
+  .hp-table tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px;
+    padding: 12px 14px; border-bottom: 1px solid var(--line);
+  }
+  .hp-table tbody tr:last-child { border-bottom: 0; }
+  .hp-table tbody th.hp-name {
+    padding: 0; border: 0; min-width: 0;
+    font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--ink);
+  }
+  .hp-table tbody td {
+    padding: 0; border: 0; text-align: left; white-space: normal;
+    font-size: 12px; line-height: 1.5; color: var(--muted);
+  }
+  .hp-table tbody td[data-label]::before {
+    content: attr(data-label) " · "; color: var(--muted); font-size: 11.5px; font-weight: 500;
+  }
+  .hp-table tbody td.hp-region,
+  .hp-table tbody td.hp-cl,
+  .hp-table tbody td.hp-code,
+  .hp-table tbody td.hp-adt { font-size: 12px; white-space: normal; word-break: keep-all; }
+  .hp-table tbody td.hp-price {
+    margin-top: 4px; text-align: left; white-space: normal;
+    font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .hp-table tbody td.hp-price::before { font-weight: 500; color: var(--muted); }
+  .hp-table tbody td.hp-norow { text-align: center; padding: 22px 8px; }
+}

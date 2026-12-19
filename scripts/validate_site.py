@@ -219,6 +219,77 @@ def main() -> int:
             if len(item.get("by_sido") or []) < 1 and "시·도" in text:
                 warnings.append(f"[data] {rel}: 시도 표 없음")
 
+    # 병원별 신고 가격 표 — 항목 페이지 섹션 ↔ site/data/hosp/*.json ↔ data/hosp_manifest.json
+    hosp_dir = SITE / "data" / "hosp"
+    hosp_files = sorted(hosp_dir.glob("*.json")) if hosp_dir.is_dir() else []
+    manifest_path = ROOT / "data" / "hosp_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    if len(hosp_files) != len(DATA["items"]):
+        errors.append(f"[hosp] site/data/hosp/*.json {len(hosp_files)}개 ≠ 항목 {len(DATA['items'])}개")
+    total_rows = 0
+    adt_re = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+    url_re = re.compile(r"^https?://[^\s\"'<>]+$")
+    for hp in hosp_files:
+        slug = hp.stem
+        try:
+            d = json.loads(hp.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"[hosp] {slug}: JSON 오류 {exc}")
+            continue
+        rows = d.get("rows") or []
+        hosp = d.get("hosp") or []
+        total_rows += len(rows)
+        ncode = len(d.get("codes") or [])
+        ns, ng, nc = len(d.get("sido") or []), len(d.get("sggu") or []), len(d.get("cl") or [])
+        if d.get("slug") != slug:
+            errors.append(f"[hosp] {slug}: slug 불일치 {d.get('slug')}")
+        if not rows or not hosp:
+            errors.append(f"[hosp] {slug}: 행 또는 병원 없음")
+        m = (manifest.get("items") or {}).get(slug)
+        if not m:
+            errors.append(f"[hosp] {slug}: manifest 에 없음")
+        elif m.get("rows") != len(rows) or m.get("hospitals") != len(hosp):
+            errors.append(f"[hosp] {slug}: manifest 수치 불일치")
+        bad = 0
+        for r in rows:
+            if (len(r) != 5 or not (0 <= r[0] < len(hosp)) or not (0 <= r[1] < ncode)
+                    or not isinstance(r[2], int) or not isinstance(r[3], int)
+                    or r[2] < 0 or r[3] < r[2] or not adt_re.match(str(r[4]))):
+                bad += 1
+        if bad:
+            errors.append(f"[hosp] {slug}: 행 구조 이상 {bad}건")
+        for h in hosp:
+            if not (0 <= h[1] < ns and 0 <= h[2] < ng and 0 <= h[3] < nc):
+                errors.append(f"[hosp] {slug}: 병원 사전 색인 범위 밖")
+                break
+            if h[4] is not None and not url_re.match(h[4]):
+                errors.append(f"[hosp] {slug}: 안전하지 않은 URL {h[4]!r}")
+                break
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            errors.append(f"[hosp] {slug}: 항목 페이지 없음")
+            continue
+        text = page.read_text(encoding="utf-8")
+        mm = re.search(r'id="hosp".*?data-hp-src="([^"]+)".*?data-hp-rows="(\d+)" data-hp-hospitals="(\d+)" data-hp-codes="(\d+)"', text, re.S)
+        if not mm:
+            errors.append(f"[hosp] items/{slug}.html: 병원별 표 섹션 없음")
+            continue
+        target = (page.parent / mm.group(1)).resolve()
+        try:
+            target.relative_to(SITE.resolve())
+            exists = target.exists()
+        except ValueError:
+            exists = False
+        if not exists or target.name != f"{slug}.json":
+            errors.append(f"[hosp] items/{slug}.html: data-hp-src 대상이 없거나 다른 항목 {mm.group(1)}")
+        if int(mm.group(2)) != len(rows) or int(mm.group(3)) != len(hosp) or int(mm.group(4)) != ncode:
+            errors.append(f"[hosp] items/{slug}.html: 섹션 수치 ≠ JSON")
+        if "assets/hosp.js" not in text:
+            errors.append(f"[hosp] items/{slug}.html: hosp.js 스크립트 없음")
+    mt = manifest.get("totals") or {}
+    if mt and (mt.get("rows") != total_rows or mt.get("items") != len(hosp_files)):
+        errors.append(f"[hosp] manifest 합계 불일치 rows {total_rows} / manifest {mt.get('rows')}")
+
     # canonical 중복
     rev: dict[str, str] = {}
     for rel, c in canon_by_rel.items():
@@ -249,6 +320,7 @@ def main() -> int:
             errors.append(f"[sitemap] 누락 {rel}")
 
     print(f"검사 대상 HTML {len(pages)}개 · 사이트맵 URL {len(locs)}개")
+    print(f"병원별 표 JSON {len(hosp_files)}개 · 행 {total_rows:,}개(manifest {mt.get('rows', 0):,})")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
     for e in errors:
         print("  ✗", e)

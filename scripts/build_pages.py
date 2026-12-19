@@ -1047,6 +1047,157 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
     return html_text, script
 
 
+# ── 병원별 신고 가격 표 (2026-12-19) ────────────────────────────────────
+# site/data/hosp/{slug}.json 은 scripts/build_hosp.py 가 심평원 getNonPaymentItemHospList2
+# 수집분(2026-09-03~2026-11-30 적용일)에서 만든 슬림 JSON 이다. 항목 페이지는 자기 파일
+# 하나만 fetch 해 표를 그리고(assets/hosp.js), 서버는 표 틀·안내문·숫자를 정적으로 담는다.
+# 순위·추천·최저가 강조·가격순 정렬은 넣지 않는다. 정렬은 시·도 → 시군구 → 병원명 가나다순.
+HOSP_DIR = SITE / "data" / "hosp"
+HOSP_VERIFY_URL = NP_VERIFY_URL          # 심평원 공식 '병·의원으로 조회하기'
+HOSP_CAUTION = "실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다."
+
+
+def load_hosp(slug: str) -> dict | None:
+    path = HOSP_DIR / f"{slug}.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_hosp_manifest() -> dict:
+    """scripts/build_hosp.py 가 남긴 요약(행·병원 수, 적용일 범위, 0원 행)."""
+    path = ROOT / "data" / "hosp_manifest.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def hosp_totals() -> dict:
+    """신뢰 페이지·llms.txt 문장에 쓰는 숫자(모두 데이터에서 계산)."""
+    hm = load_hosp_manifest()
+    ht = hm.get("totals") or {}
+    items = hm.get("items") or {}
+    adts_min = [m.get("adt_min") for m in items.values() if m.get("adt_min")]
+    adts_max = [m.get("adt_max") for m in items.values() if m.get("adt_max")]
+    return {
+        "items": ht.get("items", 0),
+        "codes": sum(int(m.get("codes") or 0) for m in items.values()),
+        "hospitals": ht.get("hospitals_global", 0),
+        "rows": ht.get("rows", 0),
+        "zero": ht.get("zero_rows", 0),
+        "adt_min": min(adts_min) if adts_min else "2026-09-03",
+        "adt_max": max(adts_max) if adts_max else "2026-11-30",
+    }
+
+
+def hosp_meta(data: dict) -> dict:
+    rows = data.get("rows") or []
+    hosp = data.get("hosp") or []
+    adts = [r[4] for r in rows]
+    return {
+        "rows": len(rows),
+        "hospitals": len(hosp),
+        "codes": len(data.get("codes") or []),
+        "multi": len(data.get("codes") or []) > 1,
+        "adt_min": min(adts) if adts else "",
+        "adt_max": max(adts) if adts else "",
+        "zero": sum(1 for r in rows if r[2] == 0 or r[3] == 0),
+        "urls": sum(1 for h in hosp if h[4]),
+    }
+
+
+def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
+    """항목 페이지의 '병원별 신고 가격' 섹션(표 틀·필터·안내문). 행은 hosp.js 가 그린다."""
+    if not data or not data.get("rows") or not data.get("hosp"):
+        return ""
+    slug = data["slug"]
+    name = item["name"]
+    m = hosp_meta(data)
+    present = set(data["sido"])
+    # 시·도 선택지는 사이트 공통 순서(서울 … 제주)로, 데이터에 있는 것만 둔다.
+    sido_order = [s for s in NP_REGIONS if s in present] + [s for s in data["sido"] if s not in NP_REGIONS]
+    sido_opts = "".join(f'<option value="{esc(s)}">{esc(s)}</option>' for s in sido_order)
+    cl_opts = "".join(f'<option value="{esc(c)}">{esc(c)}</option>' for c in data["cl"])
+
+    multi = m["multi"]
+    code_field = ""
+    code_th = ""
+    if multi:
+        copts = "".join(
+            f'<option value="{i}" title="{esc(c[2])} ({esc(c[0])})">{esc(c[1])}</option>'
+            for i, c in enumerate(data["codes"]))
+        code_field = f"""
+      <div class="hp-field">
+        <label for="hp-code">세부 항목</label>
+        <select id="hp-code"><option value="">전체</option>{copts}</select>
+      </div>"""
+        code_th = '\n          <th scope="col">세부 항목</th>'
+    cols = 6 if multi else 5
+
+    if converted:
+        intro = (
+            "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 표는 병원이 심평원에 신고한 비급여 가격으로, "
+            "급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
+            f"병원급 이상 의료기관 {m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
+            f"가나다순으로 정리했으며, {HOSP_CAUTION}")
+    else:
+        intro = (
+            f"건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 "
+            f"{m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순으로 정리했습니다. "
+            f"순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. {HOSP_CAUTION}")
+
+    zero_note = ""
+    if m["zero"]:
+        zero_note = (f" 이 항목에서 0원으로 신고된 {m['zero']}건은 무료를 뜻하지 않을 수 있어 "
+                     "금액 대신 ‘병원 확인 필요’로 표시했습니다.")
+
+    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title"
+  data-hp-src="../data/hosp/{esc(slug)}.json"
+  data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
+  <h2 id="hosp-title">병원별 신고 가격</h2>
+  <p class="ic-sub">{esc(intro)}</p>
+  <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 자료 수집 {esc(data.get('updated', ''))}</p>
+  <div class="hp-controls" aria-label="병원별 가격 표 필터">
+    <div class="hp-field">
+      <label for="hp-sido">시·도</label>
+      <select id="hp-sido"><option value="">전체</option>{sido_opts}</select>
+    </div>
+    <div class="hp-field">
+      <label for="hp-cl">종별</label>
+      <select id="hp-cl"><option value="">전체</option>{cl_opts}</select>
+    </div>{code_field}
+    <div class="hp-field hp-field--q">
+      <label for="hp-q">병원명 검색</label>
+      <input id="hp-q" type="search" autocomplete="off" spellcheck="false" maxlength="60" enterkeyhint="search" placeholder="예: 서울대학교병원">
+    </div>
+    <button type="button" class="hp-reset" id="hp-reset">초기화</button>
+  </div>
+  <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
+  <div class="table-wrap ic-table hp-table" id="hp-table-wrap">
+    <table>
+      <caption class="sr-only">{esc(name)} 병원별 비급여 신고 가격 — 시·도·시군구·병원명 가나다순, 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</caption>
+      <thead>
+        <tr>
+          <th scope="col">병원명</th>
+          <th scope="col">지역</th>
+          <th scope="col">종별</th>{code_th}
+          <th scope="col">신고 가격</th>
+          <th scope="col">적용일</th>
+        </tr>
+      </thead>
+      <tbody id="hp-rows"><tr><td colspan="{cols}">병원별 자료를 불러오는 중…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="hp-more-wrap">
+    <button type="button" class="hp-more" id="hp-more" hidden>더 보기</button>
+  </div>
+  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 표의 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.{zero_note}</p>
+  <p class="ic-links-inline hp-verify">의원급 의료기관은 이 자료에 없습니다. 의원·치과의원·한의원 가격은 심평원 공식 <a href="{HOSP_VERIFY_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요. · <a href="../methodology.html">산출 기준</a></p>
+  <noscript><p class="hp-noscript">병원별 가격 표는 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
+</section>
+<script src="../assets/hosp.js" defer></script>"""
+
+
 def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     """2026-07-01 관리급여로 전환된 항목(도수치료) 전용 페이지.
 
@@ -1056,6 +1207,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     slug = item.get("slug") or item["id"]
     next_html = np_next_markup(row) if slug in PILOT else ""
     np_script_html = NP_NEXT_SCRIPT if slug in PILOT else ""
+    hosp_html = hosp_section(item, load_hosp(slug), converted=True)
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
     std = item.get("standard_date") or ""
@@ -1100,7 +1252,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
                 "description": (
                     f"2026년 7월 1일 관리급여 전환 전에 건강보험심사평가원이 공개한 병원급 이상 "
                     f"의료기관의 {name} 비급여 진료비 지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) "
-                    f"중간값·평균·최저·최고."
+                    f"중간값·평균·최저·최고. 항목 페이지에는 2026년 9~11월 적용일 기준 병원별 신고 가격도 표시합니다."
                 ),
                 "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
                 "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
@@ -1257,6 +1409,8 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     </details>
   </section>
 
+  {hosp_html}
+
   <section class="wrap ic-sec" aria-labelledby="faq-title">
     <h2 id="faq-title">{esc(name)} 자주 묻는 질문</h2>
     <div class="faq">{faq_html}</div>
@@ -1298,6 +1452,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     is_pilot = slug in PILOT
     next_html = np_next_markup(row) if is_pilot else ""
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
+    hosp_data = load_hosp(slug)
+    hosp_html = hosp_section(item, hosp_data)
     lead_html = f'<p class="lede np-lead">{esc(row["lead"])}</p>'
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
@@ -1360,6 +1516,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                 "description": (
                     f"건강보험심사평가원이 공개한 병원급 이상 의료기관의 {name} 비급여 진료비 "
                     f"지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) 중간값·평균·최저·최고."
+                    + (" 항목 페이지에는 2026년 9~11월 적용일 기준 병원별 신고 가격(병원급 이상)도 표시합니다."
+                       if hosp_data else "")
                 ),
                 "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
                 "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
@@ -1595,6 +1753,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 
   {variant_late}
 
+  {hosp_html}
+
   <section class="wrap ic-sec" aria-labelledby="cond-title">
     <h2 id="cond-title">조건과 주의사항</h2>
     <ul class="ic-cond">{cond_html}</ul>
@@ -1807,6 +1967,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
 
 
 def build_trust_pages(std: str) -> dict[str, str]:
+    ht = hosp_totals()
     methodology = f"""
 <h2>1. 데이터 출처</h2>
 <p>진료비 지도의 모든 금액은 <strong>건강보험심사평가원 「비급여진료비정보」</strong>를 공공데이터포털
@@ -1819,7 +1980,9 @@ def build_trust_pages(std: str) -> dict[str, str]:
 2026-12-02와 2026-12-07 응답을 항목 단위로 합쳤고, 가장 최근 기준일은 <strong>{dot(std)}</strong>입니다.
 한 페이지 안에서 기준일이 다른 값을 섞지는 않으며, 항목의 기준일은 그 페이지 상단에 표시합니다.
 비급여 가격은 병원이 바꿀 수 있고 변경분은 다음 공개 때 반영되므로, 방문 전에 해당 병원의 고지로
-확인하는 것이 가장 정확합니다.</p>
+확인하는 것이 가장 정확합니다.
+‘병원별 신고 가격’ 표의 <strong>적용일</strong>(<code>adtFrDd</code>)은 이 기준일과 다른 값으로, 병원이 신고한 가격이 적용되는
+시작일입니다. 항목과 병원에 따라 {ht['adt_min']}~{ht['adt_max']} 사이의 값이 붙어 있습니다.</p>
 
 <h2>3. 중간값을 기준으로 쓰는 이유</h2>
 <p>비급여 가격은 아주 비싼 병원 몇 곳이 평균을 위로 끌어올리기 쉽습니다. 중간값은 병원을 가격순으로
@@ -1839,17 +2002,32 @@ def build_trust_pages(std: str) -> dict[str, str]:
 제거하지 않았습니다. 이벤트 가격, 특수 장비·재료, 다른 범위의 검사가 섞여 있을 수 있어 최저·최고만으로
 판단하는 것은 권하지 않습니다.</p>
 
-<h2>6. 포함 범위와 한계</h2>
+<h2>6. 병원별 신고 가격 표</h2>
+<p>2026년 12월 19일부터 40개 항목 페이지에 <strong>병원별 신고 가격</strong> 표를 함께 싣습니다.
+같은 오픈API의 항목별 병원 목록(<code>getNonPaymentItemHospList2</code>)에서 받은 자료로, 병원급 이상 의료기관
+{ht['hospitals']:,}곳이 심평원에 신고한 {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드)입니다.
+병원별 <code>minPrc</code>~<code>maxPrc</code> 금액과 적용일(<code>adtFrDd</code>, {ht['adt_min']}~{ht['adt_max']}, 병원·항목마다 다름)을
+그대로 옮겼습니다.</p>
+<ul>
+  <li><strong>정렬은 시·도 → 시군구 → 병원명 가나다순</strong>입니다. 가격순 정렬, 순위, 추천, 평점, 최저가 강조는 없습니다.</li>
+  <li><strong>여러 코드가 있는 항목</strong>은 세부 항목(코드별 제품·재료·백신 이름) 열과 필터로 구분해 보여 줍니다.</li>
+  <li><strong>0원으로 신고된 {ht['zero']}건</strong>은 무료를 뜻하지 않을 수 있어 금액 대신 ‘병원 확인 필요’로 표시했습니다. 행 자체는 지우지 않았습니다.</li>
+  <li><strong>병원 홈페이지 링크</strong>는 원자료에 등록된 주소가 http/https 주소일 때만 병원명 옆에 붙입니다.</li>
+  <li><strong>검색·필터는 브라우저 안에서만</strong> 동작합니다. 입력한 병원명은 서버로 보내지 않고 주소(URL)에도 쓰지 않습니다.</li>
+  <li>병원별 표의 적용일(<code>adtFrDd</code>)과 위 지역·종별 통계의 기준일(<code>stdDate</code>)은 서로 다른 필드입니다.</li>
+</ul>
+
+<h2>7. 포함 범위와 한계</h2>
 <ul>
   <li><strong>병원급 이상만</strong> 들어 있습니다. 의원·치과의원·한의원은 원자료에 없어 표시되지 않습니다.</li>
-  <li><strong>개별 병원의 가격이 아니라 지역·종별 통계</strong>입니다. 특정 병원 견적과 직접 비교하려면 같은 조건인지 확인해야 합니다.</li>
+  <li><strong>요약 수치는 통계, 병원별 표는 개별 병원의 신고값</strong>입니다. 특정 병원 견적과 직접 비교하려면 같은 조건인지 확인해야 합니다.</li>
   <li><strong>표시 금액은 고지의 효력이 없습니다.</strong> 실제 청구액은 해당 병원의 비급여 고지가 우선합니다.</li>
   <li>재료비·마취비·검사비·부가세 포함 여부는 병원마다 달라, 같은 항목도 총액이 달라집니다.</li>
   <li>지역 구분은 2026년 행정구역 기준이며, 광주와 전남은 ‘전남광주’로 통합되어 있습니다.</li>
-  <li>병원별 과거 가격(2015~2016년 공개분)은 현재 가격으로 오해될 수 있어 싣지 않습니다.</li>
+  <li>병원별 과거 가격(2015~2016년 공개분)은 현재 가격으로 오해될 수 있어 싣지 않습니다. 병원별 표는 2026년 적용일 자료만 씁니다.</li>
 </ul>
 
-<h2>7. 확인되지 않은 정보는 싣지 않습니다</h2>
+<h2>8. 확인되지 않은 정보는 싣지 않습니다</h2>
 <p>오픈API에 없는 항목(예: CT, 틀니, 백내장 수술)은 페이지를 만들지 않았습니다. 검색 수요가 있어도
 자료가 없으면 임의 수치를 만들지 않는 것이 이 사이트의 원칙입니다.</p>
 
@@ -1868,6 +2046,7 @@ def build_trust_pages(std: str) -> dict[str, str]:
   <li><strong>수치는 데이터에서 계산합니다.</strong> 페이지의 금액은 모두 수집 데이터에서 자동 계산되며, 손으로 적은 값이 없습니다.</li>
   <li><strong>출처와 기준일을 붙입니다.</strong> 모든 항목 페이지에 원자료, 기준일, 산출 방식을 표시합니다.</li>
   <li><strong>한계를 함께 씁니다.</strong> ‘공개가격 ≠ 실제 총청구액’, 병원급만 수록, 최저·최고의 성격을 페이지마다 고지합니다.</li>
+  <li><strong>순위를 만들지 않습니다.</strong> 병원별 표는 시·도 → 시군구 → 병원명 가나다순이고, 가격순 정렬·최저가 강조·평점·배지를 쓰지 않습니다.</li>
   <li><strong>없는 자료를 만들지 않습니다.</strong> API에 없는 항목은 비워 두고 그 사실을 밝힙니다.</li>
 </ul>
 
@@ -1881,7 +2060,8 @@ def build_trust_pages(std: str) -> dict[str, str]:
 
 <h2>4. 특정 병원 추천·알선이 아닙니다</h2>
 <p>이 사이트에는 병원별 순위, 평점, 추천, 예약 연결이 없습니다. 의료법 제27조는 환자를 특정 의료기관에
-유인·알선하는 행위를 금지합니다. 진료비 지도는 지역·종별 통계만 보여 주며, 병원 선택은 진료와 상담을
+유인·알선하는 행위를 금지합니다. 진료비 지도는 지역·종별 통계와, 심평원이 공개한 병원별 신고 가격을
+시·도 → 시군구 → 병원명 가나다순으로만 보여 주며(가격순 정렬 없음), 병원 선택은 진료와 상담을
 통해 결정할 일입니다.</p>
 
 <h2>5. 광고와 제휴</h2>
@@ -2482,19 +2662,23 @@ def update_hospital_type_price(items: list[dict], sidos: list[str], std: str) ->
 def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
     """llms.txt — H1·요약·마크다운 링크 형식을 지킨다(링크 없는 파일은 Lighthouse 감사에서 걸린다)."""
     root = SITE_URL + "/"
+    ht = hosp_totals()
     lines = [
         "# 진료비 지도 (nonpaycheck.com)",
         "",
         "> 건강보험심사평가원이 공개한 2026년 비급여 진료비 통계를 항목·지역(16개 시·도)·병원 종별"
-        "(상급종합·종합병원·병원) 중간값으로 정리한 비교 정보 사이트입니다. 개별 병원 가격이 아니라"
-        " 병원급 이상 의료기관이 신고한 값의 통계이며, 진료나 보험 가입을 권유하지 않습니다.",
+        "(상급종합·종합병원·병원) 중간값으로 정리한 비교 정보 사이트입니다. 항목 페이지에는 병원급 이상"
+        " 의료기관이 신고한 병원별 가격 표도 함께 있으며(순위·추천·최저가 강조 없음), 진료나 보험 가입을"
+        " 권유하지 않습니다.",
         "",
         "## 자료 기준",
         "- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
         "- 라이선스: 공공누리 제1유형(출처표시)",
         f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, 2026-12-02~2026-12-07 공개분(항목별 기준일 상이)",
+        f"- 병원별 신고 가격: 병원급 이상 {ht['hospitals']:,}곳 · {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드), "
+        f"적용일 {ht['adt_min']}~{ht['adt_max']} (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음",
         "- 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.",
-        "- 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다.",
+        "- 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다. 의원급은 심평원 공식 ‘병·의원으로 조회하기’에서 확인합니다.",
         "",
         "## 주요 페이지",
         f"- [홈 — 항목·지역 비교]({root})",
@@ -2537,9 +2721,9 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
     lines += [
         "",
         "## 인용할 때",
-        "- 금액은 지역·종별 중간값이며 개별 병원의 가격이 아닙니다.",
+        "- 요약 수치(요약 카드·시·도·종별 표)는 지역·종별 중간값이고, 항목 페이지의 ‘병원별 신고 가격’ 표는 개별 병원이 신고한 최저~최고 금액입니다.",
         "- 중간값 기준으로 인용하고, 평균은 비싼 병원의 영향을 받는다는 점을 함께 적어 주세요.",
-        "- 기준일과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
+        "- 병원별 가격을 지역 통계처럼 일반화하지 말고, 적용일(2026-09-03~2026-11-30, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
         "",
     ]
     (SITE / "llms.txt").write_text("\n".join(lines), encoding="utf-8")

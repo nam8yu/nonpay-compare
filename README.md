@@ -187,11 +187,13 @@ nonpay-compare/
 ├─ scripts/
 │  ├─ fetch_hira.py          통계 수집 (표준 라이브러리만, --from-cache 지원)
 │  ├─ merge_sources.py       기준일이 다른 두 수집 결과를 항목 단위로 병합
+│  ├─ build_hosp.py          병원별 신고 가격 슬림 JSON 40개 + manifest 생성
 │  ├─ build_pages.py         항목 페이지 40개·신뢰 페이지 3종·사이트맵·홈 색인 생성
 │  ├─ validate_site.py       배포 전 전수 검사 (링크·GA4·canonical·수치·사이트맵)
 │  └─ build_site.py          site/ → docs/ 동기화 + 에셋 버전 해시
 ├─ data/
-│  └─ nonpay.json            수집 결과(JSON)
+│  ├─ nonpay.json            수집 결과(JSON)
+│  └─ hosp_manifest.json     병원별 표 요약(행·병원 수·적용일·0원 행·SHA-256)
 ├─ site/                     ← 수정은 항상 여기서
 │  ├─ index.html             비교 화면 (지역·종별·가격 체크·전체 표·FAQ)
 │  ├─ about.html             자료 소개(출처·계산 방식·한계)
@@ -205,11 +207,31 @@ nonpay-compare/
 │  ├─ 404.html
 │  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40·계산기 2 = 61 URL
 │  ├─ robots.txt
-│  ├─ assets/{app.js,style.css,favicon.svg}
+│  ├─ assets/{app.js,hosp.js,style.css,favicon.svg}
 │  ├─ data/nonpay.js
+│  ├─ data/hosp/{slug}.json  항목별 병원별 신고 가격 슬림 JSON 40개
 │  └─ guides/                가이드 12편 + 목록
 └─ docs/                     ← site/ 복사본. GitHub Pages 가 서빙
 ```
+
+### 6-1. 병원별 신고 가격 표 (2026-12-19 추가)
+
+40개 항목 페이지 아래 `#hosp` 섹션이 항목별 슬림 JSON `site/data/hosp/{slug}.json` 하나만 `fetch` 해
+병원별 비급여 신고 가격(병원급 이상) 표를 그립니다. 정렬은 시·도 → 시군구 → 병원명 가나다순뿐이며
+가격순 정렬·순위·추천·최저가 강조는 없습니다. 필터(시·도·종별·세부 항목·병원명)는 브라우저 안에서만
+동작하고 입력값을 서버·URL·GA4 로 보내지 않습니다.
+
+```bash
+python3 scripts/build_hosp.py --src ../work/hira-hosp-collected.json   # 심평원 getNonPaymentItemHospList2 수집 체크포인트 → site/data/hosp/*.json + data/hosp_manifest.json
+python3 scripts/build_pages.py    # 항목 페이지에 #hosp 섹션(수치·필터·안내문) 생성
+python3 scripts/validate_site.py  # 병원별 표 수치·경로·안전한 URL 검사 포함
+python3 scripts/build_site.py     # docs/ 로 복사하며 hosp.js·data/hosp/*.json 파일명에 해시를 붙임
+```
+
+- 슬림 JSON(v1): `{v, slug, item, updated, codes[[npayCd, 세부명, npayKorNm]], sido[], sggu[], cl[], hosp[[병원명, sidoIdx, sgguIdx, clIdx, url|null]], rows[[hospIdx, codeIdx, minPrc, maxPrc, 'YYYY-MM-DD']]}` — 27MB 체크포인트가 40개 파일 합계 약 4.7MB 로 줄어듭니다.
+- `minPrc`(또는 `maxPrc`)가 0인 행은 지우지 않고 0을 그대로 두며, 화면(hosp.js)에서 `병원 확인 필요`로 표시합니다.
+- 홈페이지 링크(`urlAddr`)는 `http://`·`https://` 스킴 + 호스트 + 공백 없음일 때만 남기고 나머지는 버립니다(`javascript:` 등 포함 제외). `세종시` 는 표시만 `세종` 으로 맞춥니다.
+- `data/hosp_manifest.json` 은 항목별 행·병원 수·적용일 범위·0원 행·SHA-256 요약으로 `validate_site.py` 가 대조합니다.
 
 ---
 
