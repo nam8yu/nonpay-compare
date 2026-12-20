@@ -26,8 +26,11 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import os
 import re
+import statistics
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -2557,6 +2560,367 @@ def _ratio(a: int, b: int) -> str:
     return f"{a / b:.2f}".rstrip("0").rstrip(".") + "배"
 
 
+def _hosp_json(slug: str) -> dict:
+    """항목 페이지의 병원별 신고 가격 슬림 JSON(site/data/hosp/{slug}.json)."""
+    return json.loads((SITE / "data" / "hosp" / f"{slug}.json").read_text(encoding="utf-8"))
+
+
+def _pctile(vals: list[int], p: float) -> float:
+    v = sorted(vals)
+    k = (len(v) - 1) * p
+    f, c = math.floor(k), math.ceil(k)
+    return v[f] if f == c else v[f] + (v[c] - v[f]) * (k - f)
+
+
+def _code_medians(h: dict) -> list[tuple[float, str]]:
+    """코드별 중간값(각 병원 최저 신고가 기준, 0원 제외)과 코드 세부명."""
+    by: dict[int, list[int]] = defaultdict(list)
+    for r in h["rows"]:
+        if r[2] > 0:
+            by[r[1]].append(r[2])
+    return sorted((statistics.median(v), h["codes"][ci][1]) for ci, v in by.items())
+
+
+def _top_classes(cl: dict) -> list[str]:
+    mx = max(cl.values())
+    return [k for k, v in cl.items() if v == mx]
+
+
+def guide_type_price_extra(items: list[dict]) -> str:
+    """가이드 9~12절 — 41개 항목 전수 비교·종별 내부 범위·공개 밖 4개 종별·선택 체크리스트.
+
+    모든 수치는 data/nonpay.json(공식 종별 통계)과 site/data/hosp/*.json(병원별 신고 표)에서
+    계산한다. 병원별 표에서 집계한 값은 문장·표 캡션에 그 출처를 밝힌다.
+    """
+    by_id = {it["id"]: it for it in items}
+
+    # ── 9절: 종별 중간값 순서 (종별 2개 이상 공개 항목 전수, 관리급여 전환 항목 제외) ──
+    order = []
+    for it in items:
+        cl = _cl_prices(it)
+        if len(cl) < 2:
+            continue
+        order.append({"it": it, "cl": cl, "ratio": max(cl.values()) / min(cl.values())})
+    n_with_cl = len(order)
+    ranked = [r for r in order if r["it"]["id"] not in CONVERTED_INFO]
+    n_ranked = len(ranked)
+    hi_sup = [r for r in ranked if _top_classes(r["cl"]) == ["상급종합"]]
+    hi_hosp = sorted([r for r in ranked if _top_classes(r["cl"]) == ["병원"]], key=lambda r: -r["ratio"])
+    strict = [r for r in ranked
+              if r["cl"].get("상급종합", 0) > r["cl"].get("종합병원", 0) > r["cl"].get("병원", 0) > 0]
+    sup_low = [r for r in ranked
+               if r["cl"].get("상급종합") == min(r["cl"].values()) and r["ratio"] > 1]
+    same = [r for r in ranked if r["ratio"] <= 1.05]
+    hi_gen = [r for r in ranked if _top_classes(r["cl"]) == ["종합병원"]]
+    tie_top = [r for r in ranked if len(_top_classes(r["cl"])) > 1]
+    exact = sorted(r["it"]["name"] for r in ranked if r["ratio"] == 1.0)
+
+    rows_t4 = []
+    for r in hi_hosp:
+        it, cl = r["it"], r["cl"]
+        cells = "".join(f'<td class="num">{won(cl.get(c))}</td>' for c in ("상급종합", "종합병원", "병원"))
+        rows_t4.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
+                       f'{esc(it["name"])}</a></th>{cells}'
+                       f'<td class="num"><b>{_ratio(max(cl.values()), min(cl.values()))}</b></td></tr>')
+
+    # 조절성 인공수정체 — 코드별 종별 우위·고가 구간 비중·신고 기관 수
+    cat = _hosp_json("cataract-multifocal")
+    cat_by: dict[int, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
+    for r in cat["rows"]:
+        if r[2] > 0:
+            cat_by[r[1]][cat["cl"][cat["hosp"][r[0]][3]]].append(r[2])
+    cat_cnt = {"상급종합": 0, "종합병원": 0, "병원": 0, "동일": 0}
+    cat_multi_codes = 0
+    for d in cat_by.values():
+        if len(d) < 2:
+            continue
+        cat_multi_codes += 1
+        meds = {k: statistics.median(v) for k, v in d.items()}
+        tops = [k for k, v in meds.items() if v == max(meds.values())]
+        cat_cnt["동일" if len(tops) > 1 else tops[0]] += 1
+    cat_p75 = int(round(_pctile([r[2] for r in cat["rows"] if r[2] > 0], 0.75)))
+    cat_share = {}
+    for cl in ("상급종합", "종합병원", "병원"):
+        vals = [r[2] for r in cat["rows"] if r[2] > 0 and cat["cl"][cat["hosp"][r[0]][3]] == cl]
+        n_hi = sum(1 for v in vals if v >= cat_p75)
+        cat_share[cl] = (n_hi, len(vals), (n_hi / len(vals) * 100) if vals else 0)
+    cat_hosp = Counter(cat["cl"][hh[3]] for hh in cat["hosp"])
+    cat_cm = _code_medians(cat)
+    cat_cl = _cl_prices(by_id["cataract_iol"])
+
+    # 드림렌즈 — 코드별 종별 우위·신고 기관 수
+    dl = _hosp_json("dreamlens")
+    dl_by: dict[int, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
+    for r in dl["rows"]:
+        if r[2] > 0:
+            dl_by[r[1]][dl["cl"][dl["hosp"][r[0]][3]]].append(r[2])
+    dl_cnt = {"상급종합": 0, "종합병원": 0, "병원": 0, "동일": 0}
+    for d in dl_by.values():
+        meds = {k: statistics.median(v) for k, v in d.items()}
+        tops = [k for k, v in meds.items() if v == max(meds.values())]
+        dl_cnt["동일" if len(tops) > 1 else tops[0]] += 1
+    dl_hosp = Counter(dl["cl"][hh[3]] for hh in dl["hosp"])
+    dl_cl = _cl_prices(by_id["dreamlens"])
+
+    # 예방접종 — 제품 코드 구성(0.5mL 비중·백신 제품 비중)과 코드별 종별 중간값
+    ha = _hosp_json("hepatitis-a-vaccine")
+    ha_dose = defaultdict(lambda: [0, 0])
+    for r in ha["rows"]:
+        cl = ha["cl"][ha["hosp"][r[0]][3]]
+        ha_dose[cl][1] += 1
+        if "0.5" in ha["codes"][r[1]][1]:
+            ha_dose[cl][0] += 1
+    ha_share = {cl: (a / b * 100 if b else 0) for cl, (a, b) in ha_dose.items()}
+    ha_by: dict[int, list[int]] = defaultdict(list)
+    for r in ha["rows"]:
+        if r[2] > 0:
+            ha_by[r[1]].append(r[2])
+    ha_small = sorted(statistics.median(v) for ci, v in ha_by.items() if "0.5" in ha["codes"][ci][1])
+    ha_large = sorted(statistics.median(v) for ci, v in ha_by.items() if "0.5" not in ha["codes"][ci][1])
+    ha_cl = _cl_prices(by_id["hep_a"])
+
+    pn = _hosp_json("pneumococcal-vaccine")
+    pn_code: dict[str, Counter] = defaultdict(Counter)
+    pn_rows: dict[str, int] = defaultdict(int)
+    for r in pn["rows"]:
+        cl = pn["cl"][pn["hosp"][r[0]][3]]
+        pn_code[cl][r[1]] += 1
+        pn_rows[cl] += 1
+    pn_top = {cl: [(pn["codes"][ci][1], n / pn_rows[cl] * 100) for ci, n in pn_code[cl].most_common(2)]
+              for cl in ("상급종합", "병원")}
+
+    def _code_cl_med(h: dict, match: str, cl: str):
+        ci = next((i for i, c in enumerate(h["codes"]) if match in c[1]), None)
+        if ci is None:
+            return None
+        vals = [r[2] for r in h["rows"] if r[1] == ci and r[2] > 0 and h["cl"][h["hosp"][r[0]][3]] == cl]
+        return statistics.median(vals) if vals else None
+
+    pn_prev_med = (_code_cl_med(pn, "프리베나", "상급종합"), _code_cl_med(pn, "프리베나", "병원"))
+    pn_box_med = (_code_cl_med(pn, "박스뉴반스", "상급종합"), _code_cl_med(pn, "박스뉴반스", "병원"))
+    pn_cl = _cl_prices(by_id["pneumococcal"])
+
+    # 시력교정술·재활 — 신고 기관 수
+    lk = _hosp_json("lasik")
+    lk_hosp = Counter(lk["cl"][hh[3]] for hh in lk["hosp"])
+    lk_cl = _cl_prices(by_id["lasik"])
+    pl = _hosp_json("prolotherapy-spine")
+    pl_hosp = Counter(pl["cl"][hh[3]] for hh in pl["hosp"])
+    pl_cl = _cl_prices(by_id["prolo"])
+
+    # ── 표 5: 공식 종별 통계의 신고 최저~최고 (중간값과 같은 원자료) ──
+    t5 = []
+    for iid in ("mri_spine", "us_thyroid", "room_1p", "implant"):
+        it = by_id.get(iid)
+        if not it:
+            continue
+        bcl = {r["cl"]: r for r in (it.get("by_cl") or [])}
+        cls = [c for c in ("상급종합", "종합병원", "병원") if c in bcl]
+        for j, c in enumerate(cls):
+            b = bcl[c]
+            head = ""
+            if j == 0:
+                head = (f'<th scope="row" rowspan="{len(cls)}">'
+                        f'<a href="../items/{it.get("slug") or it["id"]}.html">{esc(it["name"])}</a></th>')
+            if b.get("min") and b.get("max"):
+                rng = f'{won(b["min"])}~{won(b["max"])}'
+                rt = _ratio(b["max"], b["min"])
+            else:
+                rng, rt = "–", "–"
+            t5.append(f'<tr>{head}<td>{esc(c)}</td><td class="num"><b>{won(b.get("median"))}</b></td>'
+                      f'<td class="num">{rng}</td><td class="num">{rt}</td></tr>')
+
+    # MRI(허리) 병원별 표 집계 — 중간값 집중도와 종별 간 범위 겹침
+    mr = _hosp_json("mri-lumbar")
+    mr_by: dict[str, list[int]] = defaultdict(list)
+    for r in mr["rows"]:
+        if r[2] > 0:
+            mr_by[mr["cl"][mr["hosp"][r[0]][3]]].append(r[2])
+    mr_cl = _cl_prices(by_id["mri_spine"])
+    mr_bcl = {r["cl"]: r for r in (by_id["mri_spine"].get("by_cl") or [])}
+    mr_cl_bw, mr_cl_gn, mr_cl_sup = mr_bcl["병원"], mr_bcl["종합병원"], mr_bcl["상급종합"]
+    mr_off_med = mr_cl.get("병원", 0)
+    bw, gn = mr_by["병원"], mr_by["종합병원"]
+    bw_at = sum(1 for v in bw if v == mr_off_med)
+    bw_p10, bw_p90 = int(round(_pctile(bw, 0.10))), int(round(_pctile(bw, 0.90)))
+    gn_le = sum(1 for v in gn if v <= mr_off_med)
+
+    # 범위(최저≠최고) 신고가 많은 항목
+    rng_items = []
+    zero_rows = 0
+    for it in items:
+        slug = it.get("slug") or it["id"]
+        try:
+            h = _hosp_json(slug)
+        except FileNotFoundError:
+            continue
+        rows = h["rows"]
+        zero_rows += sum(1 for r in rows if not (r[2] > 0))
+        rng_n = sum(1 for r in rows if r[2] > 0 and r[2] != r[3])
+        if rows:
+            rng_items.append((rng_n / len(rows), it["name"], rng_n, len(rows)))
+    rng_items.sort(reverse=True)
+    rng_top = rng_items[:4]
+    rng_imp = next((x for x in rng_items if x[1].startswith("임플란트")), None)
+    rng_mri = next((x for x in rng_items if x[1].startswith("MRI (허리")), None)
+
+    # 코드가 여러 개인 항목의 코드별 중간값 범위
+    imp_cm = _code_medians(_hosp_json("dental-implant"))
+    inl_cm = _code_medians(_hosp_json("dental-inlay"))
+    flu_cm = _code_medians(_hosp_json("flu-vaccine"))
+    shg_cm = _code_medians(_hosp_json("shingles-vaccine"))
+
+    # ── 표 6: 공개 종별 통계(3종별) 밖 4개 종별 — 병원별 신고 표 집계 ──
+    t6_specs = [("room_2p", "요양병원"), ("room_3p", "요양병원"), ("room_1p", "요양병원"),
+                ("room_1p", "한방병원"), ("room_1p", "정신병원"), ("chuna", "한방병원"),
+                ("mri_spine", "한방병원"), ("crown", "치과병원")]
+    t6 = []
+    t6_val = {}
+    for iid, cl in t6_specs:
+        it = by_id.get(iid)
+        if not it:
+            continue
+        h = _hosp_json(it.get("slug") or it["id"])
+        vals = [r[2] for r in h["rows"] if r[2] > 0 and h["cl"][h["hosp"][r[0]][3]] == cl]
+        n_h = sum(1 for hh in h["hosp"] if h["cl"][hh[3]] == cl)
+        tot = len(h["hosp"])
+        med = statistics.median(vals) if vals else None
+        t6_val[(iid, cl)] = (n_h, tot, med)
+        t6.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
+                  f'{esc(it["name"])}</a></th><td>{esc(cl)}</td>'
+                  f'<td class="num">{n_h:,}곳</td><td class="num">{tot:,}곳</td>'
+                  f'<td class="num"><b>{won(med)}</b></td></tr>')
+
+    two_cl = by_id["room_2p"].get("by_cl") or []
+    three_cl = by_id["room_3p"].get("by_cl") or []
+    if len(two_cl) == 1:
+        two_txt = f"종별 ‘{two_cl[0]['cl']}’ 1개 값({won(two_cl[0]['median'])})만 있고"
+    elif not two_cl:
+        two_txt = "값이 없고"
+    else:
+        two_txt = f"{len(two_cl)}개 값이 있고"
+    three_txt = "값이 없습니다" if not three_cl else f"{len(three_cl)}개 값이 있습니다"
+
+    def _share_txt(n: int, tot: int) -> str:
+        return f"{n / tot * 100:.1f}%" if tot else "–"
+
+    r2s = t6_val.get(("room_2p", "요양병원"))
+    r3s = t6_val.get(("room_3p", "요양병원"))
+    r2_pct = _share_txt(r2s[0], r2s[1]) if r2s else "–"
+    r3_pct = _share_txt(r3s[0], r3s[1]) if r3s else "–"
+    r1_yo = t6_val.get(("room_1p", "요양병원"))
+    r1_han = t6_val.get(("room_1p", "한방병원"))
+    r1_jeong = t6_val.get(("room_1p", "정신병원"))
+    ch_val = t6_val.get(("chuna", "한방병원"))
+    mr_han = t6_val.get(("mri_spine", "한방병원"))
+    cr_den = t6_val.get(("crown", "치과병원"))
+
+    rng_txt = ", ".join(f"{esc(nm)} {n / tot * 100:.1f}%({n:,}/{tot:,}건)" for _, nm, n, tot in rng_top)
+    imp_txt = (f"임플란트 (1치아)는 {rng_imp[0] * 100:.1f}%({rng_imp[2]:,}/{rng_imp[3]:,}건)"
+               if rng_imp else "임플란트 (1치아)")
+    mri_txt = (f"MRI (허리·요천추)는 {rng_mri[0] * 100:.1f}%({rng_mri[2]:,}/{rng_mri[3]:,}건)"
+               if rng_mri else "MRI (허리·요천추)")
+    exact_txt = ", ".join(exact)
+    pn_sup_top = pn_top["상급종합"]
+    pn_hosp_top = pn_top["병원"]
+
+    extra = f"""<p>표 1~3이 종별·지역 차이의 요약이라면, 아래 9~12절에서는 종별 중간값의 순서가 뒤집히는 항목(표 4), 같은 종별 안에서도 갈리는 가격 폭(표 5), 공개 종별 통계에 없는 4개 종별(표 6), 진료 전에 확인할 체크리스트를 다룹니다.</p>
+
+      <h2 id="s9">9. 종별 순서가 뒤집히는 항목 — {n_ranked}개 항목 전수 비교</h2>
+      <p>종별 중간값이 2개 이상 공개된 {n_with_cl}개 항목에서 관리급여로 전환된 도수치료(전환 전 통계)를 뺀 {n_ranked}개 항목을 모두 세어 봤습니다. 상급종합 중간값이 가장 높은 항목은 {len(hi_sup)}개(그중 {len(strict)}개가 상급종합 &gt; 종합병원 &gt; 병원 순)이고, 종별 ‘병원’ 중간값이 가장 높은 항목은 {len(hi_hosp)}개, 종합병원 중간값이 가장 높은 항목은 {len(hi_gen)}개, 두 개 이상 종별이 같은 값으로 가장 높은 항목은 {len(tie_top)}개입니다. 또한 최고와 최저의 차이가 1.05배 이하로 작은 항목이 {len(same)}개 있고, 상급종합 중간값이 최저 수준인 항목도 {len(sup_low)}개 있습니다. 종별 중간값이 정확히 같은 항목은 {esc(exact_txt)}입니다.</p>
+
+      <section aria-labelledby="htp-t4">
+        <h3 id="htp-t4">표 4. 종별 ‘병원’ 중간값이 가장 높은 {len(hi_hosp)}개 항목 — 2026년 종별 중간값</h3>
+        <p>‘상급종합이 항상 가장 비싸다’는 통념과 순서가 다른 항목들입니다. 신고 기관 수가 적은 종별은 한두 곳의 가격이 중간값을 움직일 수 있어, 아래 항목별 해설에서 신고 기관 수도 함께 확인하세요.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">종별 ‘병원’ 중간값이 가장 높은 비급여 항목 {len(hi_hosp)}개</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">상급종합</th><th scope="col">종합병원</th><th scope="col">병원</th><th scope="col">최고÷최저</th></tr></thead>
+            <tbody>{''.join(rows_t4)}</tbody>
+          </table>
+        </div>
+        <p class="table-note">금액은 병원급 이상 의료기관의 신고값 중 중간값(심평원 공개 종별 통계)이며 기준일은 항목마다 다릅니다. 최고÷최저는 가장 높은 종별 중간값을 가장 낮은 종별 중간값으로 나눈 값입니다.</p>
+      </section>
+
+      <h3>조절성 인공수정체 — 2개 이상 종별이 신고한 코드 {cat_multi_codes}개 중 {cat_cnt['병원']}개에서 ‘병원’ 중간값이 가장 높았습니다</h3>
+      <p>2026년 12월 추가된 조절성 인공수정체(다초점·난시교정 등)는 종별 중간값이 상급종합 {won(cat_cl.get('상급종합'))}, 종합병원 {won(cat_cl.get('종합병원'))}, 병원 {won(cat_cl.get('병원'))}으로, 종별 ‘병원’이 상급종합의 {_ratio(cat_cl['병원'], cat_cl['상급종합'])}입니다. 전체 {len(cat['codes'])}개 제품 코드의 코드별 중간값도 {won(int(cat_cm[0][0]))}부터 {won(int(cat_cm[-1][0]))}까지로 벌어져 있습니다. 2개 이상 종별이 신고한 {cat_multi_codes}개 코드만 놓고 봐도 {cat_cnt['병원']}개 코드에서 종별 ‘병원’ 중간값이 가장 높았습니다(종합병원 {cat_cnt['종합병원']}개, 상급종합 {cat_cnt['상급종합']}개, 같음 {cat_cnt['동일']}개).</p>
+      <p>신고 건 중 상위 25% 가격대({won(cat_p75)} 이상) 비중은 상급종합 {cat_share['상급종합'][2]:.1f}%(신고 {cat_hosp['상급종합']}곳), 종합병원 {cat_share['종합병원'][2]:.1f}%(신고 {cat_hosp['종합병원']}곳), 종별 ‘병원’ {cat_share['병원'][2]:.1f}%(신고 {cat_hosp['병원']}곳) 순이었습니다. 종별 ‘병원’은 신고 기관이 {cat_hosp['병원']}곳으로 적어 개별 병원의 가격 책정이 중간값에 미치는 영향이 크고, 취급하는 렌즈 제품 코드의 구성도 함께 반영된 결과로 보입니다. 이 항목은 렌즈(치료재료) 코드이므로 수술 전 검사·수술료·사후 관리가 신고 금액에 포함됐는지는 병원마다 다를 수 있어 <a href="../items/cataract-multifocal.html">항목 페이지</a>와 견적서에서 확인해야 합니다.</p>
+
+      <h3>드림렌즈 — {len(dl['codes'])}개 코드 중 {dl_cnt['병원']}개에서 ‘병원’ 중간값이 가장 높았습니다</h3>
+      <p>드림렌즈(각막교정렌즈)는 상급종합 {won(dl_cl.get('상급종합'))}, 종합병원 {won(dl_cl.get('종합병원'))}, 병원 {won(dl_cl.get('병원'))}으로 상급종합에서 종별 ‘병원’으로 갈수록 중간값이 높아지는 역전 항목입니다. {len(dl['codes'])}개 제품 코드 중 {dl_cnt['병원']}개에서 ‘병원’ 중간값이 가장 높았고 {dl_cnt['동일']}개는 같았습니다. 신고한 기관은 상급종합 {dl_hosp['상급종합']}곳, 종합병원 {dl_hosp['종합병원']}곳, 병원 {dl_hosp['병원']}곳으로 모두 적어, 한두 곳의 신고 가격이 중간값을 움직일 수 있습니다.</p>
+
+      <h3>예방접종 — 같은 백신이라도 제품 코드 구성이 다르면 종별 중간값이 달라집니다</h3>
+      <p>A형간염 예방접종은 상급종합 {won(ha_cl.get('상급종합'))}, 종합병원 {won(ha_cl.get('종합병원'))}, 병원 {won(ha_cl.get('병원'))}입니다. 이름은 같아도 0.5mL 제품 {len(ha_small)}개 코드(코드별 중간값 {won(int(ha_small[0]))}~{won(int(ha_small[-1]))})와 1.0mL·성인용 제품 {len(ha_large)}개 코드(코드별 중간값 {won(int(ha_large[0]))}~{won(int(ha_large[-1]))})로 나뉩니다. 신고 건 중 0.5mL 제품 비중은 상급종합 {ha_share['상급종합']:.1f}%, 종합병원 {ha_share['종합병원']:.1f}%, 병원 {ha_share['병원']:.1f}%로 종별마다 달랐습니다.</p>
+      <p>폐렴구균 예방접종(상급종합 {won(pn_cl.get('상급종합'))}, 종합병원 {won(pn_cl.get('종합병원'))}, 병원 {won(pn_cl.get('병원'))})도 {len(pn['codes'])}개 백신 제품의 구성이 다릅니다. 상급종합 신고 건은 {esc(pn_sup_top[0][0])}({pn_sup_top[0][1]:.0f}%)·{esc(pn_sup_top[1][0])}({pn_sup_top[1][1]:.0f}%) 순인 반면, 병원 신고 건은 {esc(pn_hosp_top[0][0])}({pn_hosp_top[0][1]:.0f}%)·{esc(pn_hosp_top[1][0])}({pn_hosp_top[1][1]:.0f}%) 순이었습니다. 같은 제품 코드 안에서도 상급종합 중간값이 더 낮은 경우가 있습니다. 프리베나13주는 상급종합 {won(pn_prev_med[0])}, 병원 {won(pn_prev_med[1])}이고, 박스뉴반스는 상급종합 {won(pn_box_med[0])}, 병원 {won(pn_box_med[1])}입니다.</p>
+      <p>이처럼 같은 항목 이름 안에 제품 코드가 여러 개인 백신은 어떤 제품을 비교하는지 맞추지 않으면 종별 차이를 잘못 읽을 수 있습니다. 항목 페이지의 ‘세부 항목’ 필터에서 제품명을 먼저 확인하세요.</p>
+
+      <h3>시력교정술·재활 시술 — 신고 기관이 적은 종별의 중간값은 주의해서 읽어야 합니다</h3>
+      <p>라식 (시력교정술)은 상급종합 {won(lk_cl.get('상급종합'))}, 종합병원 {won(lk_cl.get('종합병원'))}, 병원 {won(lk_cl.get('병원'))}인데, 신고 기관은 상급종합 {lk_hosp['상급종합']}곳, 종합병원 {lk_hosp['종합병원']}곳, 병원 {lk_hosp['병원']}곳뿐입니다. 증식치료 (척추부위)는 상급종합 {won(pl_cl.get('상급종합'))}, 종합병원 {won(pl_cl.get('종합병원'))}, 병원 {won(pl_cl.get('병원'))}이고, 신고 기관은 상급종합 {pl_hosp['상급종합']}곳, 종합병원 {pl_hosp['종합병원']}곳, 병원 {pl_hosp['병원']}곳(전체 {len(pl['hosp']):,}곳)입니다. 종별 중간값은 그 종별 신고 기관들의 가운데 값이라, 신고 기관이 적으면 몇 곳의 가격에 따라 크게 흔들립니다.</p>
+
+      <h2 id="s10">10. 같은 종별 안에서도 가격은 갈린다</h2>
+      <p>종별 중간값은 한 줄 요약입니다. 같은 종별·같은 항목 안에서도 병원마다 신고가가 달라, 종별 사이 차이보다 종별 안의 폭이 더 큰 경우가 많습니다.</p>
+
+      <section aria-labelledby="htp-t5">
+        <h3 id="htp-t5">표 5. 같은 종별 안의 신고 최저~최고 — 공식 종별 통계</h3>
+        <p>종별 중간값과 함께 그 종별의 신고 최저·최고값을 봤습니다. 최고÷최저가 큰 항목일수록 같은 종별 안에서 병원별 신고가가 넓게 퍼져 있습니다.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">MRI·갑상선 초음파·상급병실료·임플란트의 종별 중간값과 신고 최저~최고 범위</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">신고 최저~최고</th><th scope="col">최고÷최저</th></tr></thead>
+            <tbody>{''.join(t5)}</tbody>
+          </table>
+        </div>
+        <p class="table-note">신고 최저·최고는 심평원 공개 종별 통계의 값입니다. 일부 병원의 매우 낮거나 높은 신고가 포함되어 범위가 넓게 보일 수 있습니다.</p>
+      </section>
+
+      <p>MRI (허리·요천추)의 종별 중간값은 {won(mr_cl.get('상급종합'))}과 {won(mr_cl.get('병원'))} 사이 {_ratio(mr_cl['상급종합'], mr_cl['병원'])} 차이이지만, 종별 ‘병원’의 신고 범위는 {won(mr_cl_bw['min'])}~{won(mr_cl_bw['max'])}으로 {_ratio(mr_cl_bw['max'], mr_cl_bw['min'])}입니다. 종합병원 최저 신고가 {won(mr_cl_gn['min'])}은 종별 ‘병원’ 중간값 {won(mr_cl.get('병원'))}보다 낮고, 종별 ‘병원’ 최고 신고가 {won(mr_cl_bw['max'])}은 상급종합 최저 신고가 {won(mr_cl_sup['min'])}보다 높습니다. 종별끼리 가격 범위가 서로 겹칩니다.</p>
+      <p><a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격 표</a>에서 직접 집계해 보면, 종별 ‘병원’ {len(bw):,}곳 중 {bw_at:,}곳({_share_txt(bw_at, len(bw))})이 종별 중간값 {won(mr_off_med)}으로 신고했고 10~90% 구간은 {won(bw_p10)}~{won(bw_p90)}이었습니다. 종합병원 {len(gn):,}곳 중 {gn_le:,}곳({_share_txt(gn_le, len(gn))})은 종별 ‘병원’ 중간값 이하로 신고했습니다.</p>
+
+      <h3>이유 1 — 같은 이름 안에 제품·재료 코드가 여러 개</h3>
+      <p>임플란트 (1치아)는 재료 코드가 {len(imp_cm)}개입니다. 병원별 신고 가운데 코드별 중간값은 {won(int(imp_cm[0][0]))}({esc(imp_cm[0][1])})에서 {won(int(imp_cm[-1][0]))}({esc(imp_cm[-1][1])})까지로 {won(int(imp_cm[0][0]))}~{won(int(imp_cm[-1][0]))} 범위입니다. 인레이 (재료별)는 {len(inl_cm)}개 코드 {won(int(inl_cm[0][0]))}~{won(int(inl_cm[-1][0]))}, 독감(인플루엔자) 예방접종은 백신 제품 {len(flu_cm)}개 코드 {won(int(flu_cm[0][0]))}~{won(int(flu_cm[-1][0]))}, 대상포진 예방접종은 {len(shg_cm)}개 코드 {won(int(shg_cm[0][0]))}~{won(int(shg_cm[-1][0]))}, 조절성 인공수정체는 {len(cat_cm)}개 코드 {won(int(cat_cm[0][0]))}~{won(int(cat_cm[-1][0]))}입니다. 제품이 다른 데서 오는 차이이므로 코드를 맞추지 않은 비교는 의미가 작습니다.</p>
+
+      <h3>이유 2 — 한 병원이 ‘최저~최고’ 범위로 신고하는 경우</h3>
+      <p>신고 가격이 하나의 숫자가 아니라 범위로 들어오는 경우도 많습니다. 행 단위로 최저와 최고가 다른 범위 신고는 {rng_txt} 등에서 60% 안팎이었고, {imp_txt}, {mri_txt}였습니다. 같은 병원 안에서도 조건에 따라 금액이 나뉠 수 있다는 뜻이지만, 자료에는 범위가 나뉘는 이유(시간대·옵션·횟수 등)가 표시되지 않으므로 병원 고지에서 확인해야 합니다. 0원으로 신고된 {zero_rows}건은 병원별 표에서 ‘병원 확인 필요’로 표시됩니다.</p>
+
+      <h3>이유 3 — 무엇이 포함된 금액인지 드러나지 않습니다</h3>
+      <p>공개 자료에는 신고 가격만 있고, 조영제·진정제·판독료·재료비·마취비·부가세·입원료·식대가 포함됐는지는 담겨 있지 않습니다. 수면 위내시경의 ‘진정관리료’나 조절성 인공수정체처럼 항목 자체가 비용의 일부만 가리키는 경우도 있습니다. 같은 검사·시술이라도 한 병원은 재료비를 따로 받고 다른 병원은 포함해 받을 수 있습니다.</p>
+      <p>종별 중간값과 신고 범위는 그 항목의 가격 수준을 가늠하는 참고값입니다. 실제로 낼 금액은 그 병원의 비급여 고지와 견적서에서 같은 코드·같은 포함 범위를 놓고 확인하세요.</p>
+
+      <h2 id="s11">11. 공개 종별 통계에 없는 4개 종별 — 요양병원·치과병원·한방병원·정신병원</h2>
+      <p>심평원이 공개하는 종별 통계(표 1~5)는 상급종합·종합병원·병원 3종별이 기준입니다. 반면 항목 페이지의 ‘병원별 신고 가격’ 표에는 병원급 이상 7개 종별(상급종합·종합병원·병원·요양병원·치과병원·한방병원·정신병원)이 모두 담겨 있습니다. 종별 통계에는 잘 드러나지 않는 나머지 4개 종별의 신고 현황을 정리했습니다.</p>
+
+      <section aria-labelledby="htp-t6">
+        <h3 id="htp-t6">표 6. 공개 종별 통계 밖 4개 종별이 신고한 항목 — 병원별 신고 표 집계</h3>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">요양병원·한방병원·정신병원·치과병원의 신고 기관 수와 중간값</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">종별</th><th scope="col">신고 기관</th><th scope="col">전체 신고 기관</th><th scope="col">중간값</th></tr></thead>
+            <tbody>{''.join(t6)}</tbody>
+          </table>
+        </div>
+        <p class="table-note">항목 페이지의 병원별 신고 가격 표에서 직접 집계했습니다(각 병원의 최저 신고가, 0원 신고 제외). 수집 시점이 공개 종별 통계와 달라 공식 통계와 금액이 조금 다를 수 있습니다.</p>
+      </section>
+
+      <p>특히 상급병실료 차액 2·3인실은 공개 종별 통계가 거의 비어 있습니다. 2인실은 {two_txt}, 3인실은 {three_txt}. 병원별 신고 표를 보면 2인실은 전체 {r2s[1]:,}곳 중 {r2s[0]:,}곳({r2_pct}), 3인실은 {r3s[1]:,}곳 중 {r3s[0]:,}곳({r3_pct})이 요양병원입니다. 공개 종별 통계만 보면 요양병원 대부분의 신고가 빠져 보이는 셈입니다.</p>
+      <p>MRI (허리·요천추)는 한방병원 {mr_han[0]}곳도 신고했는데, 이들의 중간값 {won(mr_han[2])}은 종별 ‘병원’ {won(mr_cl.get('병원'))}보다 높고 종합병원 {won(mr_cl.get('종합병원'))}보다 낮습니다. 상급병실료 차액(1인실·1일)은 요양병원 {r1_yo[0]}곳({won(r1_yo[2])}), 한방병원 {r1_han[0]}곳({won(r1_han[2])}), 정신병원 {r1_jeong[0]}곳({won(r1_jeong[2])})이 신고해 종별마다 중간값이 달랐고, 치과병원은 크라운 (지르코니아) {cr_den[0]}곳, 한방병원은 추나요법 (복잡추나) {ch_val[0]}곳 등 종별마다 주로 신고하는 항목이 다릅니다.</p>
+
+      <h2 id="s12">12. 진료 전 종별 선택 체크리스트</h2>
+      <p>종별 중간값은 진료를 어디서 받을지 정하는 기준이 아니라, 같은 조건의 가격을 견줘 보는 참고값입니다. 진료 전에 아래 순서로 확인해 보세요.</p>
+      <h3>1) 이 항목이 비급여인지, 급여인지</h3>
+      <p>건강보험이 적용되는 급여 항목은 종별에 따라 본인부담률이 다릅니다. 일반 환자 외래 기준으로 상급종합병원은 진찰료 전액 + 나머지 요양급여비용의 60%, 종합병원은 50%(읍·면 45%), 병원급은 40%(읍·면 35%), 의원은 30%입니다(임신부·1세 미만 영유아 등에는 별도 비율). 비급여 항목은 이 비율과 관계없이 병원이 고지한 금액을 전액 냅니다. 한 진료 안에 급여와 비급여가 섞일 수 있으니 진료비 계산서·영수증에서 구분해 확인하세요.</p>
+      <h3>2) 상급종합병원 외래라면 요양급여의뢰서·본인부담</h3>
+      <p>상급종합병원 외래는 1단계 요양기관에서 받은 요양급여의뢰서(또는 상급종합병원 진료가 필요하다는 의사소견이 담긴 건강검진 결과서)를 내고 받는 2단계 요양급여입니다. 응급환자, 분만, 치과, 등록 장애인·재활 치료의 재활의학과, 가정의학과, 해당 기관 근무자, 혈우병 환자 등 규칙이 정한 경우를 빼고 이를 내지 않으면 요양급여 절차를 따르지 않은 것으로 보아 진료비 전액을 본인이 부담합니다(국민건강보험 요양급여의 기준에 관한 규칙 제2조, 국민건강보험법 시행규칙 별표 6). 의뢰서를 발급받아 가면 같은 급여 진료의 본인부담이 달라지므로, 상급종합병원을 찾을 때는 먼저 의뢰서가 필요한지 확인하세요.</p>
+      <h3>3) 같은 코드·같은 조건인지</h3>
+      <p>이름이 같은 검사·시술도 부위(MRI 뇌·목·허리·어깨·무릎), 조영제 사용 여부, 일반·정밀 구분(복부·유방 초음파), 재료(임플란트·인레이 재료), 백신 제품, 1회·묶음 여부에 따라 코드가 다릅니다. 견적을 받을 때는 심평원 항목명과 코드(항목 페이지에 표시)를 함께 적어 두면 같은 조건인지 비교하기 쉽습니다.</p>
+      <h3>4) 총액에 무엇이 포함되는지</h3>
+      <p>공개 통계의 금액은 병원이 신고한 가격일 뿐, 조영제·진정제·판독료·재료비·마취비·부가세·입원료·식대가 포함됐는지는 항목마다 다릅니다. ‘조영제와 판독료가 포함된 금액인지’, ‘이 금액이 언제부터 적용되는지’를 상담 때 확인하세요.</p>
+      <h3>5) 의원급 가격은 심평원에서 확인</h3>
+      <p>이 사이트의 통계와 병원별 신고 가격 표에는 병원급 이상 의료기관만 담깁니다. 동네 의원·치과의원·한의원의 가격은 심평원이 2026년 9월 3일부터 공개하는 비급여 진료비용 정보에서 <a href="{NP_VERIFY_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>로 확인할 수 있습니다(전체 74,449개 기관, 753개 항목 공개).</p>
+      <h3>6) 내가 볼 병원은 항목 페이지의 병원별 표에서</h3>
+      <p><a href="../index.html#compare">가격 비교 화면</a>에서 항목과 지역·종별 중간값을 본 뒤, 항목 페이지 아래의 ‘병원별 신고 가격’ 표(예: <a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격</a>)에서 시·도, 종별, 세부 항목, 병원명으로 신고 가격과 병원 고지 링크를 확인할 수 있습니다. 정렬은 가나다순이며 순위·추천이 아닙니다. 신고 후 가격이 바뀔 수 있으므로 방문 전에 그 병원의 비급여 고지로 한 번 더 확인하세요.</p>"""
+    return extra
+
+
 def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> dict[str, str]:
     by_id = {it["id"]: it for it in items}
 
@@ -2672,6 +3036,26 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
          "우선합니다. 상담할 때 '이 항목이 비급여로 얼마인지, 재료비·판독료·마취비가 포함인지'를 확인하는 데 "
          "쓰는 것이 적절합니다."),
     ]
+    # 4번째 FAQ — 종별 순서 역전(9절·표 4와 같은 수치)
+    order_all = []
+    for it in items:
+        cl = _cl_prices(it)
+        if len(cl) >= 2:
+            order_all.append((it, cl, max(cl.values()) / min(cl.values())))
+    ranked_all = [r for r in order_all if r[0]["id"] not in CONVERTED_INFO]
+    n_hi_sup = sum(1 for _, cl, _ in ranked_all if _top_classes(cl) == ["상급종합"])
+    n_hi_hosp = sum(1 for _, cl, _ in ranked_all if _top_classes(cl) == ["병원"])
+    cat_cl = _cl_prices(by_id["cataract_iol"]) if "cataract_iol" in by_id else {}
+    dl_cl = _cl_prices(by_id["dreamlens"]) if "dreamlens" in by_id else {}
+    faq.append((
+        "상급종합병원이 항상 가장 비싼가요?",
+        f"아닙니다. 종별 중간값이 2개 이상 공개된 {len(order_all)}개 항목 중 관리급여로 전환된 도수치료를 뺀 "
+        f"{len(ranked_all)}개를 세어 보면, 상급종합병원 중간값이 가장 높은 항목은 {n_hi_sup}개, "
+        f"종별 ‘병원’ 중간값이 가장 높은 항목은 {n_hi_hosp}개입니다. 예를 들어 조절성 인공수정체는 "
+        f"상급종합 {won(cat_cl.get('상급종합'))}, 종합병원 {won(cat_cl.get('종합병원'))}, 병원 {won(cat_cl.get('병원'))}이고, "
+        f"드림렌즈는 상급종합 {won(dl_cl.get('상급종합'))}, 종합병원 {won(dl_cl.get('종합병원'))}, "
+        f"병원 {won(dl_cl.get('병원'))}입니다. 진단서류 4종과 약침술은 종별 중간값이 같았습니다.",
+    ))
     faq_html = "".join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)
 
     # 관련 항목 페이지 (가이드 → 항목 내부 링크) — 고정 목록 대신 분류에서 고른다.
@@ -2707,7 +3091,8 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
     }
     ld_html = ('<script type="application/ld+json">\n'
                + json.dumps(ld, ensure_ascii=False, indent=2) + "\n</script>")
-    return {"tables": tables, "faq": faq_html, "links": links_html, "ld": ld_html}
+    return {"tables": tables, "extra": guide_type_price_extra(items),
+            "faq": faq_html, "links": links_html, "ld": ld_html}
 
 
 def update_hospital_type_price(items: list[dict], sidos: list[str], std: str) -> None:
