@@ -694,10 +694,10 @@ CALC_DESC = {
     "#hair": "총비용 계산기에서 안내받은 수술료·검사비·약제비·기타를 더해 견적 총액을 계산할 수 있습니다.",
 }
 
-# ── P4(2026-12-21): 검색 스니펫 <meta name="description"> 전용 문안 ─────────
+# ── P4(2026-12-21): 검색 스니펫·공유 카드·구조화 데이터 설명 문안 ─────────
 # P4 감사에서 고른 우선 7개 항목(드림렌즈·2인실·무릎 MRI·1인실·HPV·독감·임플란트)만
-# <meta name="description"> 을 새 문안으로 바꾼다. og:description·JSON-LD description 은
-# 기존 item_desc() 결과를 그대로 쓰므로 바뀌지 않는다(승인 범위 = meta description만).
+# <meta name="description"> · og:description · JSON-LD WebPage.description 을 새 문안으로
+# 바꾼다(세 곳 모두 같은 문구). 승인 범위 밖 페이지는 item_desc() 결과가 1글자도 바뀌지 않는다.
 # 금액 자리(중간값·종별·시·도·신고 범위·코드 수)는 빌드할 때 데이터에서 채운다.
 ITEM_META_DESC_TMPL = {
     "dreamlens": (
@@ -1240,13 +1240,12 @@ def item_desc(item: dict) -> str:
 
 
 def item_meta_desc(item: dict) -> str:
-    """P4(2026-12-21): 검색 스니펫 <meta name="description"> 전용 문구.
+    """P4(2026-12-21): 항목 페이지 설명 문구 — <meta description>·og:description·JSON-LD WebPage.description 공통.
 
     · 우선 7개 항목은 ITEM_META_DESC_TMPL 의 새 문안(금액은 데이터에서 채움).
     · 시·도 중간값이 모든 시·도에서 같은 항목은 'A원에서 A원까지' 대신
       'N개 시·도 중간값이 모두 A원으로 같습니다.'로 쓴다.
     · 그 밖의 항목은 item_desc() 와 1글자도 다르지 않다.
-    og:description·JSON-LD description 에는 쓰지 않는다(기존 item_desc 유지).
     """
     s = item.get("stats") or {}
     by = item.get("by_sido") or []
@@ -1412,10 +1411,7 @@ def bottom_tabbar(prefix: str, rel: str) -> str:
 
 
 def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
-         jsonld: dict | list | None = None, tabs: str = "", extra_head: str = "",
-         meta_desc: str | None = None) -> str:
-    # meta_desc 를 따로 주면 <meta name="description"> 만 그 문구를 쓴다(og:description·JSON-LD 는 desc 유지).
-    meta_content = desc if meta_desc is None else meta_desc
+         jsonld: dict | list | None = None, tabs: str = "", extra_head: str = "") -> str:
     ld = ""
     if jsonld is not None:
         ld = ('<script type="application/ld+json">\n'
@@ -1437,7 +1433,7 @@ gtag('js', new Date());
 gtag('config', '{GA_ID}');
 </script>
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(meta_content)}">
+<meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
 <meta name="naver-site-verification" content="{NAVER}" />
 <meta property="og:type" content="{og_type}">
@@ -2280,8 +2276,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                       f'<span class="ic-range-dot" style="left:{pos:.1f}%"></span></div></div>')
 
     title = item_title(item)
-    desc = item_desc(item)
-    meta_desc = item_meta_desc(item)
+    # P4: <meta description>·og:description·JSON-LD WebPage.description 을 같은 새 문구로 맞춘다.
+    #      승인 범위 밖 항목은 item_meta_desc() == item_desc() 라 출력이 바뀌지 않는다.
+    desc = item_meta_desc(item)
 
     faqs = build_faqs(item)
     # 같은 분류 항목만 보여 준다. 없으면 섹션을 숨긴다(다른 분류로 억지로 채우지 않는다).
@@ -2560,7 +2557,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 
     p3_script_tail = ("\n" + P3_SCRIPT) if p3 else ""
     return head(title, desc, url, "../", "article", ld, tabs=tabs_html,
-                extra_head=(P3_STYLE if p3 else ""), meta_desc=meta_desc) + f"""
+                extra_head=(P3_STYLE if p3 else "")) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
     <a href="../">홈</a><span aria-hidden="true">›</span>
