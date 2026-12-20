@@ -75,7 +75,9 @@ FAQ3: dict[str, tuple[str, str]] = {
         "체외충격파와 도수치료를 함께 받으면 어떻게 청구되나요?",
         "두 항목은 각각 비급여로 따로 청구됩니다. 묶음 상품으로 안내받았다면 항목별 단가가 적힌 "
         "견적서를 요청해 이 페이지의 값과 하나씩 비교하세요. 장비 종류와 치료 부위에 따라 "
-        "적용 코드가 달라질 수 있습니다.",
+        "적용 코드가 달라질 수 있습니다. 같은 ‘체외충격파’여도 집중형(초점형)과 방사형은 충격파 "
+        "발생 방식과 도달 깊이가 다른 장비이므로, 장비 방식·치료 부위·권장 총 횟수를 함께 "
+        "확인해 1회 가격과 총액을 나눠 받아 두세요.",
     ),
     "prolo": (
         "증식치료와 프롤로테라피는 같은 시술인가요?",
@@ -125,7 +127,11 @@ FAQ3: dict[str, tuple[str, str]] = {
         "임플란트 1치아 견적에 뼈이식이 포함되나요?",
         "이 페이지의 금액은 수술료와 보철료를 합친 1치아 가격이며, 뼈이식·상악동 거상·발치 "
         "비용은 포함되지 않습니다. 이런 추가 시술이 필요하면 총액이 올라가므로 견적서에서 "
-        "항목을 하나씩 확인하세요.",
+        "항목을 하나씩 확인하세요. 만 65세 이상은 부분 무치악 부위에 한해 평생 2개까지 "
+        "PFM(비귀금속도재관) 또는 지르코니아 크라운으로 건강보험(본인부담률 30%) 적용을 받을 수 "
+        "있고, 완전 무치악·관골 식립·일체형·다른 보철 재료는 시술 전체가 비급여입니다. 급여 "
+        "적용 시에도 고정체(픽스처)·지대주는 별도로 산정되고 맞춤형 지대주는 비급여이므로, "
+        "견적서에서 급여와 비급여를 나눠 확인하세요.",
     ),
     "crown": (
         "크라운 재료를 바꾸면 가격이 얼마나 달라지나요?",
@@ -148,7 +154,10 @@ FAQ3: dict[str, tuple[str, str]] = {
         "대상포진 백신은 1회 접종으로 끝나나요?",
         "백신 종류에 따라 다릅니다. 싱그릭스는 2회, 스카이조스터·조스타박스는 1회 접종입니다. "
         "이 페이지의 대표값은 3개 백신 중간값의 가운데 값이라, 실제 총액은 선택한 백신과 "
-        "접종 횟수로 계산해야 합니다.",
+        "접종 횟수로 계산해야 합니다. 질병관리청 예방접종도우미 기준으로 조스타박스·스카이조스터는 "
+        "50세 이상 성인에게 상완 외측면 피하로 1회, 싱그릭스는 50세 이상 성인(및 18세 이상 "
+        "면역저하자)에게 2~6개월 간격으로 2회 삼각근에 근육주사합니다. 안내받은 금액이 1회 "
+        "가격인지 2회 총액인지, 제품명이 무엇인지 확인하세요.",
     ),
     "flu": (
         "독감 백신은 무료로 맞을 수 있나요?",
@@ -291,6 +300,13 @@ FAQ3: dict[str, tuple[str, str]] = {
         "인레이는 충치 부위만 본떠 채워 넣고, 크라운은 치아 전체를 덮습니다. 손상 범위가 "
         "크면 크라운이 필요합니다. 재료별 가격 차이가 크므로 이 페이지의 재료별 표와 크라운 "
         "페이지를 함께 보세요.",
+    ),
+    "cataract_iol": (
+        "다초점 인공수정체를 쓰면 백내장 수술비 전체가 비급여인가요?",
+        "아닙니다. 백내장 수술 행위는 건강보험(질병군 포괄수가 등)으로 청구되고, 이 페이지의 "
+        "금액은 비급여 치료재료인 조절성 인공수정체 1개의 신고 가격입니다. 일반 단초점 "
+        "인공수정체와는 부담 구조가 다르며, 수술 전 계측·정밀검사, 마취, 수술 후 관리·약제비가 "
+        "이 금액에 포함되는지는 병원마다 다릅니다. 견적서에서 급여와 비급여를 나눠 확인하세요.",
     ),
 }
 
@@ -626,6 +642,7 @@ ITEM_TITLE = {
     "hair_transplant": "모발이식 비용 2026 — 중간값 {m}",
     "resin_filling": "레진 충전 2026 — 1면 중간값 {m}",
     "inlay": "인레이 비용 2026 — 재료별 중간값 {m}",
+    "cataract_iol": "백내장 다초점 인공수정체 2026 — 중간값 {m}",
 }
 
 # 총비용 계산기로 이어지는 항목 (보유 데이터가 계산에 그대로 쓰이는 항목만)
@@ -648,6 +665,11 @@ ITEM_DESC_TMPL = {
         "모발이식 500~1,000모 수술료는 2026년 심평원 공개 기준 전국 중간값 {median}입니다. "
         "상급종합병원 {hi}, 병원 {lo}으로 종별 차이가 크고 검사·약제비는 별도입니다. "
         "안내받은 견적을 항목별로 더해 보는 총비용 계산기도 있습니다."
+    ),
+    "cataract_iol": (
+        "백내장 수술에 쓰는 비급여 조절성 인공수정체(다초점·난시교정 등) 1개의 전국 중간값은 "
+        "{median}입니다. 심평원 비급여 분류 코드별 중간값을 모은 대표값이고, 수술료·검사비는 "
+        "별도입니다. 상급종합 {hi}, 병원 {lo}이며 렌즈별·병원별 신고 가격을 함께 정리했습니다."
     ),
 }
 
@@ -680,6 +702,7 @@ VAR_KIND = {
     "implant": "재료", "inlay": "재료", "crown": "재료",
     "dreamlens": "제품", "shingles": "백신", "flu": "백신",
     "pneumococcal": "백신", "hep_a": "백신", "chickenpox": "백신",
+    "cataract_iol": "렌즈",
 }
 
 
@@ -1679,6 +1702,11 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         cond_items.append(
             "<strong>급여 적용 여부를 확인하세요.</strong> 추나·약침은 진료 내용에 따라 건강보험이 적용될 수 있고, "
             "그때 실제 부담금은 이 비급여 금액과 다릅니다.")
+    if item["id"] == "cataract_iol":
+        cond_items.append(
+            "<strong>이 금액은 렌즈(치료재료) 1개의 비급여 신고 가격입니다.</strong> 백내장 수술 행위(질병군 "
+            "포괄수가 등)와 수술 전 검사·마취·수술 후 관리·약제비는 이 금액에 포함되지 않으므로, "
+            "견적서에서 급여와 비급여 항목을 나눠 확인하세요.")
     cond_html = "".join(f"<li>{c}</li>" for c in cond_items)
 
     calc = CALC_LINK.get(item["id"])
@@ -1977,7 +2005,8 @@ def build_trust_pages(std: str) -> dict[str, str]:
 
 <h2>2. 기준일과 갱신</h2>
 <p>각 항목 페이지에 표시한 기준일은 심평원 응답에 포함된 <code>stdDate</code> 값입니다. 이번 판은
-2026-12-02와 2026-12-07 응답을 항목 단위로 합쳤고, 가장 최근 기준일은 <strong>{dot(std)}</strong>입니다.
+2026-12-02와 2026-12-07 응답으로 40개 항목을 구성했고, 2026-12-20에 추가한 조절성 인공수정체 항목은
+2026-12-20 응답을 썼습니다. 가장 최근 기준일은 <strong>{dot(std)}</strong>입니다.
 한 페이지 안에서 기준일이 다른 값을 섞지는 않으며, 항목의 기준일은 그 페이지 상단에 표시합니다.
 비급여 가격은 병원이 바꿀 수 있고 변경분은 다음 공개 때 반영되므로, 방문 전에 해당 병원의 고지로
 확인하는 것이 가장 정확합니다.
@@ -2003,7 +2032,8 @@ def build_trust_pages(std: str) -> dict[str, str]:
 판단하는 것은 권하지 않습니다.</p>
 
 <h2>6. 병원별 신고 가격 표</h2>
-<p>2026년 12월 19일부터 40개 항목 페이지에 <strong>병원별 신고 가격</strong> 표를 함께 싣습니다.
+<p>2026년 12월 19일부터 {ht['items']}개 항목 페이지에 <strong>병원별 신고 가격</strong> 표를 함께 싣습니다
+(2026년 12월 20일 조절성 인공수정체 항목 추가).
 같은 오픈API의 항목별 병원 목록(<code>getNonPaymentItemHospList2</code>)에서 받은 자료로, 병원급 이상 의료기관
 {ht['hospitals']:,}곳이 심평원에 신고한 {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드)입니다.
 병원별 <code>minPrc</code>~<code>maxPrc</code> 금액과 적용일(<code>adtFrDd</code>, {ht['adt_min']}~{ht['adt_max']}, 병원·항목마다 다름)을
@@ -2028,7 +2058,9 @@ def build_trust_pages(std: str) -> dict[str, str]:
 </ul>
 
 <h2>8. 확인되지 않은 정보는 싣지 않습니다</h2>
-<p>오픈API에 없는 항목(예: CT, 틀니, 백내장 수술)은 페이지를 만들지 않았습니다. 검색 수요가 있어도
+<p>오픈API에 없는 항목(예: CT, 틀니, 백내장 수술 행위)은 페이지를 만들지 않았습니다. 백내장 수술에 쓰는
+비급여 치료재료인 조절성 인공수정체는 심평원 비급여 분류 ‘치료재료/조절성 인공수정체’ 코드가 통계와
+병원별 목록에 공개되어 있어 41번째 항목으로 싣습니다. 검색 수요가 있어도
 자료가 없으면 임의 수치를 만들지 않는 것이 이 사이트의 원칙입니다.</p>
 
 <p class="ic-links-inline"><a href="corrections.html">오류를 발견하셨나요? 정정 요청</a> ·
@@ -2439,6 +2471,8 @@ def update_home(items: list[dict]) -> None:
 
     # 소개 문구: 20개 → n개 (남아 있는 경우)
     text = text.replace("비급여 20개 항목", f"비급여 {n}개 항목")
+    # 제목·설명(og:description 포함)의 '40개 비급여 항목' 같은 항목 수도 실제 개수로 맞춘다.
+    text = re.sub(r"\d+개 비급여 항목", f"{n}개 비급여 항목", text)
     path.write_text(text, encoding="utf-8")
 
 
@@ -2454,6 +2488,36 @@ def update_about(items: list[dict], std: str) -> None:
     row = f'<tr><td>항목</td><td>{esc(summary)}</td></tr>'
     text = re.sub(r"<tr><td>항목</td><td>.*?</td></tr>", row, text, count=1)
     text = text.replace("<td>20개 — 도수치료", "<td>37개 — 도수치료")
+    # 항목 수·병원별 표 합계·적용일을 manifest 와 맞춘다(손으로 고치지 않는다).
+    ht = hosp_totals()
+    text = re.sub(r"\d+개 항목 페이지의 ‘병원별 신고 가격’ 표에 실었습니다",
+                  f"{ht['items']}개 항목 페이지의 ‘병원별 신고 가격’ 표에 실었습니다", text)
+    text = re.sub(r"\d+개 항목 페이지 아래의 ‘병원별 신고 가격’ 표",
+                  f"{ht['items']}개 항목 페이지 아래의 ‘병원별 신고 가격’ 표", text)
+    text = re.sub(r"<strong>전국 [\d,]+곳 · [\d,]+건</strong>\(\d+개 항목·\d+개 코드\)",
+                  f"<strong>전국 {ht['hospitals']:,}곳 · {ht['rows']:,}건</strong>"
+                  f"({ht['items']}개 항목·{ht['codes']}개 코드)", text)
+    text = re.sub(r"— \d+개 항목·\d+개 코드, 전국 [\d,]+곳·[\d,]+건",
+                  f"— {ht['items']}개 항목·{ht['codes']}개 코드, "
+                  f"전국 {ht['hospitals']:,}곳·{ht['rows']:,}건", text)
+    text = re.sub(r"0원으로 신고된 \d+건", f"0원으로 신고된 {ht['zero']}건", text)
+    text = re.sub(r"\d{4}-\d{2}-\d{2}~\d{4}-\d{2}-\d{2}",
+                  f"{ht['adt_min']}~{ht['adt_max']}", text)
+    # 새 백내장 항목을 '이 API에 없는 항목' 예시에서 빼고 설명을 고친다.
+    text = re.sub(
+        r"<td>이 API에 없는 항목</td><td>.*?</td>",
+        "<td>이 API에 없는 항목</td><td>CT(전산화단층촬영), 틀니, 백내장 수술 행위는 공개 항목에 없어 "
+        "싣지 않았습니다. 백내장 수술에 쓰는 비급여 치료재료인 조절성 인공수정체는 심평원 비급여 "
+        "분류 ‘치료재료/조절성 인공수정체’ 코드가 통계와 병원별 목록에 공개되어 있어 41번째 항목으로 "
+        "싣습니다. 없는 자료를 만들지 않는다는 원칙은 같습니다</td>",
+        text, count=1)
+    try:
+        rd = datetime.strptime(REVISION, "%Y-%m-%d")
+        text = re.sub(r"(<p class=\"meta-line\"[^>]*>최초 작성 [^<]*?· 최근 수정 )[^<]+(</p>)",
+                      lambda m: m.group(1) + f"{rd.year}년 {rd.month}월 {rd.day}일" + m.group(2),
+                      text, count=1)
+    except ValueError:
+        pass
     path.write_text(text, encoding="utf-8")
 
 
@@ -2573,8 +2637,8 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
       </section>
 
       <section aria-labelledby="htp-t3">
-        <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — 40개 항목 중 상위 10</h3>
-        <p>40개 항목 중 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
+        <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — {len(items)}개 항목 중 상위 10</h3>
+        <p>{len(items)}개 항목 중 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
         <div class="table-wrap">
           <table>
             <caption class="sr-only">종별 중간값 격차가 큰 비급여 항목 10개</caption>
@@ -2674,7 +2738,9 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "## 자료 기준",
         "- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
         "- 라이선스: 공공누리 제1유형(출처표시)",
-        f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, 2026-12-02~2026-12-07 공개분(항목별 기준일 상이)",
+        f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, "
+        f"{min((it.get('standard_date') or '' for it in items), default='')}~"
+        f"{max((it.get('standard_date') or '' for it in items), default='')} 공개분(항목별 기준일 상이)",
         f"- 병원별 신고 가격: 병원급 이상 {ht['hospitals']:,}곳 · {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드), "
         f"적용일 {ht['adt_min']}~{ht['adt_max']} (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음",
         "- 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.",
@@ -2723,7 +2789,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "## 인용할 때",
         "- 요약 수치(요약 카드·시·도·종별 표)는 지역·종별 중간값이고, 항목 페이지의 ‘병원별 신고 가격’ 표는 개별 병원이 신고한 최저~최고 금액입니다.",
         "- 중간값 기준으로 인용하고, 평균은 비싼 병원의 영향을 받는다는 점을 함께 적어 주세요.",
-        "- 병원별 가격을 지역 통계처럼 일반화하지 말고, 적용일(2026-09-03~2026-11-30, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
+        f"- 병원별 가격을 지역 통계처럼 일반화하지 말고, 적용일({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
         "",
     ]
     (SITE / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
@@ -2899,8 +2965,8 @@ def main() -> int:
 
     np_check_guide_anchors()
     slugs = [it.get("slug") or it["id"] for it in items]
-    if len(EDITORIAL) != 40 or set(EDITORIAL) != set(slugs):
-        raise SystemExit("data/editorial.json 키가 항목 40개와 일치하지 않습니다")
+    if len(EDITORIAL) != len(items) or set(EDITORIAL) != set(slugs):
+        raise SystemExit(f"data/editorial.json 키가 항목 {len(items)}개와 일치하지 않습니다")
     np_rows = {}
     for it in items:
         slug = it.get("slug") or it["id"]

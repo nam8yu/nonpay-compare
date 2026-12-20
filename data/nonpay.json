@@ -1,14 +1,14 @@
 {
  "meta": {
   "schema": 2,
-  "generated_at": "2026-12-02T21:16:46+09:00",
-  "generated_date": "2026-12-02",
+  "generated_at": "2026-12-20T17:48:48+09:00",
+  "generated_date": "2026-12-20",
   "source": "건강보험심사평가원_비급여진료비정보조회서비스",
   "source_url": "https://www.data.go.kr/data/15001700/openapi.do",
   "license": "공공누리 제1유형(출처표시)",
   "scope_note": "건강보험심사평가원이 의료법 제45조의2에 따라 조사·공개한 병원급 이상 의료기관의 비급여 진료비 통계입니다. 동네 의원·치과의원·한의원은 포함되지 않습니다.",
   "sample_mode": false,
-  "item_count": 40,
+  "item_count": 41,
   "category_count": 10,
   "categories": [
    "재활·물리치료",
@@ -46,10 +46,11 @@
    "종합병원",
    "병원"
   ],
-  "standard_date": "2026-12-07",
+  "standard_date": "2026-12-20",
   "standard_dates": [
    "2026-12-02",
-   "2026-12-07"
+   "2026-12-07",
+   "2026-12-20"
   ],
   "skipped_items": [],
   "method": "심평원이 공개하는 지역·종별 통계의 중간값(middAvg)과 평균(prcAvg), 신고된 최저·최고(prcMin/prcMax)를 그대로 옮겼습니다. 한 항목에 코드가 여러 개(제품·재료·부위)면 각 코드의 중간값을 모아 그 중앙값을 대표값으로 씁니다.",
@@ -58,7 +59,7 @@
    "nonpay.json",
    "nonpay_add.json"
   ],
-  "basis_note": "항목마다 심평원 응답의 기준일이 다를 수 있습니다. 각 항목 페이지 상단에 그 항목의 기준일을 표시합니다. 이번 판은 2026-12-02와 2026-12-07 응답을 항목 단위로 합쳤습니다."
+  "basis_note": "항목마다 심평원 응답의 기준일이 다를 수 있습니다. 각 항목 페이지 상단에 그 항목의 기준일을 표시합니다. 2026-12-02와 2026-12-07 응답으로 40개 항목을 구성했고, 2026-12-20에 추가한 조절성 인공수정체 항목은 2026-12-20 응답입니다."
  },
  "items": [
   {
@@ -7433,6 +7434,985 @@
      "avg": 491573,
      "min": 150000,
      "max": 1200000
+    }
+   ]
+  },
+  {
+   "id": "cataract_iol",
+   "slug": "cataract-multifocal",
+   "name": "조절성 인공수정체 (다초점·난시교정 등)",
+   "category": "안과",
+   "unit": "1개",
+   "codes": [
+    "BI0200DB",
+    "BI0200DU",
+    "BI0200EB",
+    "BI0200FD",
+    "BI0200HM",
+    "BI0200IT",
+    "BI0200LN",
+    "BI0200MJ",
+    "BI0201DB",
+    "BI0201FD",
+    "BI0201HM",
+    "BI0201IR",
+    "BI0201IT",
+    "BI0201KU",
+    "BI0201OZ",
+    "BI0201TE",
+    "BI0201VD",
+    "BI0201VG",
+    "BI0201WX",
+    "BI0201XQ",
+    "BI0201YX",
+    "BI0202CY",
+    "BI0202DU",
+    "BI0202EY",
+    "BI0202HM",
+    "BI0202HY",
+    "BI0202IT",
+    "BI0202KU",
+    "BI0202OZ",
+    "BI0202WX",
+    "BI0202XQ",
+    "BI0202YX",
+    "BI0203CY",
+    "BI0203EY",
+    "BI0203HM",
+    "BI0203HY",
+    "BI0203KU",
+    "BI0203OZ",
+    "BI0203XQ",
+    "BI0203YX",
+    "BI0204CY",
+    "BI0204EB",
+    "BI0204HM",
+    "BI0204HY",
+    "BI0204KU",
+    "BI0204LN",
+    "BI0204NK",
+    "BI0204OZ",
+    "BI0204TE",
+    "BI0204XQ",
+    "BI0204YX",
+    "BI0205EB",
+    "BI0205HM",
+    "BI0205HY",
+    "BI0205LN",
+    "BI0205NK",
+    "BI0205OZ",
+    "BI0205TE",
+    "BI0205YX",
+    "BI0206HA",
+    "BI0206LN",
+    "BI0206OZ",
+    "BI0206YX",
+    "BI0207LN",
+    "BI0207OZ",
+    "BI0208EB",
+    "BI0208LN",
+    "BI0209EB",
+    "BI0209LN",
+    "BI0210EB",
+    "BI0210ND",
+    "BI0211EB",
+    "BI0212EB",
+    "BI0212LN",
+    "BI0213EB",
+    "BI0213LN",
+    "BI0214EB",
+    "BI0214LN",
+    "BI0215EB",
+    "BI0215LN"
+   ],
+   "official_name": "치료재료/조절성 인공수정체",
+   "note": "백내장 수술에 쓰는 비급여 치료재료입니다. 심평원 비급여 분류 '치료재료/조절성 인공수정체'에 다초점·삼초점·연속초점(EDOF)·난시교정용 등의 렌즈 코드가 함께 들어 있습니다. 백내장 수술 행위는 건강보험(질병군 포괄수가 등)으로 청구되지만 이 분류의 인공수정체는 비급여로 별도 부담하며, 수술 전 정밀검사·마취·수술 후 관리·약제비가 렌즈 가격에 포함되는지는 병원마다 다르므로 견적서에서 급여와 비급여를 나눠 확인하세요. 여기 대표값은 공개된 코드별 중간값의 중앙값입니다.",
+   "standard_date": "2026-12-20",
+   "stats": {
+    "median": 1797145,
+    "avg": 1985818,
+    "min": 412500,
+    "max": 7301950,
+    "n": 80,
+    "basis": "variant_median",
+    "code_count": 80
+   },
+   "by_sido": [
+    {
+     "sido": "서울",
+     "median": 1793849,
+     "avg": 1865328,
+     "min": 412500,
+     "max": 7301950,
+     "n": 64
+    },
+    {
+     "sido": "부산",
+     "median": 1960000,
+     "avg": 2006256,
+     "min": 478500,
+     "max": 5783200,
+     "n": 54
+    },
+    {
+     "sido": "대구",
+     "median": 1559000,
+     "avg": 1795100,
+     "min": 471900,
+     "max": 4800000,
+     "n": 50
+    },
+    {
+     "sido": "인천",
+     "median": 1600000,
+     "avg": 1654364,
+     "min": 565800,
+     "max": 3800000,
+     "n": 45
+    },
+    {
+     "sido": "대전",
+     "median": 1987657,
+     "avg": 2231735,
+     "min": 468000,
+     "max": 4294290,
+     "n": 48
+    },
+    {
+     "sido": "울산",
+     "median": 2258088,
+     "avg": 2258088,
+     "min": 450450,
+     "max": 6000000,
+     "n": 38
+    },
+    {
+     "sido": "세종",
+     "median": 1549625,
+     "avg": 1549625,
+     "min": 646076,
+     "max": 2332200,
+     "n": 20
+    },
+    {
+     "sido": "경기",
+     "median": 1736000,
+     "avg": 1730854,
+     "min": 440000,
+     "max": 5300550,
+     "n": 66
+    },
+    {
+     "sido": "강원",
+     "median": 1652420,
+     "avg": 1719410,
+     "min": 462000,
+     "max": 2923000,
+     "n": 31
+    },
+    {
+     "sido": "충북",
+     "median": 835160,
+     "avg": 835160,
+     "min": 471900,
+     "max": 2271060,
+     "n": 11
+    },
+    {
+     "sido": "충남",
+     "median": 2039400,
+     "avg": 2077086,
+     "min": 462000,
+     "max": 6580000,
+     "n": 38
+    },
+    {
+     "sido": "전북",
+     "median": 2300000,
+     "avg": 2300000,
+     "min": 513000,
+     "max": 3563900,
+     "n": 29
+    },
+    {
+     "sido": "전남광주",
+     "median": 2497145,
+     "avg": 2294290,
+     "min": 500000,
+     "max": 5000000,
+     "n": 49
+    },
+    {
+     "sido": "경북",
+     "median": 1674000,
+     "avg": 1674000,
+     "min": 500000,
+     "max": 4000000,
+     "n": 39
+    },
+    {
+     "sido": "경남",
+     "median": 1553592,
+     "avg": 1505098,
+     "min": 417450,
+     "max": 3100000,
+     "n": 36
+    },
+    {
+     "sido": "제주",
+     "median": 1667500,
+     "avg": 1667500,
+     "min": 570570,
+     "max": 2530000,
+     "n": 7
+    }
+   ],
+   "by_cl": [
+    {
+     "cl": "상급종합",
+     "median": 1540645,
+     "avg": 1533782,
+     "min": 412500,
+     "max": 3500000,
+     "n": 64
+    },
+    {
+     "cl": "종합병원",
+     "median": 1905500,
+     "avg": 1918422,
+     "min": 429000,
+     "max": 6580000,
+     "n": 74
+    },
+    {
+     "cl": "병원",
+     "median": 2500000,
+     "avg": 2692191,
+     "min": 500000,
+     "max": 7301950,
+     "n": 65
+    }
+   ],
+   "variants": [
+    {
+     "code": "BI0200IT",
+     "name": "S-FLEX",
+     "official_name": "치료재료/조절성 인공수정체/S-FLEX",
+     "median": 502260,
+     "avg": 523367,
+     "min": 497840,
+     "max": 570000
+    },
+    {
+     "code": "BI0214EB",
+     "name": "클라레온 토릭",
+     "official_name": "치료재료/조절성 인공수정체/클라레온 토릭",
+     "median": 520000,
+     "avg": 676289,
+     "min": 412500,
+     "max": 1794290
+    },
+    {
+     "code": "BI0207LN",
+     "name": "TECNIS EYHANCE IOL, TECNIS EYHANCE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS EYHANCE IOL, TECNIS EYHANCE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "median": 582200,
+     "avg": 743104,
+     "min": 440000,
+     "max": 3300000
+    },
+    {
+     "code": "BI0202XQ",
+     "name": "VISTOR/BUNNYLENS TR",
+     "official_name": "치료재료/조절성 인공수정체/VISTOR/BUNNYLENS TR",
+     "median": 600000,
+     "avg": 600000,
+     "min": 600000,
+     "max": 600000
+    },
+    {
+     "code": "BI0201IT",
+     "name": "EYELIKE K-FLEX TORIC",
+     "official_name": "치료재료/조절성 인공수정체/EYELIKE K-FLEX TORIC",
+     "median": 601250,
+     "avg": 601250,
+     "min": 530000,
+     "max": 672500
+    },
+    {
+     "code": "BI0202HY",
+     "name": "ARTIS T PL E",
+     "official_name": "치료재료/조절성 인공수정체/ARTIS T PL E",
+     "median": 720645,
+     "avg": 838704,
+     "min": 625000,
+     "max": 1794290
+    },
+    {
+     "code": "BI0204EB",
+     "name": "ACRYSOF IQ TORIC NATURAL IOL(T2-T5)",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ TORIC NATURAL IOL(T2-T5)",
+     "median": 779950,
+     "avg": 863358,
+     "min": 600000,
+     "max": 1750000
+    },
+    {
+     "code": "BI0205EB",
+     "name": "ACRYSOF IQ TORIC NATURAL IOL (T6-T9)",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ TORIC NATURAL IOL (T6-T9)",
+     "median": 780000,
+     "avg": 860325,
+     "min": 653400,
+     "max": 1750000
+    },
+    {
+     "code": "BI0200MJ",
+     "name": "FULLRANGE",
+     "official_name": "치료재료/조절성 인공수정체/FULLRANGE",
+     "median": 800000,
+     "avg": 800000,
+     "min": 800000,
+     "max": 800000
+    },
+    {
+     "code": "BI0202OZ",
+     "name": "AT TORBI 709M",
+     "official_name": "치료재료/조절성 인공수정체/AT TORBI 709M",
+     "median": 800000,
+     "avg": 878708,
+     "min": 500000,
+     "max": 1794290
+    },
+    {
+     "code": "BI0200LN",
+     "name": "TECNIS EYHANCE TORIC II IOL, TECNIS EYHANCE TORIC II IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS EYHANCE TORIC II IOL, TECNIS EYHANCE TORIC II IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "median": 814206,
+     "avg": 946053,
+     "min": 600600,
+     "max": 3300000
+    },
+    {
+     "code": "BI0204LN",
+     "name": "TECNIS TORIC 1-PIECE INTRAOCULAR LENS(IOL), TECNIS TORIC II 1-PIECE IOL",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS TORIC 1-PIECE INTRAOCULAR LENS(IOL), TECNIS TORIC II 1-PIECE IOL",
+     "median": 817500,
+     "avg": 867679,
+     "min": 503878,
+     "max": 1750000
+    },
+    {
+     "code": "BI0204NK",
+     "name": "ENVISTA TORIC MX60T",
+     "official_name": "치료재료/조절성 인공수정체/ENVISTA TORIC MX60T",
+     "median": 858000,
+     "avg": 990977,
+     "min": 500000,
+     "max": 2800000
+    },
+    {
+     "code": "BI0202CY",
+     "name": "ANKORIS",
+     "official_name": "치료재료/조절성 인공수정체/ANKORIS",
+     "median": 900000,
+     "avg": 875000,
+     "min": 500000,
+     "max": 1250000
+    },
+    {
+     "code": "BI0203CY",
+     "name": "ISOPURE",
+     "official_name": "치료재료/조절성 인공수정체/ISOPURE",
+     "median": 900000,
+     "avg": 978808,
+     "min": 458220,
+     "max": 2000000
+    },
+    {
+     "code": "BI0201VG",
+     "name": "HOYA VIVINEX™ TORIC MULTISERT™",
+     "official_name": "치료재료/조절성 인공수정체/HOYA VIVINEX™ TORIC MULTISERT™",
+     "median": 900900,
+     "avg": 857487,
+     "min": 500000,
+     "max": 1250000
+    },
+    {
+     "code": "BI0202IT",
+     "name": "EYELIKE S-FLEX TORIC",
+     "official_name": "치료재료/조절성 인공수정체/EYELIKE S-FLEX TORIC",
+     "median": 911000,
+     "avg": 911000,
+     "min": 902000,
+     "max": 920000
+    },
+    {
+     "code": "BI0200FD",
+     "name": "SYNTHESIS PLUS",
+     "official_name": "치료재료/조절성 인공수정체/SYNTHESIS PLUS",
+     "median": 980000,
+     "avg": 1312473,
+     "min": 660000,
+     "max": 3000000
+    },
+    {
+     "code": "BI0201YX",
+     "name": "PRECIZON TORIC 565",
+     "official_name": "치료재료/조절성 인공수정체/PRECIZON TORIC 565",
+     "median": 1000000,
+     "avg": 1056702,
+     "min": 500000,
+     "max": 1794290
+    },
+    {
+     "code": "BI0205YX",
+     "name": "PRECIZON GO",
+     "official_name": "치료재료/조절성 인공수정체/PRECIZON GO",
+     "median": 1000000,
+     "avg": 1046354,
+     "min": 457200,
+     "max": 1794290
+    },
+    {
+     "code": "BI0205NK",
+     "name": "LUXSMART (YSMART)",
+     "official_name": "치료재료/조절성 인공수정체/LUXSMART (YSMART)",
+     "median": 1001000,
+     "avg": 1140210,
+     "min": 1001000,
+     "max": 2994290
+    },
+    {
+     "code": "BI0213EB",
+     "name": "클라레온 비비티",
+     "official_name": "치료재료/조절성 인공수정체/클라레온 비비티",
+     "median": 1032000,
+     "avg": 1502744,
+     "min": 513000,
+     "max": 4789910
+    },
+    {
+     "code": "BI0204CY",
+     "name": "ISOPURE SERENITY TORIC",
+     "official_name": "치료재료/조절성 인공수정체/ISOPURE SERENITY TORIC",
+     "median": 1056000,
+     "avg": 1125004,
+     "min": 715270,
+     "max": 1994290
+    },
+    {
+     "code": "BI0203HM",
+     "name": "SULCOFLEX ASPHERIC",
+     "official_name": "치료재료/조절성 인공수정체/SULCOFLEX ASPHERIC",
+     "median": 1093520,
+     "avg": 1148828,
+     "min": 1057300,
+     "max": 1350970
+    },
+    {
+     "code": "BI0201HM",
+     "name": "T-FLEX ASPHERIC TORIC",
+     "official_name": "치료재료/조절성 인공수정체/T-FLEX ASPHERIC TORIC",
+     "median": 1094175,
+     "avg": 1094175,
+     "min": 591750,
+     "max": 1596600
+    },
+    {
+     "code": "BI0206YX",
+     "name": "PRECIZON GO TORIC",
+     "official_name": "치료재료/조절성 인공수정체/PRECIZON GO TORIC",
+     "median": 1100000,
+     "avg": 1205998,
+     "min": 751840,
+     "max": 2000000
+    },
+    {
+     "code": "BI0215EB",
+     "name": "클라레온 비비티 토릭",
+     "official_name": "치료재료/조절성 인공수정체/클라레온 비비티 토릭",
+     "median": 1168950,
+     "avg": 1573403,
+     "min": 962500,
+     "max": 4789910
+    },
+    {
+     "code": "BI0201FD",
+     "name": "SYNTHESIS PLUS TORIC",
+     "official_name": "치료재료/조절성 인공수정체/SYNTHESIS PLUS TORIC",
+     "median": 1190000,
+     "avg": 1249929,
+     "min": 715000,
+     "max": 2300000
+    },
+    {
+     "code": "BI0205OZ",
+     "name": "AT LARA 829MP",
+     "official_name": "치료재료/조절성 인공수정체/AT LARA 829MP",
+     "median": 1300000,
+     "avg": 1388199,
+     "min": 558800,
+     "max": 2894290
+    },
+    {
+     "code": "BI0202YX",
+     "name": "ARTISAN",
+     "official_name": "치료재료/조절성 인공수정체/ARTISAN",
+     "median": 1379900,
+     "avg": 1415240,
+     "min": 1000000,
+     "max": 3500000
+    },
+    {
+     "code": "BI0201IR",
+     "name": "SBL-3",
+     "official_name": "치료재료/조절성 인공수정체/SBL-3",
+     "median": 1481000,
+     "avg": 1576917,
+     "min": 643500,
+     "max": 3000000
+    },
+    {
+     "code": "BI0200HM",
+     "name": "RAYONE EMV TORIC, 다초점 인공수정체, RAO210T",
+     "official_name": "치료재료/조절성 인공수정체/RAYONE EMV TORIC, 다초점 인공수정체, RAO210T",
+     "median": 1500000,
+     "avg": 1500000,
+     "min": 1500000,
+     "max": 1500000
+    },
+    {
+     "code": "BI0202EY",
+     "name": "FIL 611PV",
+     "official_name": "치료재료/조절성 인공수정체/FIL 611PV",
+     "median": 1500000,
+     "avg": 1420000,
+     "min": 1000000,
+     "max": 1760000
+    },
+    {
+     "code": "BI0212LN",
+     "name": "테크니스 퓨어SEE",
+     "official_name": "치료재료/조절성 인공수정체/테크니스 퓨어SEE",
+     "median": 1600500,
+     "avg": 1816209,
+     "min": 1014750,
+     "max": 4789910
+    },
+    {
+     "code": "BI0201DB",
+     "name": "VIVINEX™ GEMETRIC™, VIVINEX™ GEMETRIC™ PLUS",
+     "official_name": "치료재료/조절성 인공수정체/VIVINEX™ GEMETRIC™, VIVINEX™ GEMETRIC™ PLUS",
+     "median": 1611610,
+     "avg": 2195148,
+     "min": 1210000,
+     "max": 5810950
+    },
+    {
+     "code": "BI0200DU",
+     "name": "INFO IOL",
+     "official_name": "치료재료/조절성 인공수정체/INFO IOL",
+     "median": 1644000,
+     "avg": 1644000,
+     "min": 1310000,
+     "max": 1978000
+    },
+    {
+     "code": "BI0206OZ",
+     "name": "AT LARA TORIC 929M(P)",
+     "official_name": "치료재료/조절성 인공수정체/AT LARA TORIC 929M(P)",
+     "median": 1675000,
+     "avg": 1599757,
+     "min": 770000,
+     "max": 2894290
+    },
+    {
+     "code": "BI0213LN",
+     "name": "테크니스 퓨어SEE 토릭",
+     "official_name": "치료재료/조절성 인공수정체/테크니스 퓨어SEE 토릭",
+     "median": 1683000,
+     "avg": 1844283,
+     "min": 1100000,
+     "max": 3300000
+    },
+    {
+     "code": "BI0209EB",
+     "name": "ACRYSOF IQ VIVITY EXTENDED VISION IOL",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ VIVITY EXTENDED VISION IOL",
+     "median": 1712000,
+     "avg": 2158310,
+     "min": 1353000,
+     "max": 6080000
+    },
+    {
+     "code": "BI0201TE",
+     "name": "TELEON MULTIFOCAL IOL GROUP",
+     "official_name": "치료재료/조절성 인공수정체/TELEON MULTIFOCAL IOL GROUP",
+     "median": 1794290,
+     "avg": 1918973,
+     "min": 859710,
+     "max": 4294290
+    },
+    {
+     "code": "BI0202HM",
+     "name": "SULCOFLEX TORIC",
+     "official_name": "치료재료/조절성 인공수정체/SULCOFLEX TORIC",
+     "median": 1800000,
+     "avg": 2191000,
+     "min": 1773000,
+     "max": 3000000
+    },
+    {
+     "code": "BI0210EB",
+     "name": "ACRYSOF IQ VIVITY TORIC",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ VIVITY TORIC",
+     "median": 1800000,
+     "avg": 2000265,
+     "min": 1353000,
+     "max": 6000000
+    },
+    {
+     "code": "BI0203HY",
+     "name": "ARTIS PL M",
+     "official_name": "치료재료/조절성 인공수정체/ARTIS PL M",
+     "median": 1874000,
+     "avg": 2675738,
+     "min": 1144000,
+     "max": 5810950
+    },
+    {
+     "code": "BI0201OZ",
+     "name": "AT. LISA 809M",
+     "official_name": "치료재료/조절성 인공수정체/AT. LISA 809M",
+     "median": 1974395,
+     "avg": 1890132,
+     "min": 966000,
+     "max": 2500000
+    },
+    {
+     "code": "BI0204TE",
+     "name": "TELEON MULTIFOCAL TORIC IOL GROUP",
+     "official_name": "치료재료/조절성 인공수정체/TELEON MULTIFOCAL TORIC IOL GROUP",
+     "median": 2006000,
+     "avg": 2245764,
+     "min": 1300000,
+     "max": 3850000
+    },
+    {
+     "code": "BI0201VD",
+     "name": "TECNIS MULTIFOCAL TORIC 1-PIECE INTRAOCULAR LENSE(IOL)",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS MULTIFOCAL TORIC 1-PIECE INTRAOCULAR LENSE(IOL)",
+     "median": 2106089,
+     "avg": 1971372,
+     "min": 994290,
+     "max": 2340000
+    },
+    {
+     "code": "BI0205LN",
+     "name": "TECNIS SYMFONY EXTENDED RANGE OF VISION IOL, TECNIS SYMFONY PLUS EXTENDED RANGE OF VISION IOL",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS SYMFONY EXTENDED RANGE OF VISION IOL, TECNIS SYMFONY PLUS EXTENDED RANGE OF VISION IOL",
+     "median": 2160000,
+     "avg": 2500322,
+     "min": 1201750,
+     "max": 5810950
+    },
+    {
+     "code": "BI0200DB",
+     "name": "VIVINEX™ GEMETRIC™ TORIC, VIVINEX™ GEMETRIC™ PLUS TORIC",
+     "official_name": "치료재료/조절성 인공수정체/VIVINEX™ GEMETRIC™ TORIC, VIVINEX™ GEMETRIC™ PLUS TORIC",
+     "median": 2200000,
+     "avg": 2245023,
+     "min": 1315270,
+     "max": 3800000
+    },
+    {
+     "code": "BI0204HM",
+     "name": "RAYONE TRIFOCAL (RAO603F)",
+     "official_name": "치료재료/조절성 인공수정체/RAYONE TRIFOCAL (RAO603F)",
+     "median": 2200000,
+     "avg": 2410967,
+     "min": 1752900,
+     "max": 3280000
+    },
+    {
+     "code": "BI0208EB",
+     "name": "ACRYSOF IQ PANOPTIX PRESBYOPIA-CORRECTING IOL",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ PANOPTIX PRESBYOPIA-CORRECTING IOL",
+     "median": 2203640,
+     "avg": 2413036,
+     "min": 1723340,
+     "max": 5810950
+    },
+    {
+     "code": "BI0203XQ",
+     "name": "INTENSITY BN/INTENSITY SL(BI0203XQ)",
+     "official_name": "치료재료/조절성 인공수정체/INTENSITY BN/INTENSITY SL(BI0203XQ)",
+     "median": 2250000,
+     "avg": 2817904,
+     "min": 1415700,
+     "max": 6080000
+    },
+    {
+     "code": "BI0204YX",
+     "name": "PRECIZON PRESBYOPIC TORIC",
+     "official_name": "치료재료/조절성 인공수정체/PRECIZON PRESBYOPIC TORIC",
+     "median": 2294290,
+     "avg": 2790644,
+     "min": 1000000,
+     "max": 5300000
+    },
+    {
+     "code": "BI0201KU",
+     "name": "FINEVISION, POD F",
+     "official_name": "치료재료/조절성 인공수정체/FINEVISION, POD F",
+     "median": 2300000,
+     "avg": 2632217,
+     "min": 1560000,
+     "max": 5810950
+    },
+    {
+     "code": "BI0203OZ",
+     "name": "AT LISA 839MP",
+     "official_name": "치료재료/조절성 인공수정체/AT LISA 839MP",
+     "median": 2300000,
+     "avg": 2611898,
+     "min": 1540000,
+     "max": 6080000
+    },
+    {
+     "code": "BI0204HY",
+     "name": "ARTIS SYMBIOSE PLUS",
+     "official_name": "치료재료/조절성 인공수정체/ARTIS SYMBIOSE PLUS",
+     "median": 2300000,
+     "avg": 2539703,
+     "min": 1978000,
+     "max": 4580000
+    },
+    {
+     "code": "BI0204XQ",
+     "name": "INTENSITY TORIC EZ",
+     "official_name": "치료재료/조절성 인공수정체/INTENSITY TORIC EZ",
+     "median": 2300000,
+     "avg": 2303845,
+     "min": 1415700,
+     "max": 3394290
+    },
+    {
+     "code": "BI0211EB",
+     "name": "클라레온 팬옵틱스",
+     "official_name": "치료재료/조절성 인공수정체/클라레온 팬옵틱스",
+     "median": 2300000,
+     "avg": 2656059,
+     "min": 1552500,
+     "max": 7301950
+    },
+    {
+     "code": "BI0208LN",
+     "name": "TECNIS SYNERGY OPTIBLUE IOL, TECNIS SYNERGY OPTIBLUE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS SYNERGY OPTIBLUE IOL, TECNIS SYNERGY OPTIBLUE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "median": 2304000,
+     "avg": 2700597,
+     "min": 1644500,
+     "max": 5810950
+    },
+    {
+     "code": "BI0214LN",
+     "name": "테크니스 오디세이",
+     "official_name": "치료재료/조절성 인공수정체/테크니스 오디세이",
+     "median": 2323000,
+     "avg": 2703677,
+     "min": 1699500,
+     "max": 5400000
+    },
+    {
+     "code": "BI0209LN",
+     "name": "TECNIS SYNERGY TORIC II OPTIBLUE IOL, TECNIS SYNERGY TORIC II OPTIBLUE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS SYNERGY TORIC II OPTIBLUE IOL, TECNIS SYNERGY TORIC II OPTIBLUE IOL WITH TECNIS SIMPLICITY DELIVERY SYSTEM",
+     "median": 2325000,
+     "avg": 2607695,
+     "min": 1885180,
+     "max": 4800000
+    },
+    {
+     "code": "BI0207OZ",
+     "name": "AT ELANA 841P",
+     "official_name": "치료재료/조절성 인공수정체/AT ELANA 841P",
+     "median": 2327500,
+     "avg": 2484726,
+     "min": 1828800,
+     "max": 3500000
+    },
+    {
+     "code": "BI0203YX",
+     "name": "PRECIZON PRESBYOPIC",
+     "official_name": "치료재료/조절성 인공수정체/PRECIZON PRESBYOPIC",
+     "median": 2347145,
+     "avg": 2732937,
+     "min": 1652000,
+     "max": 5810950
+    },
+    {
+     "code": "BI0215LN",
+     "name": "테크니스 오디세이 토릭",
+     "official_name": "치료재료/조절성 인공수정체/테크니스 오디세이 토릭",
+     "median": 2375200,
+     "avg": 2610631,
+     "min": 1812800,
+     "max": 5000000
+    },
+    {
+     "code": "BI0212EB",
+     "name": "클라레온 팬옵틱스 토릭",
+     "official_name": "치료재료/조절성 인공수정체/클라레온 팬옵틱스 토릭",
+     "median": 2467120,
+     "avg": 2715990,
+     "min": 1552500,
+     "max": 5800000
+    },
+    {
+     "code": "BI0206LN",
+     "name": "TECNIS SYMFONY TORIC EXTENDED RANGE OF VISION IOL, TECNIS SYMFONY PLUS TORIC EXTENDED RANGE OF VISION IOL",
+     "official_name": "치료재료/조절성 인공수정체/TECNIS SYMFONY TORIC EXTENDED RANGE OF VISION IOL, TECNIS SYMFONY PLUS TORIC EXTENDED RANGE OF VISION IOL",
+     "median": 2486550,
+     "avg": 2720257,
+     "min": 1355068,
+     "max": 5810950
+    },
+    {
+     "code": "BI0204OZ",
+     "name": "AT LISA TRI TORIC 939M(P)",
+     "official_name": "치료재료/조절성 인공수정체/AT LISA TRI TORIC 939M(P)",
+     "median": 2510775,
+     "avg": 2768508,
+     "min": 1540000,
+     "max": 5810950
+    },
+    {
+     "code": "BI0202KU",
+     "name": "FINEVISION TORIC, POD FT",
+     "official_name": "치료재료/조절성 인공수정체/FINEVISION TORIC, POD FT",
+     "median": 2700000,
+     "avg": 2929079,
+     "min": 1725000,
+     "max": 6580000
+    },
+    {
+     "code": "BI0205HY",
+     "name": "ARTIS SYMBIOSE MID",
+     "official_name": "치료재료/조절성 인공수정체/ARTIS SYMBIOSE MID",
+     "median": 2700000,
+     "avg": 2700000,
+     "min": 2700000,
+     "max": 2700000
+    },
+    {
+     "code": "BI0200EB",
+     "name": "ACRYSOF IQ PANOPTIX TORIC PRESBYOPIA CORRECTING IOLS",
+     "official_name": "치료재료/조절성 인공수정체/ACRYSOF IQ PANOPTIX TORIC PRESBYOPIA CORRECTING IOLS",
+     "median": 2709180,
+     "avg": 2712647,
+     "min": 1878530,
+     "max": 6530000
+    },
+    {
+     "code": "BI0206HA",
+     "name": "ACRIVA TRINOVA PRO C",
+     "official_name": "치료재료/조절성 인공수정체/ACRIVA TRINOVA PRO C",
+     "median": 2850000,
+     "avg": 2850000,
+     "min": 2200000,
+     "max": 3500000
+    },
+    {
+     "code": "BI0205HM",
+     "name": "SULCOFLEX TRIFOCAL IOL",
+     "official_name": "치료재료/조절성 인공수정체/SULCOFLEX TRIFOCAL IOL",
+     "median": 2923000,
+     "avg": 2923000,
+     "min": 2923000,
+     "max": 2923000
+    },
+    {
+     "code": "BI0202WX",
+     "name": "ADDON (A45SML)",
+     "official_name": "치료재료/조절성 인공수정체/ADDON (A45SML)",
+     "median": 2934000,
+     "avg": 2873480,
+     "min": 2500000,
+     "max": 2947560
+    },
+    {
+     "code": "BI0203EY",
+     "name": "FIL 611PVT",
+     "official_name": "치료재료/조절성 인공수정체/FIL 611PVT",
+     "median": 2940000,
+     "avg": 2940000,
+     "min": 2940000,
+     "max": 2940000
+    },
+    {
+     "code": "BI0203KU",
+     "name": "POD F GF",
+     "official_name": "치료재료/조절성 인공수정체/POD F GF",
+     "median": 3000000,
+     "avg": 3574421,
+     "min": 1734000,
+     "max": 6080000
+    },
+    {
+     "code": "BI0210ND",
+     "name": "OPTIFLEX TRIO COMFORT",
+     "official_name": "치료재료/조절성 인공수정체/OPTIFLEX TRIO COMFORT",
+     "median": 3800000,
+     "avg": 3800000,
+     "min": 3800000,
+     "max": 3800000
+    },
+    {
+     "code": "BI0201XQ",
+     "name": "HANITA MF IOL(SEELENS MF, BUNNYLENS MF)",
+     "official_name": "치료재료/조절성 인공수정체/HANITA MF IOL(SEELENS MF, BUNNYLENS MF)",
+     "median": 4000000,
+     "avg": 4000000,
+     "min": 4000000,
+     "max": 4000000
+    },
+    {
+     "code": "BI0202DU",
+     "name": "LUCIDIS 108M LUCIDIS 124M",
+     "official_name": "치료재료/조절성 인공수정체/LUCIDIS 108M LUCIDIS 124M",
+     "median": 5000000,
+     "avg": 5000000,
+     "min": 5000000,
+     "max": 5000000
+    },
+    {
+     "code": "BI0205TE",
+     "name": "LIGHT ADJUSTABLE LENSES (LAL/LAL+)",
+     "official_name": "치료재료/조절성 인공수정체/LIGHT ADJUSTABLE LENSES (LAL/LAL+)",
+     "median": 5000000,
+     "avg": 5000000,
+     "min": 5000000,
+     "max": 5000000
+    },
+    {
+     "code": "BI0201WX",
+     "name": "BI-FLEX M(677MY)",
+     "official_name": "치료재료/조절성 인공수정체/BI-FLEX M(677MY)",
+     "median": 5810950,
+     "avg": 4612153,
+     "min": 1945510,
+     "max": 6080000
+    },
+    {
+     "code": "BI0204KU",
+     "name": "FINE EDOF",
+     "official_name": "치료재료/조절성 인공수정체/FINE EDOF",
+     "median": 5945475,
+     "avg": 5945475,
+     "min": 5810950,
+     "max": 6080000
     }
    ]
   }

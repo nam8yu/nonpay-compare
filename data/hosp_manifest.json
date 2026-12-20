@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "source": "건강보험심사평가원 「비급여진료비정보」 · getNonPaymentItemHospList2 · 공공누리 제1유형(출처표시)",
-  "source_completed_at": "2026-12-19T07:49:29+09:00",
+  "source_completed_at": "2026-12-20T18:19:43+09:00",
   "items": {
     "dose-therapy": {
       "id": "dose",
@@ -19,7 +19,7 @@
       "zero_detail": [],
       "urls": 1297,
       "bytes": 187918,
-      "sha256": "e4384e4913877f8a86bd41f88a61bc8807b5d0f0f022855c5c01828edb9a02c0"
+      "sha256": "111fd78817b90507aacf09ed65494a15ba428fb6b5c8170bb9f9643fbd0da50b"
     },
     "shockwave-therapy": {
       "id": "shockwave",
@@ -36,7 +36,7 @@
       "zero_detail": [],
       "urls": 1447,
       "bytes": 208640,
-      "sha256": "86aebeca9ffe589a508190dee0cce2841804865f2750bbac911c6b01234dae2e"
+      "sha256": "c8f6814962377012499247c99ad4c779a39004ac2a196cb81e31de665d21e176"
     },
     "prolotherapy-spine": {
       "id": "prolo",
@@ -53,7 +53,7 @@
       "zero_detail": [],
       "urls": 826,
       "bytes": 114448,
-      "sha256": "7b801ee03e25e1c44b58217141eadb440c2351adad81c2496a9890cf217c0e67"
+      "sha256": "4db5466e9811c402d5d5287e2955fb738cb6d715c2f0f08060be4da72d4863e0"
     },
     "mri-brain": {
       "id": "mri_brain",
@@ -70,7 +70,7 @@
       "zero_detail": [],
       "urls": 865,
       "bytes": 117840,
-      "sha256": "404837405ba69c39f390c2aa9adc0aee0f6f8e2a75565695db1f238c3966e3e4"
+      "sha256": "6591b751323755d36cbd89500f1d1f9e33fc0d841a269e43b02726708d0b72e1"
     },
     "mri-lumbar": {
       "id": "mri_spine",
@@ -87,7 +87,7 @@
       "zero_detail": [],
       "urls": 971,
       "bytes": 132331,
-      "sha256": "85f9a020ef460ffe78a989a21e6a886e7db6ec30ad85c0b64f182aa469e09f36"
+      "sha256": "77934d32c50668627db00935a11ff9610d5121b2275423ababc2928ee0ad9207"
     },
     "mri-neck": {
       "id": "mri_neck",
@@ -104,7 +104,7 @@
       "zero_detail": [],
       "urls": 972,
       "bytes": 132382,
-      "sha256": "a01b6bed17450d3a2a6d1db80c6b592d416c8df5cf78304d1045d4d048502a8a"
+      "sha256": "846ecd542043cc14430cccbc30d1e1235b145f8719deb395ca401774c6552e1f"
     },
     "ultrasound-abdomen": {
       "id": "us_abdomen",
@@ -121,7 +121,7 @@
       "zero_detail": [],
       "urls": 631,
       "bytes": 88197,
-      "sha256": "207364a7cf4e5b5ec522096022779d9f36df63bdfab1d1084fbd3ab14830e0c2"
+      "sha256": "ba2bd61b2b7ffb579ac921cf5af94a4512ea3fd27ca4f6ee5733f646b83b5097"
     },
     "ultrasound-thyroid": {
       "id": "us_thyroid",
@@ -138,7 +138,7 @@
       "zero_detail": [],
       "urls": 1154,
       "bytes": 159071,
-      "sha256": "61220ee4df76fe9a6e4a8367cf9c00e6c68db2e15fc2d3b1a505f056633c194e"
+      "sha256": "e4e527052881083c42f9b0ea2ff94c22b95fe2301c54b1cc5db597185c6036dc"
     },
     "ultrasound-breast": {
       "id": "us_breast",
@@ -155,7 +155,7 @@
       "zero_detail": [],
       "urls": 808,
       "bytes": 113567,
-      "sha256": "9e8530126531c5b28de75727d59801849137e20d0d3e2f147a78c8744212d374"
+      "sha256": "e1c80767c9ebf32e8df968058157665ee3b1f6e0b7342fc97813d0d94f6662fb"
     },
     "endoscopy-sedation": {
       "id": "endo_sedation",
@@ -172,7 +172,7 @@
       "zero_detail": [],
       "urls": 846,
       "bytes": 118051,
-      "sha256": "25d7440bcac81b6df3caefc0147d6973fd4e086f3bbb351bcc4c47abf81db9bb"
+      "sha256": "81307864a3693489a25618bae4736735e356c37c798343c6d19318ef3d78ce6b"
     },
     "dental-implant": {
       "id": "implant",
@@ -189,7 +189,7 @@
       "zero_detail": [],
       "urls": 392,
       "bytes": 82416,
-      "sha256": "e9e4154425bc1179525590f655ff319120ae603f9bad6560d9474bc1f3c45bf0"
+      "sha256": "1ad4ba4083aa81ca67a53b4f860e97a5f5703e53a4375543547c4b868167fafa"
     },
     "dental-crown": {
       "id": "crown",
@@ -206,7 +206,7 @@
       "zero_detail": [],
       "urls": 373,
       "bytes": 57956,
-      "sha256": "5f0eb3600dd12527c46d1cf0c647d303d0f47d5bce4ac62dc62179109bc4d221"
+      "sha256": "51a7c6c5182547f92eb778446934839527c19e438334e98e3e29716a893bae8f"
     },
     "hospital-room-1p": {
       "id": "room_1p",
@@ -223,7 +223,7 @@
       "zero_detail": [],
       "urls": 2008,
       "bytes": 293761,
-      "sha256": "a5f8fb6ab2340ff7f0acc7db56bf1465d8cc0a2fc12b83b799dca6d56e234410"
+      "sha256": "5b6da79e7dbb17658a3fc17efec24612cc1c325b58dd9329df0113859c26b776"
     },
     "hospital-room-2p": {
       "id": "room_2p",
@@ -240,7 +240,7 @@
       "zero_detail": [],
       "urls": 460,
       "bytes": 80025,
-      "sha256": "a09e33b0777c6746f268abffaf012c0fca90bf0b703bef3059112f604afc75f3"
+      "sha256": "2997705ffc1492aabf575f84c104081a530fde19622ecd07e9a7f65deb6611a8"
     },
     "shingles-vaccine": {
       "id": "shingles",
@@ -257,7 +257,7 @@
       "zero_detail": [],
       "urls": 1598,
       "bytes": 267086,
-      "sha256": "6c75d275dbff2af780701889dd8f42fd057a2b279c8f51102a73c0f20de8f8bb"
+      "sha256": "b6a9bb98a27294bbeebbacf8eee4a5711c433be6d17085bd5bc0008fbfec6b64"
     },
     "flu-vaccine": {
       "id": "flu",
@@ -274,7 +274,7 @@
       "zero_detail": [],
       "urls": 938,
       "bytes": 147823,
-      "sha256": "39db9f3773efc8676e34888fbccb32bfdd8cb779b440d6509bc8933232da2d48"
+      "sha256": "9a12a801f1f9993d59846cd5b5f67a9ac0e642fb6d66b0aa92907dd0cad8a200"
     },
     "medical-certificate": {
       "id": "cert_diagnosis",
@@ -306,7 +306,7 @@
       ],
       "urls": 2944,
       "bytes": 451405,
-      "sha256": "2210e8d9ffc0d49f4355c5db2b3846b3125d35a28a69c46bab7af7628a10cdc9"
+      "sha256": "e66e14da00171ca7a663304c9fe8ad6791304435b9c40350d67cff1820e94cf0"
     },
     "english-medical-certificate": {
       "id": "cert_en",
@@ -323,7 +323,7 @@
       "zero_detail": [],
       "urls": 1790,
       "bytes": 250511,
-      "sha256": "546e054156d8d0163fbfbf497d6ad1bf9880d1353423724d571515a3e647c957"
+      "sha256": "424dcbce1a4bd263270bcd327a78e540668e969509191f46edcf3fc0e9bcc279"
     },
     "chuna-complex": {
       "id": "chuna",
@@ -340,7 +340,7 @@
       "zero_detail": [],
       "urls": 154,
       "bytes": 24269,
-      "sha256": "54b83ef9d069bd3f7364b7131b874dce6dc95b7161d9e726ab9e6a127ebf27ef"
+      "sha256": "bf3b2bd1b41c4d62a1c4e3d5ec6c99ef734874d0a568f1477689ec40f48be420"
     },
     "lasik": {
       "id": "lasik",
@@ -357,7 +357,7 @@
       "zero_detail": [],
       "urls": 25,
       "bytes": 4244,
-      "sha256": "271c5eb11e663dc1c5cbe19e45f7a45967400973f5e4b57d93185abaf7375ef4"
+      "sha256": "24b953a5a86155d4cd4274ee4879af61b20ebf9415bd92b64d8672d3f3f15d97"
     },
     "lasek": {
       "id": "lasek",
@@ -374,7 +374,7 @@
       "zero_detail": [],
       "urls": 32,
       "bytes": 5184,
-      "sha256": "9b659120515eb940d1cd19b90541f00c15a56e05cf9c3c52932e53f71abfc978"
+      "sha256": "e7aacba898b5e49ac1a0f31d3286c34ab6c95d3637d44122f7acda17919951b4"
     },
     "chuna-simple": {
       "id": "chuna_simple",
@@ -391,7 +391,7 @@
       "zero_detail": [],
       "urls": 217,
       "bytes": 33577,
-      "sha256": "5a8d711c4ff9338eeefe9338668fe73757a97ebe5fc8c468e076a1719ac3fa8e"
+      "sha256": "fdcf7d9653bfa6c3d2b50f7301897d7f847ab3ace33a52a1463a82a3e1d9c898"
     },
     "chuna-special": {
       "id": "chuna_special",
@@ -408,7 +408,7 @@
       "zero_detail": [],
       "urls": 66,
       "bytes": 11057,
-      "sha256": "95416b68481db24901809e190a8b2453d845fb18244cccad90619c979c24db86"
+      "sha256": "68eb5144dac1f2ec7736b0e2aa6928609a58769018994ae9e174d9cfa5625618"
     },
     "pharmacopuncture": {
       "id": "pharmacopuncture",
@@ -433,7 +433,7 @@
       ],
       "urls": 476,
       "bytes": 77989,
-      "sha256": "337ccaf17f6d140b40490285186c07c9d04933e1a27f005212040694e2982d1d"
+      "sha256": "9e474aa32cbf910ae2d3580ca6bf2e5bfceb97296e693ea2e15d0ab72afe5953"
     },
     "hospital-room-3p": {
       "id": "room_3p",
@@ -458,7 +458,7 @@
       ],
       "urls": 233,
       "bytes": 40029,
-      "sha256": "b4842f383a4c1c4359c972d96f583a8a010fe5c77e3cfaeb28e974e4924be8eb"
+      "sha256": "c8f23031a762fdf5076d280592a3a1de45ee3da2dcf7e8e7351d744761889051"
     },
     "hpv-vaccine": {
       "id": "hpv",
@@ -475,7 +475,7 @@
       "zero_detail": [],
       "urls": 810,
       "bytes": 113631,
-      "sha256": "4c27a804a2c41010f83421285ad17d01b5d1bc4364db272350f859d09bf81101"
+      "sha256": "6667517b2daf889f8b69d71526520b8db59e7aa5342e2b2d8fdb11b9bd78b63b"
     },
     "pneumococcal-vaccine": {
       "id": "pneumococcal",
@@ -492,7 +492,7 @@
       "zero_detail": [],
       "urls": 1153,
       "bytes": 177900,
-      "sha256": "80529ae6d2adc2373fec541d99f7108870fc4b41d1b3dfa377048b5f5f49ba91"
+      "sha256": "3c1a959d3efef76749760355256fc98b23c5224523bbeb337a07a86f0482389e"
     },
     "hair-transplant": {
       "id": "hair_transplant",
@@ -509,7 +509,7 @@
       "zero_detail": [],
       "urls": 10,
       "bytes": 1839,
-      "sha256": "b2e788b084ebd2b8562fd707fe521f8b7b7a5c8a731f71bb882a643957cd75cd"
+      "sha256": "1a6fb00e58706191065dc8af0f4325c09905c00e99dcbd9ed53ad5cf1c6a35e1"
     },
     "dreamlens": {
       "id": "dreamlens",
@@ -526,7 +526,7 @@
       "zero_detail": [],
       "urls": 63,
       "bytes": 14215,
-      "sha256": "d9aa6e19e2571fd9d43b3f719f357feafe2a7d542c3b25516e09159c248e130b"
+      "sha256": "6467e25942ffa4daedcb089943e658286e0e4de3bfa0feb4684bd6a42ce77a64"
     },
     "hepatitis-a-vaccine": {
       "id": "hep_a",
@@ -543,7 +543,7 @@
       "zero_detail": [],
       "urls": 1077,
       "bytes": 179006,
-      "sha256": "5054a5b3253962a6303440a630d2bd3440681f2d6448c3544559905698a4bf57"
+      "sha256": "67ad0ec7f60dcb49a6280de7ed818552d135448121883546a1a24a071480c29d"
     },
     "chickenpox-vaccine": {
       "id": "chickenpox",
@@ -560,7 +560,7 @@
       "zero_detail": [],
       "urls": 516,
       "bytes": 82170,
-      "sha256": "b033f498b7cc462b088f9e3bf3ca0d3d129d8566c027c10371e6781ab04c2181"
+      "sha256": "1aab49ea5af03abd78783587004a55d96947b73d6efeda4b57b40303aa8ef726"
     },
     "prolotherapy-limb": {
       "id": "prolo_limb",
@@ -577,7 +577,7 @@
       "zero_detail": [],
       "urls": 1001,
       "bytes": 138833,
-      "sha256": "a48a5ee98feac1e1a2bf1fd070773b346b801b909d7f907e5a5b9a36b45f3cb8"
+      "sha256": "febf67563a4d55929e92c67b8d7082ce51141b37247d33d5dab1ce269140b6aa"
     },
     "mri-shoulder": {
       "id": "mri_shoulder",
@@ -594,7 +594,7 @@
       "zero_detail": [],
       "urls": 978,
       "bytes": 132946,
-      "sha256": "bb71a8e20358d7fdcefeaf060fb2319eb7918aee66a65dbe08b5923e66f9aa60"
+      "sha256": "6487cf046b2256c9ee5575e651fc772596843d93e85cc91d3efdc91d01c51bf4"
     },
     "mri-knee": {
       "id": "mri_knee",
@@ -611,7 +611,7 @@
       "zero_detail": [],
       "urls": 977,
       "bytes": 132799,
-      "sha256": "7d6ca99f7699b58e7fbbc5211694a04d9cfce9cbd2418986f0a2da9524f10ac3"
+      "sha256": "dcdcf5b2be6e408fb6b9cfbb5bce3c0c07efd30ccb0b84da9ca3b507580c8b7a"
     },
     "mra-brain": {
       "id": "mra_brain",
@@ -628,7 +628,7 @@
       "zero_detail": [],
       "urls": 13,
       "bytes": 2634,
-      "sha256": "546698ecae571ed09e8ccbd04983d760a596444b969d77205c874e57f08df3a1"
+      "sha256": "068e7d3c66c3ec8a7bf21ec18e22612280c431986409000cf5f26a5481a6a096"
     },
     "ultrasound-breast-detail": {
       "id": "us_breast_detail",
@@ -645,7 +645,7 @@
       "zero_detail": [],
       "urls": 129,
       "bytes": 19702,
-      "sha256": "2b0c9a221511f610063acb9bbb3b2c91310faabee42dc0b0eb381ea2356e4946"
+      "sha256": "06db998766ec861c3994815484f1f8430fd5febd5e91d9f2a3f2e0d6add5e351"
     },
     "injury-certificate": {
       "id": "cert_injury",
@@ -662,7 +662,7 @@
       "zero_detail": [],
       "urls": 1814,
       "bytes": 269415,
-      "sha256": "7e6f5029e302e9d547113770908230fe1731677ba44f9630b8dae793a8fcbfb2"
+      "sha256": "1698ea15b896ae9365ed841a695b0abe8ea14e3281b48b27ca47ec9a2f4628e6"
     },
     "employment-checkup-certificate": {
       "id": "cert_employment",
@@ -679,7 +679,7 @@
       "zero_detail": [],
       "urls": 826,
       "bytes": 118710,
-      "sha256": "f8138a7a8a8900f2cd8246eced7ee18f3a54d206bcb951248aa88ae812dc64f7"
+      "sha256": "6d3333d44e916e6a79df3eaa2937fd2e39945e0c6d1eb8a3998b6756e7a0e530"
     },
     "resin-filling": {
       "id": "resin_filling",
@@ -696,7 +696,7 @@
       "zero_detail": [],
       "urls": 401,
       "bytes": 62210,
-      "sha256": "dfdea3b7742fae1b230c1b9d4be7ec81a9c69d1836e0aa094ec02a40f358bb98"
+      "sha256": "437ff989a1af6391508946ea8487c4776497c7734b9bc6c2025e79e02b7c5187"
     },
     "dental-inlay": {
       "id": "inlay",
@@ -713,16 +713,33 @@
       "zero_detail": [],
       "urls": 402,
       "bytes": 81370,
-      "sha256": "a8ecbcd7632885f24d575cc1ccec37abcf7206280bef8b103d8e8ff49ddfc6af"
+      "sha256": "3ba2be68d0ad2beab158180f7f8cbd832258448223efbb3b8dec31b981041476"
+    },
+    "cataract-multifocal": {
+      "id": "cataract_iol",
+      "slug": "cataract-multifocal",
+      "item": "조절성 인공수정체 (다초점·난시교정 등)",
+      "rows": 2115,
+      "hospitals": 152,
+      "codes": 80,
+      "sido": 16,
+      "cl": 3,
+      "adt_min": "2026-09-03",
+      "adt_max": "2026-11-27",
+      "zero_rows": 0,
+      "zero_detail": [],
+      "urls": 151,
+      "bytes": 104143,
+      "sha256": "1d45c542484d71f600d59e453c7338fd2b131f0e52ea13bf0bd2b6c7f9ab0217"
     }
   },
   "totals": {
-    "items": 40,
-    "rows": 42029,
-    "hospitals_per_item": 37862,
+    "items": 41,
+    "rows": 44144,
+    "hospitals_per_item": 38014,
     "zero_rows": 4,
-    "bytes": 4727157,
-    "urls": 31693,
+    "bytes": 4831300,
+    "urls": 31844,
     "hospitals_global": 4079
   },
   "zero_rows": [

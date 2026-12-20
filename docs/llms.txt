@@ -5,8 +5,8 @@
 ## 자료 기준
 - 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)
 - 라이선스: 공공누리 제1유형(출처표시)
-- 항목 40개 · 시·도 16개 · 종별 3구분, 2026-12-02~2026-12-07 공개분(항목별 기준일 상이)
-- 병원별 신고 가격: 병원급 이상 4,079곳 · 42,029건(40개 항목·88개 코드), 적용일 2026-09-03~2026-11-30 (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음
+- 항목 41개 · 시·도 16개 · 종별 3구분, 2026-12-02~2026-12-20 공개분(항목별 기준일 상이)
+- 병원별 신고 가격: 병원급 이상 4,079곳 · 44,144건(41개 항목·168개 코드), 적용일 2026-09-03~2026-11-30 (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음
 - 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.
 - 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다. 의원급은 심평원 공식 ‘병·의원으로 조회하기’에서 확인합니다.
 
@@ -14,7 +14,7 @@
 - [홈 — 항목·지역 비교](https://nonpaycheck.com/)
 - [의료비 세액공제 계산기 (2026년 귀속)](https://nonpaycheck.com/tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준
 - [총비용 계산기 — MRI·임플란트·모발이식](https://nonpaycheck.com/tools/total-cost-calculator.html): 심평원 신고 중간값으로 부위·재료·개수별 총비용 계산, 모발이식은 안내받은 견적 항목 합산
-- [항목별 상세 40편](https://nonpaycheck.com/#item-pages)
+- [항목별 상세 41편](https://nonpaycheck.com/#item-pages)
 - [가이드 12편](https://nonpaycheck.com/guides/)
 - [병원 종별·지역별 가격 차이 가이드](https://nonpaycheck.com/guides/hospital-type-price.html)
 - [산출 기준](https://nonpaycheck.com/methodology.html)
@@ -63,6 +63,7 @@
 - [채용신체검사서 (일반)](https://nonpaycheck.com/items/employment-checkup-certificate.html): 30,000원 (최저 10,000원 ~ 최고 119,000원, 기준일 2026-12-07)
 - [레진 충전 (충치 1면)](https://nonpaycheck.com/items/resin-filling.html): 100,000원 (최저 20,000원 ~ 최고 760,000원, 기준일 2026-12-07)
 - [인레이 (재료별)](https://nonpaycheck.com/items/dental-inlay.html): 350,000원 (최저 100,000원 ~ 최고 1,200,000원, 기준일 2026-12-07)
+- [조절성 인공수정체 (다초점·난시교정 등)](https://nonpaycheck.com/items/cataract-multifocal.html): 1,797,145원 (최저 412,500원 ~ 최고 7,301,950원, 기준일 2026-12-20)
 
 ## 가이드
 - [건강검진과 비급여, 어디까지가 무료인가 — 진료비 지도](https://nonpaycheck.com/guides/checkup-nonpay.html)

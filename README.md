@@ -5,7 +5,7 @@
 빌드 도구도, 프레임워크도, 외부 CDN도 쓰지 않습니다.
 
 - 라이브: **https://nonpaycheck.com/**
-- 수집 항목 20개 · 지역 16개 시·도 · 종별 3구분(상급종합·종합병원·병원)
+- 수집 항목 41개 · 지역 16개 시·도 · 종별 3구분(상급종합·종합병원·병원)
 - 자료는 심평원 통계 기준일(현재 2026-12-02)의 값이며, 스크립트를 다시 돌리면 최신으로 바뀝니다.
 
 > **사이트 이름 `진료비 지도`는 임시 이름입니다.** 바꾸려면 `site/` 안의 HTML에서 `진료비 지도`를 찾아 바꾸면 됩니다.
@@ -44,7 +44,7 @@
 | 가이드 | 2편 | **12편** |
 
 병원별 가격(10년 전 자료)을 화면과 데이터에서 완전히 뺐습니다. 이유는 `about.html`에 적어 두었습니다.
-CT·틀니·백내장은 이 오픈API 공개 통계에 없어 목록에도 넣지 않았습니다.
+CT·틀니·백내장 수술 행위는 이 오픈API 공개 통계에 없어 목록에도 넣지 않았습니다. 다만 백내장 수술에 쓰는 비급여 치료재료인 조절성 인공수정체(심평원 분류 치료재료/조절성 인공수정체)는 2026-12-20에 41번째 항목으로 추가했습니다.
 
 ---
 
@@ -108,7 +108,7 @@ python3 scripts/fetch_hira.py
 
 ---
 
-## 4. 수집·게시 항목 (스펙 40개)
+## 4. 수집·게시 항목 (스펙 41개)
 
 | 분류 | 항목 (통계 코드) |
 | --- | --- |
@@ -120,9 +120,9 @@ python3 scripts/fetch_hira.py
 | 예방접종 | 대상포진(3개 코드), 독감(14개 코드) |
 | 제증명 | 진단서 일반(`PDZ010000`), 영문 진단서(`PDE010001`) |
 | 한방 | 추나요법 복잡(`407200000`) |
-| 안과 | 라식(`2Z9610001`) |
+| 안과 | 라식(`2Z9610001`), 라섹·드림렌즈, 조절성 인공수정체(`BI02…` 80개 코드, 2026-12-20 추가) |
 
-2026-12-07 게시 결과: **항목 40개** · 기준일 2026-12-02/2026-12-07 · 시·도 최대 16개.
+2026-12-20 현재 게시 결과: **항목 41개** · 기준일 2026-12-02/2026-12-07/2026-12-20(항목별 상이) · 시·도 최대 16개.
 지역 자료가 없는 항목(2인실 15개, 라식 11개, 모발이식 6개 시·도 등)은 값이 있는 지역만 표시합니다.
 
 추가된 11개: 라섹(`2Z9620001`), 단순추나(`407100000`), 특수추나(`407300001`), 약침(`490100000`),
@@ -131,6 +131,8 @@ python3 scripts/fetch_hira.py
 추가 9개: 증식치료 사지(`MY1420000`), MRI 어깨(`HE1150000`), MRI 무릎(`HE1200000`), MRA(`HZ1620000`),
 유방 정밀초음파(`EB4230000`), 상해진단서 3주 이상(`PDZ020002`), 채용신체검사서 일반(`PDZ010004`),
 레진 충전(`U02390000`), 인레이(4개 코드). 보류 항목은 없습니다.
+
+2026-12-20 추가 1개: **조절성 인공수정체**(`cataract-multifocal`, 안과). 심평원 비급여 분류 '치료재료/조절성 인공수정체'(코드 `1992A080` 아래) 코드 95개 중 통계(`getNonPaymentItemClcdList`·`getNonPaymentItemSidoCdList`, stdDate 2026-12-20)에 공개된 80개 코드를 항목 코드로 씁니다(통계 미공개 15개는 제외). 같은 80개 코드의 병원별 목록(`getNonPaymentItemHospList2`)을 새 체크포인트`work/hira-hosp-collected-cataract.json`에 수집(2,115행·병원 152곳·적용일 2026-09-03~2026-11-27·0원 행 0)한 뒤 `work/merge_hosp_checkpoint.py`로 `work/hira-hosp-collected.json`에 합쳤습니다.
 
 ---
 
@@ -187,8 +189,8 @@ nonpay-compare/
 ├─ scripts/
 │  ├─ fetch_hira.py          통계 수집 (표준 라이브러리만, --from-cache 지원)
 │  ├─ merge_sources.py       기준일이 다른 두 수집 결과를 항목 단위로 병합
-│  ├─ build_hosp.py          병원별 신고 가격 슬림 JSON 40개 + manifest 생성
-│  ├─ build_pages.py         항목 페이지 40개·신뢰 페이지 3종·사이트맵·홈 색인 생성
+│  ├─ build_hosp.py          병원별 신고 가격 슬림 JSON 41개 + manifest 생성
+│  ├─ build_pages.py         항목 페이지 41개·신뢰 페이지·사이트맵·홈 색인 생성
 │  ├─ validate_site.py       배포 전 전수 검사 (링크·GA4·canonical·수치·사이트맵)
 │  └─ build_site.py          site/ → docs/ 동기화 + 에셋 버전 해시
 ├─ data/
@@ -200,23 +202,23 @@ nonpay-compare/
 │  ├─ methodology.html       산출 기준
 │  ├─ editorial-policy.html  편집·검수 원칙
 │  ├─ corrections.html       정정 요청 (문의: nam8yu@gmail.com)
-│  ├─ items/{slug}.html      항목 전용 페이지 40개 (요약 3수치·체크·정적 표·FAQ·JSON-LD)
+│  ├─ items/{slug}.html      항목 전용 페이지 41개 (요약 3수치·체크·정적 표·FAQ·JSON-LD)
 │  ├─ tools/medical-expense-credit.html  의료비 세액공제 계산기 (2026년 귀속)
 │  ├─ tools/total-cost-calculator.html   총비용 계산기 (MRI·임플란트·모발이식, 입력은 데이터에서 채움)
 │  ├─ privacy.html           개인정보처리방침
 │  ├─ 404.html
-│  ├─ sitemap.xml            홈·신뢰 페이지 5·가이드 13·항목 40·계산기 2 = 61 URL
+│  ├─ sitemap.xml            홈 1·신뢰 페이지 6·가이드 13(목록 포함)·계산기 2·항목 41 = 63 URL
 │  ├─ robots.txt
 │  ├─ assets/{app.js,hosp.js,style.css,favicon.svg}
 │  ├─ data/nonpay.js
-│  ├─ data/hosp/{slug}.json  항목별 병원별 신고 가격 슬림 JSON 40개
+│  ├─ data/hosp/{slug}.json  항목별 병원별 신고 가격 슬림 JSON 41개
 │  └─ guides/                가이드 12편 + 목록
 └─ docs/                     ← site/ 복사본. GitHub Pages 가 서빙
 ```
 
 ### 6-1. 병원별 신고 가격 표 (2026-12-19 추가)
 
-40개 항목 페이지 아래 `#hosp` 섹션이 항목별 슬림 JSON `site/data/hosp/{slug}.json` 하나만 `fetch` 해
+41개 항목 페이지 아래 `#hosp` 섹션이 항목별 슬림 JSON `site/data/hosp/{slug}.json` 하나만 `fetch` 해
 병원별 비급여 신고 가격(병원급 이상) 표를 그립니다. 정렬은 시·도 → 시군구 → 병원명 가나다순뿐이며
 가격순 정렬·순위·추천·최저가 강조는 없습니다. 필터(시·도·종별·세부 항목·병원명)는 브라우저 안에서만
 동작하고 입력값을 서버·URL·GA4 로 보내지 않습니다.
@@ -228,7 +230,7 @@ python3 scripts/validate_site.py  # 병원별 표 수치·경로·안전한 URL 
 python3 scripts/build_site.py     # docs/ 로 복사하며 hosp.js·data/hosp/*.json 파일명에 해시를 붙임
 ```
 
-- 슬림 JSON(v1): `{v, slug, item, updated, codes[[npayCd, 세부명, npayKorNm]], sido[], sggu[], cl[], hosp[[병원명, sidoIdx, sgguIdx, clIdx, url|null]], rows[[hospIdx, codeIdx, minPrc, maxPrc, 'YYYY-MM-DD']]}` — 27MB 체크포인트가 40개 파일 합계 약 4.7MB 로 줄어듭니다.
+- 슬림 JSON(v1): `{v, slug, item, updated, codes[[npayCd, 세부명, npayKorNm]], sido[], sggu[], cl[], hosp[[병원명, sidoIdx, sgguIdx, clIdx, url|null]], rows[[hospIdx, codeIdx, minPrc, maxPrc, 'YYYY-MM-DD']]}` — 29MB 체크포인트가 41개 파일 합계 약 4.8MB 로 줄어듭니다.
 - `minPrc`(또는 `maxPrc`)가 0인 행은 지우지 않고 0을 그대로 두며, 화면(hosp.js)에서 `병원 확인 필요`로 표시합니다.
 - 홈페이지 링크(`urlAddr`)는 `http://`·`https://` 스킴 + 호스트 + 공백 없음일 때만 남기고 나머지는 버립니다(`javascript:` 등 포함 제외). `세종시` 는 표시만 `세종` 으로 맞춥니다.
 - `data/hosp_manifest.json` 은 항목별 행·병원 수·적용일 범위·0원 행·SHA-256 요약으로 `validate_site.py` 가 대조합니다.
@@ -243,7 +245,7 @@ python3 scripts/build_site.py     # docs/ 로 복사하며 hosp.js·data/hosp/*.
 - **종별 중간값**: 상급종합·종합병원·병원 카드와 배수 인사이트.
 - **적정 가격 기준선 체크**: 금액 입력 → 중간값·평균과 비교, 신고 범위 위에 위치 표시.
   금액은 브라우저 안에서만 계산합니다(서버 전송 없음).
-- **전체 항목 표**: 20개 항목의 전국 중간값·평균·신고 범위. 항목을 누르면 비교 화면으로 이동.
+- **전체 항목 표**: 41개 항목의 전국 중간값·평균·신고 범위. 항목을 누르면 비교 화면으로 이동.
 - 접근성: 입력마다 `label`, 결과 영역 `aria-live`, 지역 행 `aria-pressed`.
 
 ---
@@ -297,7 +299,7 @@ python3 scripts/validate_site.py   # 오류 0건 확인 (종료코드 1이면 �
 
 1. **개별 병원 가격이 없습니다.** 2015~2016년 자료를 뺀 대가입니다. 특정 병원 가격은 그 병원의 비급여 고지로만 확인할 수 있습니다.
 2. **의원·치과의원·한의원이 없습니다.** 원자료가 병원급 이상만 포함합니다.
-3. **CT·틀니·백내장 수술 통계가 없습니다.** 이 오픈API의 714개 항목에 없습니다.
+3. **CT·틀니·백내장 수술 행위 통계가 없습니다.** 이 오픈API의 714개 항목에 없습니다. 백내장 수술에 쓰는 비급여 치료재료인 조절성 인공수정체는 2026-12-20부터 41번째 항목(80개 코드)으로 다룹니다.
 4. 신고 최저·최고에는 특수 조건의 값이 섞일 수 있어(예: 도수치료 2,000원) 가격 체크의 눈금이 넓게 보일 수 있습니다.
 5. 데이터 갱신이 수동입니다. GitHub Actions 정기 실행을 붙이면 기준일이 자동으로 최신이 됩니다.
 
