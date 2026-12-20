@@ -694,6 +694,49 @@ CALC_DESC = {
     "#hair": "총비용 계산기에서 안내받은 수술료·검사비·약제비·기타를 더해 견적 총액을 계산할 수 있습니다.",
 }
 
+# ── P4(2026-12-21): 검색 스니펫 <meta name="description"> 전용 문안 ─────────
+# P4 감사에서 고른 우선 7개 항목(드림렌즈·2인실·무릎 MRI·1인실·HPV·독감·임플란트)만
+# <meta name="description"> 을 새 문안으로 바꾼다. og:description·JSON-LD description 은
+# 기존 item_desc() 결과를 그대로 쓰므로 바뀌지 않는다(승인 범위 = meta description만).
+# 금액 자리(중간값·종별·시·도·신고 범위·코드 수)는 빌드할 때 데이터에서 채운다.
+ITEM_META_DESC_TMPL = {
+    "dreamlens": (
+        "드림렌즈(각막교정렌즈) 1개 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "제품 {nv}종 중간값의 대표값으로 상급종합 {hi_cl}·병원 {lo_cl}, "
+        "시·도는 {sido_lo}~{sido_hi}입니다. 제품별 신고 가격과 비교해 보세요."
+    ),
+    "room_2p": (
+        "상급병실료 차액 2인실 1일 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "2·3인실 건강보험 적용과 급여·비급여 구분 확인법을 정리했습니다."
+    ),
+    "mri_knee": (
+        "무릎 MRI 1회 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 종별은 상급종합 {hi_cl}·종합병원 {mid_cl}·병원 {lo_cl}입니다. "
+        "MRA·조영제·판독료는 총비용 계산기에서 더해 보세요."
+    ),
+    "room_1p": (
+        "상급병실료 차액 1인실 1일 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 종별은 상급종합 {hi_cl}·종합병원 {mid_cl}·병원 {lo_cl}입니다. "
+        "하루 차액이 입원일수만큼 쌓이는 구조입니다."
+    ),
+    "hpv": (
+        "가다실9 기준 HPV 백신 1회 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "여러 회를 묶은 금액과 구분해 1회 가격을 확인하세요."
+    ),
+    "flu": (
+        "독감(인플루엔자) 예방접종 1회 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "백신 {nv}종 중간값의 대표값으로 시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "가격과 지원 대상 여부를 정리했습니다."
+    ),
+    "implant": (
+        "임플란트 1치아 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
+        "재료 {nv}종 중간값의 대표값으로 시·도는 {sido_lo}~{sido_hi}, "
+        "상급종합 {hi_cl}·병원 {lo_cl}입니다. 뼈이식·발치 견적은 계산기에서 더합니다."
+    ),
+}
+
 # ── P3 시범: 항목별 상세 페이지 흐름 정비 (2026-12-21) ────────────────────
 # 승인된 3개 항목에만 적용한다. 나머지 38개 항목 페이지는 이 블록의 영향을 받지 않는다.
 #   사용자 흐름 5단계: ① 전국·지역별 가격 확인 → ② 병원별 신고 가격 확인 →
@@ -1196,6 +1239,46 @@ def item_desc(item: dict) -> str:
     return " ".join(parts)
 
 
+def item_meta_desc(item: dict) -> str:
+    """P4(2026-12-21): 검색 스니펫 <meta name="description"> 전용 문구.
+
+    · 우선 7개 항목은 ITEM_META_DESC_TMPL 의 새 문안(금액은 데이터에서 채움).
+    · 시·도 중간값이 모든 시·도에서 같은 항목은 'A원에서 A원까지' 대신
+      'N개 시·도 중간값이 모두 A원으로 같습니다.'로 쓴다.
+    · 그 밖의 항목은 item_desc() 와 1글자도 다르지 않다.
+    og:description·JSON-LD description 에는 쓰지 않는다(기존 item_desc 유지).
+    """
+    s = item.get("stats") or {}
+    by = item.get("by_sido") or []
+    tmpl = ITEM_META_DESC_TMPL.get(item["id"])
+    if tmpl:
+        lo = min(by, key=lambda r: r["median"])
+        hi = max(by, key=lambda r: r["median"])
+        return tmpl.format(
+            median=won(s.get("median")),
+            hi_cl=won(cl_median(item, "상급종합")),
+            mid_cl=won(cl_median(item, "종합병원")),
+            lo_cl=won(cl_median(item, "병원")),
+            sido_lo=f"{lo['sido']} {won(lo['median'])}",
+            sido_hi=f"{hi['sido']} {won(hi['median'])}",
+            min=won(s.get("min")),
+            max=won(s.get("max")),
+            nv=len(item.get("variants") or []),
+        )
+    desc = item_desc(item)
+    if len(by) >= 2:
+        vals = [r.get("median") for r in by]
+        if all(isinstance(v, int) for v in vals) and min(vals) == max(vals):
+            lo = min(by, key=lambda r: r["median"])
+            hi = max(by, key=lambda r: r["median"])
+            old = (f"시·도 중간값은 {lo['sido']} {won(lo['median'])}에서 "
+                   f"{hi['sido']} {won(hi['median'])}까지입니다.")
+            new = f"{len(by)}개 시·도 중간값이 모두 {won(vals[0])}으로 같습니다."
+            if old in desc:
+                desc = desc.replace(old, new, 1)
+    return desc
+
+
 def pct(a: int, b: int) -> str:
     if not b:
         return "–"
@@ -1329,7 +1412,10 @@ def bottom_tabbar(prefix: str, rel: str) -> str:
 
 
 def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
-         jsonld: dict | list | None = None, tabs: str = "", extra_head: str = "") -> str:
+         jsonld: dict | list | None = None, tabs: str = "", extra_head: str = "",
+         meta_desc: str | None = None) -> str:
+    # meta_desc 를 따로 주면 <meta name="description"> 만 그 문구를 쓴다(og:description·JSON-LD 는 desc 유지).
+    meta_content = desc if meta_desc is None else meta_desc
     ld = ""
     if jsonld is not None:
         ld = ('<script type="application/ld+json">\n'
@@ -1351,7 +1437,7 @@ gtag('js', new Date());
 gtag('config', '{GA_ID}');
 </script>
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(desc)}">
+<meta name="description" content="{esc(meta_content)}">
 <link rel="canonical" href="{url}">
 <meta name="naver-site-verification" content="{NAVER}" />
 <meta property="og:type" content="{og_type}">
@@ -2195,6 +2281,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 
     title = item_title(item)
     desc = item_desc(item)
+    meta_desc = item_meta_desc(item)
 
     faqs = build_faqs(item)
     # 같은 분류 항목만 보여 준다. 없으면 섹션을 숨긴다(다른 분류로 억지로 채우지 않는다).
@@ -2473,7 +2560,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 
     p3_script_tail = ("\n" + P3_SCRIPT) if p3 else ""
     return head(title, desc, url, "../", "article", ld, tabs=tabs_html,
-                extra_head=(P3_STYLE if p3 else "")) + f"""
+                extra_head=(P3_STYLE if p3 else ""), meta_desc=meta_desc) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
     <a href="../">홈</a><span aria-hidden="true">›</span>
