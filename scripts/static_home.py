@@ -22,6 +22,18 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "nonpay.json"
+HOSP_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "data" / "hosp_manifest.json"
+
+
+def load_hosp_totals() -> dict:
+    """data/hosp_manifest.json 의 합계 — 의료기관 수(ykiho 기준)·신고 자료 건수를 데이터에서 계산한다."""
+    if not HOSP_MANIFEST_PATH.exists():
+        raise SystemExit(f"{HOSP_MANIFEST_PATH} 가 없습니다.")
+    totals = (json.loads(HOSP_MANIFEST_PATH.read_text(encoding="utf-8")) or {}).get("totals") or {}
+    return {
+        "hospitals": int(totals.get("hospitals_global") or 0),
+        "rows": int(totals.get("rows") or 0),
+    }
 
 CL_ORDER = ["상급종합", "종합병원", "병원"]
 TOP_REGIONS = 6
@@ -421,7 +433,9 @@ def stamp_text(meta: dict) -> str:
 
     if first == last:
         return "자료 기준일 " + pretty(first)
-    tail = ".".join(str(int(x)) for x in last.split("-")[1:]) + "." if len(last.split("-")) == 3 else "—"
+    lp = last.split("-")
+    # app.js 의 표기("12. 20.")와 같은 모양으로 맞춘다.
+    tail = f"{int(lp[1])}. {int(lp[2])}." if len(lp) == 3 else "—"
     return "자료 기준일 " + pretty(first) + " ~ " + tail
 
 
@@ -453,6 +467,7 @@ def build_static(items: list[dict], meta: dict) -> dict[str, str]:
     DEFAULT_ID = default["id"]
     items_by_id = {it["id"]: it for it in items}
     sidos = meta.get("sidos") or []
+    ht = load_hosp_totals()
     toggle_text, toggle_hidden = region_toggle_html(default)
     return {
         "summary": summary_html(default, sidos),
@@ -469,6 +484,10 @@ def build_static(items: list[dict], meta: dict) -> dict[str, str]:
         "stamp": stamp_text(meta),
         "item-count": str(len(items)),
         "sido-count": str(len(sidos)),
+        "hosp-count": f"{ht['hospitals']:,}",
+        "row-count": f"{ht['rows']:,}",
+        "hospitals": str(ht["hospitals"]),
+        "rows": str(ht["rows"]),
         "item-id": default["id"],
     }
 
@@ -479,7 +498,7 @@ def apply_to_home(home_text: str, blocks: dict[str, str]) -> str:
 
     out = home_text
     for key, value in blocks.items():
-        if key in ("region-toggle-hidden", "item-id", "item-count", "sido-count", "stamp"):
+        if key in ("region-toggle-hidden", "item-id"):
             continue
         pattern = re.compile(
             rf"(<!-- HOME_STATIC:{re.escape(key)} -->)(.*?)(<!-- /HOME_STATIC:{re.escape(key)} -->)",

@@ -425,6 +425,72 @@ def main() -> int:
         if rel not in sm_paths:
             errors.append(f"[sitemap] 누락 {rel}")
 
+    # ── 홈 자동 집계·주요 기능 바로가기 (P1) ─────────────────────────────
+    home = (SITE / "index.html").read_text(encoding="utf-8") if (SITE / "index.html").exists() else ""
+    meta = DATA.get("meta") or {}
+    mt = manifest.get("totals") or {}
+    want_counts = {
+        "item-count": str(len(DATA["items"])),
+        "sido-count": str(len(meta.get("sidos") or [])),
+        "hosp-count": f"{int(mt.get('hospitals_global') or 0):,}",
+        "row-count": f"{int(mt.get('rows') or 0):,}",
+    }
+    def _home_text(pat: str) -> str | None:
+        mm = re.search(pat, home, re.S)
+        if not mm:
+            return None
+        return re.sub(r"<!--.*?-->", "", mm.group(1), flags=re.S).strip()
+
+    for key, want in want_counts.items():
+        got = _home_text(rf'<b id="{key}"[^>]*>(.*?)</b>')
+        if got != want:
+            errors.append(f"[home] #{key} 초기 HTML 값 {got!r} ≠ 데이터 {want!r}")
+    dates = sorted(d for d in (meta.get("standard_dates") or [meta.get("standard_date") or ""]) if d)
+    if dates:
+        def _dot(d: str) -> str:
+            p = d.split("-")
+            return f"{p[0]}. {int(p[1])}. {int(p[2])}." if len(p) == 3 else d
+        if dates[0] == dates[-1]:
+            want_stamp = "자료 기준일 " + _dot(dates[0])
+        else:
+            lp = dates[-1].split("-")
+            tail = f"{int(lp[1])}. {int(lp[2])}." if len(lp) == 3 else "—"
+            want_stamp = "자료 기준일 " + _dot(dates[0]) + " ~ " + tail
+        got = _home_text(r'<span id="stamp"[^>]*>(.*?)</span>')
+        if got != want_stamp:
+            errors.append(f"[home] #stamp 초기 HTML 값 {got!r} ≠ 데이터 {want_stamp!r}")
+    else:
+        errors.append("[home] 기준일(standard_dates) 없음")
+    if "요양기관 식별코드(ykiho) 기준" not in home:
+        errors.append("[home] 의료기관 수 기준 요양기관 식별코드(ykiho) 설명 없음")
+    for hid, want in (("home-hospitals", str(int(mt.get("hospitals_global") or 0))),
+                      ("home-rows", str(int(mt.get("rows") or 0)))):
+        got = _home_text(rf'<span id="{hid}"[^>]*>(.*?)</span>')
+        if got != want:
+            errors.append(f"[home] #{hid} 초기 값 {got!r} ≠ 데이터 {want!r}")
+    ql = re.findall(r'<a class="ql"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', home, re.S)
+    if len(ql) != 7:
+        errors.append(f"[home] 주요 기능 바로가기 {len(ql)}개 ≠ 7개")
+    ql_hrefs = [h for h, _ in ql]
+    for need in ("#site-q", "#compare", "tools/total-cost-calculator.html",
+                 "tools/medical-expense-credit.html", "#item-pages", "guides/"):
+        if need not in ql_hrefs:
+            errors.append(f"[home] 주요 기능 바로가기 누락 {need}")
+    hosp_links = [h for h in ql_hrefs if h.endswith("#hosp")]
+    if len(hosp_links) != 1:
+        errors.append("[home] 병원별 신고 가격 조회(#hosp) 바로가기가 1개가 아님")
+    else:
+        hp_file = (SITE / hosp_links[0].split("#")[0]).resolve()
+        if not hp_file.exists():
+            errors.append(f"[home] 병원별 바로가기 대상 없음 {hosp_links[0]}")
+        else:
+            tx = hp_file.read_text(encoding="utf-8")
+            if 'id="hosp"' not in tx or f'data-hp-src="../data/hosp/{hp_file.stem}.json"' not in tx:
+                errors.append(f"[home] 병원별 바로가기 대상 {hp_file.name} 에 #hosp 병원별 표 섹션 없음")
+    for token in ("ql-hosp", "ql-search", "hosp-count", "row-count"):
+        if token not in app_js:
+            errors.append(f"[home] app.js: {token} 연결 없음")
+
     print(f"검사 대상 HTML {len(pages)}개 · 사이트맵 URL {len(locs)}개")
     print(f"병원별 표 JSON {len(hosp_files)}개 · 행 {total_rows:,}개(manifest {mt.get('rows', 0):,})")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")

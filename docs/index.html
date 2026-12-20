@@ -33,10 +33,10 @@ gtag('config', 'G-460PKM71KB');
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/style.57187758.css">
+<link rel="stylesheet" href="assets/style.451a6d11.css">
 <!-- 첫 화면은 빌드 시점에 정적으로 그려 둔다(scripts/static_home.py). 스크립트는 파싱과 병행해 받는다. -->
 <script src="data/nonpay.f00ae24f.js" defer></script>
-<script src="assets/app.1c2837fb.js" defer></script>
+<script src="assets/app.35b67363.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -164,12 +164,15 @@ gtag('config', 'G-460PKM71KB');
 
 
 
+
+
+
 <main>
   <section class="hero">
     <div class="wrap">
       <p class="eyebrow">
         <span class="eb-badge">2026년 심평원 최신 통계</span>
-        <span id="stamp">자료 기준일 <!-- HOME_STATIC:stamp -->—<!-- /HOME_STATIC:stamp --></span>
+        <span id="stamp"><!-- HOME_STATIC:stamp -->자료 기준일 2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stamp --></span>
       </p>
       <h1>비급여 진료비, 지역별 신고 가격을 비교하세요</h1>
       <p class="lede">
@@ -177,13 +180,30 @@ gtag('config', 'G-460PKM71KB');
         항목과 지역을 고르면 <strong>시·도 중간값</strong>과 내 가격의 위치를 바로 보여 드립니다.
       </p>
       <p class="hero-meta">
-        <span>비급여 <b id="item-count"><!-- HOME_STATIC:item-count -->40<!-- /HOME_STATIC:item-count --></b>개 항목</span>
+        <span>비급여 <b id="item-count"><!-- HOME_STATIC:item-count -->41<!-- /HOME_STATIC:item-count --></b>개 항목</span>
         <span>시·도 <b id="sido-count"><!-- HOME_STATIC:sido-count -->16<!-- /HOME_STATIC:sido-count --></b>개</span>
-        <span class="opt">병원급 이상 신고값</span>
-        <a href="about.html">자료 소개</a>
+        <span>의료기관 <b id="hosp-count" title="요양기관 식별코드(ykiho) 기준"><!-- HOME_STATIC:hosp-count -->4,079<!-- /HOME_STATIC:hosp-count --></b>곳</span>
+        <span>신고 자료 <b id="row-count"><!-- HOME_STATIC:row-count -->44,144<!-- /HOME_STATIC:row-count --></b>건</span>
       </p>
+      <p class="hero-note">의료기관 수는 <strong>요양기관 식별코드(ykiho) 기준</strong>이며, 병원급 이상 의료기관이 신고한 자료입니다. <a href="about.html">자료 소개</a></p>
+      <span id="home-hospitals" hidden><!-- HOME_STATIC:hospitals -->4079<!-- /HOME_STATIC:hospitals --></span>
+      <span id="home-rows" hidden><!-- HOME_STATIC:rows -->44144<!-- /HOME_STATIC:rows --></span>
     </div>
   </section>
+
+  <nav class="quicklinks" aria-label="주요 기능 바로가기">
+    <div class="wrap">
+      <div class="ql-grid">
+        <a class="ql" id="ql-search" href="#site-q">통합 검색</a>
+        <a class="ql" id="ql-hosp" href="items/mri-lumbar.html#hosp">병원별 신고 가격 조회<span class="ql-sub" id="ql-hosp-item" aria-hidden="true">MRI (허리·요천추)</span></a>
+        <a class="ql" href="#compare">지역별 진료비 비교</a>
+        <a class="ql" href="tools/total-cost-calculator.html">총비용 계산기</a>
+        <a class="ql" href="tools/medical-expense-credit.html">의료비 세액공제 계산기</a>
+        <a class="ql" href="#item-pages">주요 비급여 항목</a>
+        <a class="ql" href="guides/">진료비 이용 가이드</a>
+      </div>
+    </div>
+  </nav>
 
   <section class="wrap" id="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" class="sec-title">비급여 항목 비교</h2>

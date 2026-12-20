@@ -163,7 +163,9 @@
     cl: $("#cl-list"), clInsight: $("#cl-insight"),
     detail: $("#item-detail"), table: $("#all-items"),
     quote: $("#quote"), quoteOut: $("#quote-result"), quoteClear: $("#quote-clear"),
-    stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count")
+    stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count"),
+    hospCount: $("#hosp-count"), rowCount: $("#row-count"),
+    hospLink: $("#ql-hosp"), hospLinkItem: $("#ql-hosp-item"), searchLink: $("#ql-search")
   };
 
   var DATA, items = Object.create(null), sidos = [];
@@ -211,6 +213,16 @@
     }
     if (el.count) el.count.textContent = data.items.length;
     if (el.sdCount) el.sdCount.textContent = sidos.length;
+    /* 의료기관 수(ykiho 기준)·신고 자료 건수 — 빌드가 심은 값을 같은 숫자로 다시 그린다. */
+    var rawH = $("#home-hospitals"), rawR = $("#home-rows");
+    if (el.hospCount && rawH) {
+      var hv = parseInt(rawH.textContent.replace(/[^0-9]/g, ""), 10);
+      if (isFinite(hv)) el.hospCount.textContent = hv.toLocaleString("ko-KR");
+    }
+    if (el.rowCount && rawR) {
+      var rv = parseInt(rawR.textContent.replace(/[^0-9]/g, ""), 10);
+      if (isFinite(rv)) el.rowCount.textContent = rv.toLocaleString("ko-KR");
+    }
 
     readUrl();
     buildItemSelect();
@@ -228,6 +240,7 @@
        주소에 다른 항목·지역이 있으면 정적 마크업을 그대로 두면 안 되므로 다시 그린다. */
     if (hasStatic && state.item === DEFAULT_ITEM && !state.sido) {
       renderQuickState();
+      updateHospLink(own(items, state.item));
     } else {
       render();
     }
@@ -402,6 +415,14 @@
       if (el.quote) { el.quote.value = ""; el.quote.focus(); }
       renderQuote();
     });
+    /* 주요 기능 바로가기 — 통합 검색으로 포커스 이동(주소에 해시를 남기지 않는다). */
+    el.searchLink && el.searchLink.addEventListener("click", function (e) {
+      var q = document.getElementById("site-q");
+      if (!q) return;
+      e.preventDefault();
+      q.focus();
+      try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (err) { window.scrollTo(0, 0); }
+    });
     el.quoteOut && el.quoteOut.addEventListener("click", function (e) {
       var vb = e.target.closest("[data-variant]");
       if (vb) {
@@ -454,7 +475,16 @@
     renderDetail(it);
     renderQuote();
     renderQuickState();
+    updateHospLink(it);
     writeUrl();
+  }
+
+  /* '병원별 신고 가격 조회' 바로가기 — 현재 선택한 항목의 항목 페이지 #hosp 섹션으로 연결 */
+  function updateHospLink(it) {
+    if (!it || !el.hospLink) return;
+    el.hospLink.setAttribute("href", "items/" + (it.slug || it.id) + ".html#hosp");
+    el.hospLink.setAttribute("aria-label", "병원별 신고 가격 조회 — " + it.name + " 병원별 신고 가격 표로 이동");
+    if (el.hospLinkItem) el.hospLinkItem.textContent = it.name;
   }
 
   function renderQuickState() {
