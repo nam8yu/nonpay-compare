@@ -244,6 +244,9 @@
     var p = new URLSearchParams();
     if (state.item) p.set("item", state.item);
     if (state.sido) p.set("sido", state.sido);
+    /* 카테고리 칩으로 들어온 ?cat= 값은 항목을 바꿔도 유지한다. */
+    var cat = new URLSearchParams(location.search).get("cat");
+    if (cat) p.set("cat", cat);
     try {
       history.replaceState(null, "", p.toString() ? "?" + p.toString() : location.pathname);
     } catch (err) {

@@ -1,15 +1,15 @@
-/* 진료비 지도 — 항목 페이지 '병원별 신고 가격' 표 (2026-12-19)
+/* 진료비 지도 — 항목 페이지 '병원별 신고 가격' 카드 목록 (2026-12-20 4번 시안)
    ─────────────────────────────────────────────────────────────
    페이지마다 <section id="hosp" data-hp-src="../data/hosp/{slug}.json"> 하나가 있고,
-   이 스크립트는 그 항목의 JSON 한 개만 같은 사이트에서 fetch 해 표를 그린다.
+   이 스크립트는 그 항목의 JSON 한 개만 같은 사이트에서 fetch 해 카드를 그린다.
 
    원칙
    · 시·도·종별·세부 항목·병원명 필터는 전부 브라우저 안에서만 동작한다.
      입력한 병원명은 서버로 보내지 않고, 주소(URL)에도 쓰지 않는다(GA4로도 가지 않는다).
-   · 정렬은 서버가 정한 중립 순서(시·도 → 시군구 → 병원명 가나다순)를 그대로 쓴다.
+   · 순서는 서버가 정한 중립 순서(시·도 → 시군구 → 병원명 가나다순)를 그대로 쓴다.
      가격순 정렬·추천·최저가 강조·별점·배지가 없다.
    · 데이터에서 온 문자열은 textContent 로만 넣는다(HTML 문자열 조립 없음).
-   · 처음 30행만 그리고 '더 보기'를 누를 때마다 30행씩 덧붙인다.
+   · 처음 30건만 그리고 '더 보기'를 누를 때마다 30건씩 덧붙인다.
    JSON 구조는 scripts/build_hosp.py 머리말 참고. */
 (function () {
   "use strict";
@@ -21,7 +21,7 @@
   if (!src) return;
 
   var statusEl = document.getElementById("hp-status");
-  var tbody = document.getElementById("hp-rows");
+  var listEl = document.getElementById("hp-rows");
   var moreBtn = document.getElementById("hp-more");
   var sidoSel = document.getElementById("hp-sido");
   var clSel = document.getElementById("hp-cl");
@@ -29,12 +29,11 @@
   var qInput = document.getElementById("hp-q");
   var resetBtn = document.getElementById("hp-reset");
   var controls = section.querySelector(".hp-controls");
-  if (!statusEl || !tbody || !moreBtn) return;
+  if (!statusEl || !listEl || !moreBtn) return;
 
   var fmt = new Intl.NumberFormat("ko-KR");
   var D = null;
   var multi = false;
-  var cols = 5;
   var matched = [];
   var shown = 0;
   var timer = null;
@@ -69,62 +68,58 @@
     return sido + " " + sggu;
   }
 
-  function cell(label, cls, text) {
-    var td = document.createElement("td");
-    if (label) td.setAttribute("data-label", label);
-    if (cls) td.className = cls;
-    td.textContent = text;
-    return td;
+  function mk(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
 
-  function buildRow(r) {
+  function buildCard(r) {
     var h = D.hosp[r[0]];
-    var tr = document.createElement("tr");
+    var card = mk("article", "hp-card");
 
-    // 병원명 (행 제목) + 홈페이지 링크(주소가 유효할 때만)
-    var th = document.createElement("th");
-    th.scope = "row";
-    th.className = "hp-name";
-    var nm = document.createElement("span");
-    nm.className = "hp-name-t";
-    nm.textContent = h[0];
-    th.appendChild(nm);
+    // 병원명(카드 제목) + 종별 태그 + 홈페이지 링크(주소가 유효할 때만)
+    var top = mk("div", "hp-card-top");
+    var nm = mk("h3", "hp-name");
+    nm.appendChild(mk("span", "hp-name-t", h[0]));
+    top.appendChild(nm);
+    top.appendChild(mk("span", "hp-tag", D.cl[h[3]]));
     var url = safeUrl(h[4]);
     if (url) {
-      var a = document.createElement("a");
-      a.className = "hp-site";
+      var a = mk("a", "hp-site", "홈페이지");
       a.href = url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.textContent = "홈페이지";
       a.setAttribute("aria-label", h[0] + " 홈페이지 (새 창)");
-      th.appendChild(document.createTextNode(" "));
-      th.appendChild(a);
+      top.appendChild(a);
     }
-    tr.appendChild(th);
+    card.appendChild(top);
 
-    tr.appendChild(cell("지역", "hp-region", regionText(h)));
-    tr.appendChild(cell("종별", "hp-cl", D.cl[h[3]]));
+    var meta = mk("div", "hp-card-meta");
+    meta.appendChild(mk("span", "hp-region", regionText(h)));
+    meta.appendChild(mk("span", "hp-adt", "적용일 " + r[4]));
+    card.appendChild(meta);
 
     if (multi) {
       var c = D.codes[r[1]] || ["", "", ""];
-      var tdCode = cell("세부 항목", "hp-code", c[1]);
-      tdCode.title = c[2] + " (" + c[0] + ")";
-      tr.appendChild(tdCode);
+      var code = mk("p", "hp-card-code", "세부 항목 · " + c[1]);
+      code.title = c[2] + " (" + c[0] + ")";
+      card.appendChild(code);
     }
 
-    var price;
+    var price = mk("div", "hp-card-price");
+    price.appendChild(mk("span", "hp-price-lbl", "신고 가격"));
+    var b;
     if (!(r[2] > 0)) {
-      price = cell("신고 가격", "hp-price num hp-check", "병원 확인 필요");
-      price.title = "0원으로 신고된 값이 포함되어 있어 병원에 직접 확인이 필요합니다.";
+      b = mk("b", "num hp-check", "병원 확인 필요");
+      b.title = "0원으로 신고된 값이 포함되어 있어 병원에 직접 확인이 필요합니다.";
     } else {
-      price = cell("신고 가격", "hp-price num", priceText(r[2], r[3]));
+      b = mk("b", "num", priceText(r[2], r[3]));
     }
-    tr.appendChild(price);
-
-    var adt = cell("적용일", "hp-adt", r[4]);
-    tr.appendChild(adt);
-    return tr;
+    price.appendChild(b);
+    card.appendChild(price);
+    return card;
   }
 
   function filterRows() {
@@ -171,22 +166,16 @@
     if (reset) {
       matched = filterRows();
       shown = 0;
-      tbody.textContent = "";
+      listEl.textContent = "";
       if (matched.length === 0) {
-        var tr = document.createElement("tr");
-        var td = document.createElement("td");
-        td.className = "hp-norow";
-        td.colSpan = cols;
-        td.textContent = "조건에 맞는 병원이 없습니다. 검색어나 필터를 바꿔 보세요.";
-        tr.appendChild(td);
-        tbody.appendChild(tr);
+        listEl.appendChild(mk("p", "hp-norow", "조건에 맞는 병원이 없습니다. 검색어나 필터를 바꿔 보세요."));
       }
     }
     if (matched.length > 0) {
       var frag = document.createDocumentFragment();
       var end = Math.min(matched.length, shown + PAGE);
-      for (var i = shown; i < end; i++) frag.appendChild(buildRow(matched[i]));
-      tbody.appendChild(frag);
+      for (var i = shown; i < end; i++) frag.appendChild(buildCard(matched[i]));
+      listEl.appendChild(frag);
       shown = end;
     }
     updateStatus();
@@ -195,7 +184,8 @@
   function fail() {
     statusEl.textContent = "병원별 자료를 불러오지 못했습니다. 잠시 후 새로고침하거나 아래 심평원 공식 조회에서 확인하세요.";
     statusEl.classList.add("is-error");
-    tbody.textContent = "";
+    listEl.textContent = "";
+    listEl.appendChild(mk("p", "hp-norow", "병원별 자료를 불러오지 못했습니다. 잠시 후 새로고침하거나 아래 심평원 공식 조회에서 확인하세요."));
     moreBtn.hidden = true;
     if (controls) controls.hidden = true;
   }
@@ -206,7 +196,10 @@
       return;
     }
     multi = D.codes.length > 1;
-    cols = multi ? 6 : 5;
+    if (!multi) {
+      var codePill = section.querySelector(".hp-pill--code");
+      if (codePill) codePill.hidden = true;
+    }
     render(true);
   }
 

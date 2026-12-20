@@ -33,6 +33,7 @@ import statistics
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -783,14 +784,110 @@ def dot(date: str) -> str:
     return date
 
 
+# ── 4번 시안(검색·비교 앱형) 공통 앱 헤더 · 하단 탭바 ────────────────────
+APP_CATEGORIES: list[str] = []
+
+
+def _rel_from_url(url: str) -> str:
+    if url.startswith(SITE_URL + "/"):
+        return url[len(SITE_URL) + 1:] or "index.html"
+    return "index.html"
+
+
+def _prefix_for_rel(rel: str) -> str:
+    return "../" if "/" in rel else ""
+
+
+def _nav_links(prefix: str, rel: str) -> str:
+    links = [
+        (f"{prefix}guides/", "가이드", rel.startswith("guides/")),
+        (f"{prefix}about.html", "자료 소개", rel == "about.html"),
+        (f"{prefix}tools/medical-expense-credit.html", "세액공제", rel == "tools/medical-expense-credit.html"),
+        (f"{prefix}tools/total-cost-calculator.html", "총비용 계산기", rel == "tools/total-cost-calculator.html"),
+    ]
+    out = []
+    for href, label, on in links:
+        cur = ' aria-current="page"' if on else ""
+        out.append(f'<a href="{href}"{cur}>{label}</a>')
+    return "".join(out)
+
+
+def _category_chips(prefix: str, rel: str) -> str:
+    home = rel == "index.html"
+    out = []
+    for cat in [""] + list(APP_CATEGORIES):
+        label = cat or "전체"
+        if home:
+            href = "#item-pages"
+        elif cat:
+            href = f"{prefix}index.html?cat={quote(cat)}#item-pages"
+        else:
+            href = f"{prefix}index.html#item-pages"
+        cls = "cat-chip is-on" if (home and not cat) else "cat-chip"
+        out.append(f'<a class="{cls}" href="{href}" data-cat="{esc(cat)}">{esc(label)}</a>')
+    return "".join(out)
+
+
+def item_tabs(rows: int = 0, converted: bool = False) -> str:
+    """항목 페이지 빠른 섹션 탭 — 모든 콘텐츠는 DOM 에 그대로 두고 앵커로 이동한다."""
+    tabs = ['<a class="ah-tab is-on" href="#summary">요약</a>']
+    if rows:
+        tabs.append(f'<a class="ah-tab" href="#hosp">병원별 {rows:,}</a>')
+    tabs.append('<a class="ah-tab" href="#cond">진료 전 체크</a>')
+    return '<nav class="ah-tabs" aria-label="페이지 섹션">' + "".join(tabs) + "</nav>"
+
+
+def app_header(prefix: str, rel: str = "index.html", tabs: str = "") -> str:
+    """짙은 차콜 앱 헤더 — 브랜드 · 통합 검색바 · 카테고리 칩 · (항목 페이지) 섹션 탭."""
+    cls = "app-header has-tabs" if tabs else "app-header"
+    return f"""<header class="{cls}">
+  <div class="app-header-in">
+    <div class="ah-top">
+      <a class="ah-brand" href="{prefix}./" aria-label="{BRAND} 홈">
+        <span class="ah-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>
+        <span class="ah-brand-t">{BRAND}</span>
+      </a>
+      <span class="ah-mode">항목·병원명 검색</span>
+      <nav class="ah-nav" aria-label="주요 메뉴">{_nav_links(prefix, rel)}</nav>
+    </div>
+    <div class="ah-search" role="search">
+      <svg class="ah-sico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7684" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input class="ah-q" id="site-q" type="search" placeholder="항목·병원명 검색" aria-label="비급여 항목 검색" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="site-q-list" aria-autocomplete="list" data-base="{prefix}">
+      <button type="button" class="ah-clr" id="site-q-clear" aria-label="검색어 지우기" hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="ah-dd" id="site-q-list" role="listbox" aria-label="검색 결과" hidden></div>
+    </div>
+    <nav class="ah-cats" aria-label="항목 분류">{_category_chips(prefix, rel)}</nav>
+    {tabs}
+  </div>
+</header>"""
+
+
+def bottom_tabbar(prefix: str, rel: str) -> str:
+    """모바일(<768px) 하단 탭바 — 실제로 동작하는 세 메뉴만 둔다(가짜 '내 주변' 없음)."""
+    def tab(href: str, on: bool, label: str, icon: str) -> str:
+        c = "tb is-on" if on else "tb"
+        cur = ' aria-current="page"' if on else ""
+        return (f'<a class="{c}" href="{href}"{cur}>'
+                f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg>'
+                f'<span>{label}</span></a>')
+    search_ico = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>'
+    bars_ico = '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>'
+    guide_ico = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>'
+    return ('<nav class="tabbar" aria-label="빠른 이동">'
+            + tab(f"{prefix}./", rel == "index.html", "검색", search_ico)
+            + tab(f"{prefix}tools/total-cost-calculator.html", rel == "tools/total-cost-calculator.html", "비교", bars_ico)
+            + tab(f"{prefix}guides/hospital-type-price.html", rel == "guides/hospital-type-price.html", "가이드", guide_ico)
+            + "</nav>")
+
+
 def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
-         jsonld: dict | list | None = None) -> str:
+         jsonld: dict | list | None = None, tabs: str = "") -> str:
     ld = ""
     if jsonld is not None:
         ld = ('<script type="application/ld+json">\n'
               + json.dumps(jsonld, ensure_ascii=False, indent=2)
               + "\n</script>\n")
-    compare = (prefix.rstrip("/") or ".") + "/#compare" if prefix else "./#compare"
+    rel = _rel_from_url(url)
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -816,30 +913,18 @@ gtag('config', '{GA_ID}');
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="{BRAND}">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#f8fafc">
+<meta name="theme-color" content="#181E27">
 <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="{prefix}assets/style.css">
 {ld}</head>
 <body>
 <a class="skip" href="#main">본문으로</a>
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href="{prefix}./">
-      <span class="brand-mark" aria-hidden="true"></span>
-      {BRAND} <small>비급여 진료비 비교</small>
-    </a>
-    <nav class="nav" aria-label="주요 메뉴">
-      <a href="{prefix}guides/">가이드</a>
-      <a href="{prefix}about.html">자료 소개</a>
-      <a href="{prefix}tools/medical-expense-credit.html">계산기</a>
-      <a class="nav-cta" href="{compare}">가격 비교</a>
-    </nav>
-  </div>
-</header>
+{app_header(prefix, rel, tabs)}
 """
 
 
-def footer(prefix: str) -> str:
+def footer_only(prefix: str) -> str:
     return f"""<footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">
@@ -874,10 +959,11 @@ def footer(prefix: str) -> str:
       <p>© 2026 {BRAND}.</p>
     </div>
   </div>
-</footer>
-</body>
-</html>
-"""
+</footer>"""
+
+
+def footer(prefix: str) -> str:
+    return footer_only(prefix) + "\n</body>\n</html>\n"
 
 
 def compare_block(item: dict, with_hira: bool = True) -> str:
@@ -1133,7 +1219,7 @@ def hosp_meta(data: dict) -> dict:
 
 
 def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
-    """항목 페이지의 '병원별 신고 가격' 섹션(표 틀·필터·안내문). 행은 hosp.js 가 그린다."""
+    """항목 페이지의 '병원별 신고 가격' 섹션(필터 칩·카드 틀·안내문). 카드는 hosp.js 가 그린다."""
     if not data or not data.get("rows") or not data.get("hosp"):
         return ""
     slug = data["slug"]
@@ -1147,29 +1233,26 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
 
     multi = m["multi"]
     code_field = ""
-    code_th = ""
     if multi:
         copts = "".join(
             f'<option value="{i}" title="{esc(c[2])} ({esc(c[0])})">{esc(c[1])}</option>'
             for i, c in enumerate(data["codes"]))
         code_field = f"""
-      <div class="hp-field">
-        <label for="hp-code">세부 항목</label>
-        <select id="hp-code"><option value="">전체</option>{copts}</select>
-      </div>"""
-        code_th = '\n          <th scope="col">세부 항목</th>'
-    cols = 6 if multi else 5
+    <div class="hp-pill hp-pill--code">
+      <label for="hp-code">세부 항목</label>
+      <select id="hp-code"><option value="">전체</option>{copts}</select>
+    </div>"""
 
     if converted:
         intro = (
-            "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 표는 병원이 심평원에 신고한 비급여 가격으로, "
+            "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, "
             "급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
             f"병원급 이상 의료기관 {m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
-            f"가나다순으로 정리했으며, {HOSP_CAUTION}")
+            f"가나다순 카드로 정리했으며, {HOSP_CAUTION}")
     else:
         intro = (
             f"건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 "
-            f"{m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순으로 정리했습니다. "
+            f"{m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. "
             f"순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. {HOSP_CAUTION}")
 
     zero_note = ""
@@ -1177,49 +1260,36 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
         zero_note = (f" 이 항목에서 0원으로 신고된 {m['zero']}건은 무료를 뜻하지 않을 수 있어 "
                      "금액 대신 ‘병원 확인 필요’로 표시했습니다.")
 
-    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title"
-  data-hp-src="../data/hosp/{esc(slug)}.json"
-  data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
+    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
   <h2 id="hosp-title">병원별 신고 가격</h2>
   <p class="ic-sub">{esc(intro)}</p>
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 자료 수집 {esc(data.get('updated', ''))}</p>
-  <div class="hp-controls" aria-label="병원별 가격 표 필터">
-    <div class="hp-field">
+  <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
+    <div class="hp-pill">
       <label for="hp-sido">시·도</label>
       <select id="hp-sido"><option value="">전체</option>{sido_opts}</select>
     </div>
-    <div class="hp-field">
+    <div class="hp-pill">
       <label for="hp-cl">종별</label>
       <select id="hp-cl"><option value="">전체</option>{cl_opts}</select>
     </div>{code_field}
-    <div class="hp-field hp-field--q">
+    <div class="hp-pill hp-pill--q">
       <label for="hp-q">병원명 검색</label>
       <input id="hp-q" type="search" autocomplete="off" spellcheck="false" maxlength="60" enterkeyhint="search" placeholder="예: 서울대학교병원">
     </div>
     <button type="button" class="hp-reset" id="hp-reset">초기화</button>
   </div>
-  <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
-  <div class="table-wrap ic-table hp-table" id="hp-table-wrap">
-    <table>
-      <caption class="sr-only">{esc(name)} 병원별 비급여 신고 가격 — 시·도·시군구·병원명 가나다순, 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</caption>
-      <thead>
-        <tr>
-          <th scope="col">병원명</th>
-          <th scope="col">지역</th>
-          <th scope="col">종별</th>{code_th}
-          <th scope="col">신고 가격</th>
-          <th scope="col">적용일</th>
-        </tr>
-      </thead>
-      <tbody id="hp-rows"><tr><td colspan="{cols}">병원별 자료를 불러오는 중…</td></tr></tbody>
-    </table>
+  <div class="hp-bar">
+    <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
+    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">{esc(name)} 병원별 비급여 신고 가격, 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</span>순위·추천 아님</span>
   </div>
+  <div class="hp-cards" id="hp-rows"><p class="hp-loading">병원별 자료를 불러오는 중…</p></div>
   <div class="hp-more-wrap">
     <button type="button" class="hp-more" id="hp-more" hidden>더 보기</button>
   </div>
-  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 표의 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.{zero_note}</p>
+  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.{zero_note}</p>
   <p class="ic-links-inline hp-verify">의원급 의료기관은 이 자료에 없습니다. 의원·치과의원·한의원 가격은 심평원 공식 <a href="{HOSP_VERIFY_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요. · <a href="../methodology.html">산출 기준</a></p>
-  <noscript><p class="hp-noscript">병원별 가격 표는 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
+  <noscript><p class="hp-noscript">병원별 가격 목록은 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
 </section>
 <script src="../assets/hosp.js" defer></script>"""
 
@@ -1233,7 +1303,10 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     slug = item.get("slug") or item["id"]
     next_html = np_next_markup(row) if slug in PILOT else ""
     np_script_html = NP_NEXT_SCRIPT if slug in PILOT else ""
-    hosp_html = hosp_section(item, load_hosp(slug), converted=True)
+    hosp_c_data = load_hosp(slug)
+    hm_c = hosp_meta(hosp_c_data) if hosp_c_data else {"rows": 0, "hospitals": 0}
+    tabs_c = item_tabs(hm_c["rows"], converted=True)
+    hosp_html = hosp_section(item, hosp_c_data, converted=True)
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
     std = item.get("standard_date") or ""
@@ -1364,7 +1437,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
                      ("insurance-claim", "비급여 진료비, 실손보험으로 돌려받는 방법"),
                      ("hospital-type-price", "비급여 진료비, 병원 종별·지역별로 왜 다를까")))
 
-    return head(title, desc, url, "../", "article", ld) + f"""
+    return head(title, desc, url, "../", "article", ld, tabs=tabs_c) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
     <a href="../">홈</a><span aria-hidden="true">›</span>
@@ -1372,7 +1445,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     <span aria-current="page">{esc(name)}</span>
   </nav>
 
-  <section class="ic-hero wrap">
+  <section class="ic-hero wrap" id="summary">
     <p class="eyebrow"><span class="eb-badge">2026. 7. 1. 관리급여 전환</span><span>급여 기준 안내</span></p>
     <h1>{esc(info['h1'])}</h1>
     <p class="lede np-lead">{esc(row['lead'])}</p>
@@ -1384,7 +1457,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     </p>
   </section>
 
-  <section class="wrap ic-sec" aria-labelledby="notice-title">
+  <section class="wrap ic-sec" aria-labelledby="notice-title" id="cond">
     <h2 id="notice-title">2026년 7월 1일부터 관리급여입니다</h2>
     <div class="ic-note-box ic-notice">
       <p><strong>급여 전환.</strong> 도수치료는 2026년 7월 1일부터 건강보험이 적용되는 관리급여로 바뀌었습니다.
@@ -1480,6 +1553,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
     hosp_data = load_hosp(slug)
     hosp_html = hosp_section(item, hosp_data)
+    hm = hosp_meta(hosp_data) if hosp_data else {"rows": 0, "hospitals": 0}
+    tabs_html = item_tabs(hm["rows"])
+    hosp_cap = f'<span>병원 {hm["hospitals"]:,}곳 · 신고 {hm["rows"]:,}건</span>' if hm["rows"] else ""
     lead_html = f'<p class="lede np-lead">{esc(row["lead"])}</p>'
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
@@ -1493,6 +1569,13 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     avg = s.get("avg")
     lo = s.get("min")
     hi = s.get("max")
+
+    range_html = ""
+    if isinstance(lo, int) and isinstance(hi, int) and isinstance(median, int) and hi > lo and lo <= median <= hi:
+        pos = (median - lo) / (hi - lo) * 100.0
+        range_html = (f'<div class="ic-range" aria-hidden="true"><div class="ic-range-track">'
+                      f'<span class="ic-range-fill" style="width:{pos:.1f}%"></span>'
+                      f'<span class="ic-range-dot" style="left:{pos:.1f}%"></span></div></div>')
 
     title = item_title(item)
     desc = item_desc(item)
@@ -1721,7 +1804,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                      f"{esc(calc[1])}<span>{esc(calc[2])}</span></a>"
                      "</div>\n      </div>")
 
-    return head(title, desc, url, "../", "article", ld) + f"""
+    return head(title, desc, url, "../", "article", ld, tabs=tabs_html) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
     <a href="../">홈</a><span aria-hidden="true">›</span>
@@ -1741,8 +1824,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     </p>
   </section>
 
-  <section class="wrap">
-    <div class="ic-nums" aria-label="전국 핵심 수치">
+  <section class="wrap ic-sum" id="summary" aria-label="전국 핵심 수치">
+    <div class="ic-nums">
       <div class="ic-num">
         <span class="label">전국 최저 (신고)</span>
         <strong class="value">{won(lo)}</strong>
@@ -1759,6 +1842,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         <span class="hint">병원이 신고한 값 중 가장 높음</span>
       </div>
     </div>
+    {range_html}
+    <div class="ic-sum-cap"><span>{esc(key_hint)}</span>{hosp_cap}</div>
     <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
   </section>
 
@@ -1786,7 +1871,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 
   {hosp_html}
 
-  <section class="wrap ic-sec" aria-labelledby="cond-title">
+  <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
     <h2 id="cond-title">조건과 주의사항</h2>
     <ul class="ic-cond">{cond_html}</ul>
     <p class="ic-item-note">{esc(item.get('note', ''))}</p>
@@ -3321,6 +3406,31 @@ def _patch_jsonld(text: str, rel: str) -> str:
     return out
 
 
+def _apply_app_shell(rel: str, text: str) -> str:
+    """4번 시안 공통 껍데기 — 손으로 쓴 페이지에도 앱 헤더·푸터·하단 탭바·검색 스크립트를 맞춘다."""
+    prefix = _prefix_for_rel(rel)
+    if '<header class="site-head">' in text:
+        text = re.sub(r'<header class="site-head">.*?</header>',
+                      lambda m: app_header(prefix, rel), text, count=1, flags=re.S)
+    text = text.replace('<meta name="theme-color" content="#f8fafc">',
+                        '<meta name="theme-color" content="#181E27">')
+    if 'pretendardvariable-dynamic-subset' not in text.lower():
+        font = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/'
+                'dist/web/variable/pretendardvariable-dynamic-subset.min.css">\n')
+        text = re.sub(r'(<link rel="stylesheet" href="[^"]*assets/style\.css">)',
+                      lambda m: font + m.group(1), text, count=1)
+    # 다시 빌드해도 하나만 남도록 기존 탭바·스크립트를 걷어낸 뒤 다시 넣는다.
+    text = re.sub(r'\n?<nav class="tabbar".*?</nav>\n?', '\n', text, flags=re.S)
+    text = re.sub(r'\n?<script src="[^"]*assets/ui\.js"[^>]*></script>\n?', '\n', text)
+    if '<footer class="site-foot">' in text:
+        foot = footer_only(prefix)
+        text = re.sub(r'<footer class="site-foot">.*?</footer>', lambda m: foot, text, count=1, flags=re.S)
+    inject = (bottom_tabbar(prefix, rel) + '\n<script src="' + prefix + 'assets/ui.js" defer></script>\n')
+    if '</body>' in text:
+        text = text.replace('</body>', inject + '</body>', 1)
+    return text
+
+
 def finalize_pages() -> None:
     """모든 HTML 에 P3 공통 결손(og:image · Organization · Article image · 수정일)을 채운다."""
     for path in sorted(SITE.rglob("*.html")):
@@ -3333,6 +3443,7 @@ def finalize_pages() -> None:
         text = _ensure_favicon_ico(text)
         text = _ensure_footer_contact(text, rel)
         text = _patch_jsonld(text, rel)
+        text = _apply_app_shell(rel, text)
         # 가이드 본문 상단 날짜 줄에 '최근 수정'을 붙인다(JSON-LD dateModified 와 같은 값).
         if rel.startswith("guides/") and "최근 수정" not in text:
             text = re.sub(r'(<p class="meta-line">)([^<]*?)(</p>)',
@@ -3342,11 +3453,303 @@ def finalize_pages() -> None:
             path.write_text(text, encoding="utf-8")
 
 
+# ── 통합 검색 · 카테고리 칩 · 섹션 탭 (site/assets/ui.js) ────────────────
+# 항목명·동의어로 41개 항목을 클라이언트에서만 찾는다. 입력값은 서버·URL·GA4 로 보내지 않는다.
+SEARCH_SYNONYMS: dict[str, str] = {
+    "dose": "도수 도수치료 물리치료 재활 운동치료",
+    "shockwave": "체외충격파 충격파 도자기 재활",
+    "prolo": "증식치료 프롤로 프롤로테라피 척추 주사",
+    "prolo_limb": "증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치",
+    "mri_brain": "MRI 뇌 머리 뇌MRI 자기공명 영상검사",
+    "mri_spine": "MRI 허리 요천추 허리디스크 디스크 척추 자기공명 영상검사",
+    "mri_neck": "MRI 목 경추 목디스크 거북목 자기공명 영상검사",
+    "mri_shoulder": "MRI 어깨 견관절 회전근개 오십견 자기공명 영상검사",
+    "mri_knee": "MRI 무릎 슬관절 십자인대 반월상연골 자기공명 영상검사",
+    "mra_brain": "MRA 뇌혈관 뇌MRA 혈관 자기공명 영상검사",
+    "us_abdomen": "초음파 복부 상복부 배 간 담낭 담도 췌장 초음파검사",
+    "us_thyroid": "초음파 갑상선 목초음파 경부 초음파검사",
+    "us_breast": "초음파 유방 가슴 액와부 일반 초음파검사",
+    "us_breast_detail": "초음파 유방 정밀 정밀초음파 가슴 초음파검사",
+    "endo_sedation": "수면내시경 내시경 위내시경 진정 진정관리료 수면 진정내시경",
+    "implant": "임플란트 치아 치과 뼈이식 보철",
+    "crown": "크라운 지르코니아 치과 보철 치아",
+    "resin_filling": "레진 충전 충치 치과 떼움",
+    "inlay": "인레이 온레이 치과 충치 간접충전",
+    "room_1p": "1인실 병실 상급병실 상급병실료 입원 차액",
+    "room_2p": "2인실 병실 상급병실 상급병실료 입원 차액",
+    "room_3p": "3인실 병실 상급병실 상급병실료 입원 차액",
+    "shingles": "대상포진 예방접종 백신 싱그릭스 조스타박스 스카이조스터",
+    "flu": "독감 인플루엔자 예방접종 백신 독감주사",
+    "hpv": "HPV 가다실 가다실9 자궁경부암 예방접종 백신",
+    "pneumococcal": "폐렴 폐렴구균 예방접종 백신 프리베나",
+    "hep_a": "A형간염 간염 예방접종 백신",
+    "chickenpox": "수두 예방접종 백신",
+    "cert_diagnosis": "진단서 제증명 증명서 서류",
+    "cert_en": "영문진단서 영문 진단서 제증명 서류",
+    "cert_injury": "상해진단서 상해 진단서 제증명 교통사고 서류",
+    "cert_employment": "채용신체검사서 채용 신체검사 검사서 제증명 취업 서류",
+    "chuna": "추나 추나요법 복잡추나 한의원 한방",
+    "chuna_simple": "추나 추나요법 단순추나 한의원 한방",
+    "chuna_special": "추나 추나요법 특수추나 탈구 한의원 한방",
+    "pharmacopuncture": "약침 약침술 경혈 한의원 한방",
+    "lasik": "라식 시력교정 시력교정술 안과 눈",
+    "lasek": "라섹 시력교정 시력교정술 안과 눈",
+    "dreamlens": "드림렌즈 렌즈 각막교정 각막교정렌즈 안과 소아 근시",
+    "cataract_iol": "백내장 인공수정체 다초점 난시 난시교정 렌즈 안과 조절성 인공수정체",
+    "hair_transplant": "모발이식 탈모 머리 모발 M자 수술",
+}
+
+UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 공통 동작
+   검색(항목명·동의어 → 41개 항목, 클라이언트 전용) · 카테고리 칩 필터 ·
+   항목 페이지 섹션 탭 표시 · 가이드 표 좌우 넘김 안내.
+   입력한 검색어는 어디로도 보내지 않으며 URL 에도 쓰지 않는다(GA4 이벤트 없음). */
+(function () {
+  "use strict";
+
+  var INDEX = __INDEX__;
+
+  function norm(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, "");
+  }
+  var own = Object.prototype.hasOwnProperty;
+
+  /* ── 통합 검색 ─────────────────────────────────────────── */
+  var q = document.getElementById("site-q");
+  var dd = document.getElementById("site-q-list");
+  var clr = document.getElementById("site-q-clear");
+  if (q && dd) {
+    var base = q.getAttribute("data-base") || "";
+    var prep = INDEX.map(function (it) {
+      return { name: it[0], slug: it[1], cat: it[2], key: norm(it[3]), nkey: norm(it[0]) };
+    });
+    var rows = [];
+    var active = -1;
+
+    function find(term) {
+      var t = norm(term);
+      if (!t) return [];
+      var out = [];
+      for (var i = 0; i < prep.length; i++) {
+        var r = prep[i];
+        if (r.nkey.indexOf(t) === 0) out.push([0, r]);
+        else if (r.nkey.indexOf(t) >= 0) out.push([1, r]);
+        else if (r.key.indexOf(t) >= 0) out.push([2, r]);
+      }
+      out.sort(function (a, b) { return a[0] - b[0]; });
+      return out.slice(0, 8).map(function (x) { return x[1]; });
+    }
+    function close() {
+      dd.hidden = true;
+      dd.textContent = "";
+      q.setAttribute("aria-expanded", "false");
+      q.removeAttribute("aria-activedescendant");
+      rows = [];
+      active = -1;
+    }
+    function go(slug) {
+      close();
+      location.href = base + "items/" + slug + ".html";
+    }
+    function setActive(i) {
+      active = i;
+      var opts = dd.querySelectorAll(".ah-opt");
+      for (var j = 0; j < opts.length; j++) opts[j].classList.toggle("is-act", j === i);
+      if (opts[i]) q.setAttribute("aria-activedescendant", opts[i].id);
+    }
+    function render(list) {
+      dd.textContent = "";
+      rows = list;
+      active = -1;
+      if (!list.length) {
+        var p = document.createElement("p");
+        p.className = "ah-empty";
+        p.textContent = "검색 결과가 없습니다. 병원명은 항목 페이지의 ‘병원별 신고 가격’에서 찾을 수 있어요.";
+        dd.appendChild(p);
+      } else {
+        list.forEach(function (r, i) {
+          var a = document.createElement("a");
+          a.className = "ah-opt";
+          a.id = "site-q-opt-" + i;
+          a.href = base + "items/" + r.slug + ".html";
+          a.setAttribute("role", "option");
+          var sp = document.createElement("span");
+          sp.textContent = r.name;
+          a.appendChild(sp);
+          var sm = document.createElement("small");
+          sm.textContent = r.cat;
+          a.appendChild(sm);
+          a.addEventListener("mousemove", function () { setActive(i); });
+          dd.appendChild(a);
+        });
+      }
+      dd.hidden = false;
+      q.setAttribute("aria-expanded", "true");
+    }
+    q.addEventListener("input", function () {
+      if (clr) clr.hidden = !q.value;
+      if (!q.value.trim()) { close(); return; }
+      render(find(q.value));
+    });
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!rows.length && q.value.trim()) { render(find(q.value)); return; }
+        if (rows.length) setActive((active + 1) % rows.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (rows.length) setActive((active - 1 + rows.length) % rows.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        var pick = active >= 0 ? rows[active] : rows[0];
+        if (pick) go(pick.slug);
+      } else if (e.key === "Escape") {
+        close();
+      }
+    });
+    if (clr) clr.addEventListener("click", function () {
+      q.value = "";
+      clr.hidden = true;
+      close();
+      q.focus();
+    });
+    q.addEventListener("focus", function () { if (q.value.trim()) render(find(q.value)); });
+    document.addEventListener("click", function (e) {
+      if (!e.target || !e.target.closest || !e.target.closest(".ah-search")) close();
+    });
+  }
+
+  /* ── 카테고리 칩 ───────────────────────────────────────── */
+  var chips = document.querySelectorAll(".cat-chip");
+  var isHome = !!document.getElementById("item-pages");
+  function filterCat(cat) {
+    if (!isHome) return;
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle("is-on", (chips[i].getAttribute("data-cat") || "") === cat);
+    }
+    var groups = document.querySelectorAll("#item-pages .item-group");
+    for (var g = 0; g < groups.length; g++) {
+      var h = groups[g].querySelector("h3");
+      var gname = h && h.firstChild ? h.firstChild.textContent.trim() : "";
+      groups[g].hidden = !!cat && gname !== cat;
+    }
+    var tbodies = document.querySelectorAll("#all-items tbody");
+    for (var t = 0; t < tbodies.length; t++) {
+      var th = tbodies[t].querySelector("tr.grp th");
+      var tname = th ? th.textContent.trim() : "";
+      tbodies[t].hidden = !!cat && tname !== cat;
+    }
+  }
+  if (isHome) {
+    var known = {};
+    for (var c = 0; c < chips.length; c++) known[chips[c].getAttribute("data-cat") || ""] = true;
+    var cat0 = new URLSearchParams(location.search).get("cat") || "";
+    if (!own.call(known, cat0)) cat0 = "";
+    filterCat(cat0);
+    if (cat0 && location.hash === "#item-pages") {
+      setTimeout(function () {
+        var sec0 = document.getElementById("item-pages");
+        if (sec0) sec0.scrollIntoView({ block: "start" });
+      }, 60);
+    }
+    for (var k = 0; k < chips.length; k++) {
+      chips[k].addEventListener("click", function (e) {
+        e.preventDefault();
+        var c2 = this.getAttribute("data-cat") || "";
+        filterCat(c2);
+        if (c2) {
+          var sec = document.getElementById("item-pages");
+          if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+  }
+
+  /* ── 항목 페이지 섹션 탭 ───────────────────────────────── */
+  var tabs = document.querySelectorAll(".ah-tab");
+  if (tabs.length) {
+    var targets = [];
+    var lockUntil = 0;
+    for (var ti = 0; ti < tabs.length; ti++) {
+      var id = (tabs[ti].getAttribute("href") || "").replace(/^#/, "");
+      var el = id && document.getElementById(id);
+      if (el) targets.push({ tab: tabs[ti], el: el });
+      tabs[ti].addEventListener("click", function () {
+        for (var x = 0; x < tabs.length; x++) tabs[x].classList.remove("is-on");
+        this.classList.add("is-on");
+        /* 부드러운 스크롤이 끝날 때까지 스크롤 추적이 탭 표시를 되돌리지 않게 잠근다. */
+        lockUntil = Date.now() + 1600;
+      });
+    }
+    var spy = function () {
+      if (!targets.length || Date.now() < lockUntil) return;
+      var cur = targets[0];
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i].el.getBoundingClientRect().top <= 140) cur = targets[i];
+      }
+      for (var j = 0; j < targets.length; j++) targets[j].tab.classList.toggle("is-on", targets[j] === cur);
+    };
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; spy(); });
+    }, { passive: true });
+  }
+
+  /* ── 가이드 표 좌우 넘김 안내 ──────────────────────────── */
+  function markTables() {
+    var wraps = document.querySelectorAll(".prose .table-wrap, .ic-doc .table-wrap");
+    for (var i = 0; i < wraps.length; i++) {
+      var w = wraps[i];
+      var t = w.querySelector("table");
+      if (!t) continue;
+      var over = t.scrollWidth > w.clientWidth + 2;
+      w.classList.toggle("is-scroll", over);
+      var next = w.nextElementSibling;
+      var hasHint = !!(next && next.classList && next.classList.contains("tscroll-hint"));
+      if (over && !hasHint) {
+        var p = document.createElement("p");
+        p.className = "tscroll-hint";
+        p.textContent = "↔ 표가 화면보다 넓어 좌우로 넘겨 볼 수 있습니다.";
+        w.parentNode.insertBefore(p, w.nextSibling);
+      } else if (!over && hasHint) {
+        next.parentNode.removeChild(next);
+      }
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markTables);
+  else markTables();
+  window.addEventListener("load", function () { setTimeout(markTables, 60); });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { markTables(); });
+  }
+  var rt = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(markTables, 150);
+  });
+})();
+"""
+
+
+def write_ui_js(items: list[dict]) -> None:
+    """통합 검색 색인(41개 항목)과 클라이언트 동작을 site/assets/ui.js 로 쓴다."""
+    idx = []
+    for it in items:
+        slugs = it.get("slug") or it["id"]
+        key = " ".join([it["name"], it.get("official_name") or "", it["category"],
+                        SEARCH_SYNONYMS.get(it["id"], "")])
+        idx.append([it["name"], slugs, it["category"], key])
+    js = UI_JS_TEMPLATE.replace("__INDEX__", json.dumps(idx, ensure_ascii=False))
+    (SITE / "assets" / "ui.js").write_text(js, encoding="utf-8")
+
+
 def main() -> int:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     items = data["items"]
     std = data["meta"]["standard_date"]
     sidos = data["meta"].get("sidos") or []
+    APP_CATEGORIES[:] = list(data["meta"].get("categories") or [])
 
     np_check_guide_anchors()
     slugs = [it.get("slug") or it["id"] for it in items]
@@ -3379,6 +3782,7 @@ def main() -> int:
     update_about(items, std)
     update_hospital_type_price(items, sidos, std)
     write_llms_txt(items, sidos, std)
+    write_ui_js(items)
     update_footers()
     finalize_pages()
 

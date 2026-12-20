@@ -29,9 +29,10 @@ gtag('config', 'G-460PKM71KB');
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="진료비 지도">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f8fafc">
+<meta name="theme-color" content="#181E27">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../assets/style.css">
 <script type="application/ld+json">
 {
@@ -148,18 +149,24 @@ gtag('config', 'G-460PKM71KB');
 </head>
 <body>
 <a class="skip" href="#main">본문으로</a>
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href=".././">
-      <span class="brand-mark" aria-hidden="true"></span>
-      진료비 지도 <small>비급여 진료비 비교</small>
-    </a>
-    <nav class="nav" aria-label="주요 메뉴">
-      <a href="../guides/">가이드</a>
-      <a href="../about.html">자료 소개</a>
-      <a href="../tools/medical-expense-credit.html">계산기</a>
-      <a class="nav-cta" href="../#compare">가격 비교</a>
-    </nav>
+<header class="app-header has-tabs">
+  <div class="app-header-in">
+    <div class="ah-top">
+      <a class="ah-brand" href=".././" aria-label="진료비 지도 홈">
+        <span class="ah-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>
+        <span class="ah-brand-t">진료비 지도</span>
+      </a>
+      <span class="ah-mode">항목·병원명 검색</span>
+      <nav class="ah-nav" aria-label="주요 메뉴"><a href="../guides/">가이드</a><a href="../about.html">자료 소개</a><a href="../tools/medical-expense-credit.html">세액공제</a><a href="../tools/total-cost-calculator.html">총비용 계산기</a></nav>
+    </div>
+    <div class="ah-search" role="search">
+      <svg class="ah-sico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7684" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input class="ah-q" id="site-q" type="search" placeholder="항목·병원명 검색" aria-label="비급여 항목 검색" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="site-q-list" aria-autocomplete="list" data-base="../">
+      <button type="button" class="ah-clr" id="site-q-clear" aria-label="검색어 지우기" hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="ah-dd" id="site-q-list" role="listbox" aria-label="검색 결과" hidden></div>
+    </div>
+    <nav class="ah-cats" aria-label="항목 분류"><a class="cat-chip" href="../index.html#item-pages" data-cat="">전체</a><a class="cat-chip" href="../index.html?cat=%EC%9E%AC%ED%99%9C%C2%B7%EB%AC%BC%EB%A6%AC%EC%B9%98%EB%A3%8C#item-pages" data-cat="재활·물리치료">재활·물리치료</a><a class="cat-chip" href="../index.html?cat=%EC%98%81%EC%83%81%EA%B2%80%EC%82%AC#item-pages" data-cat="영상검사">영상검사</a><a class="cat-chip" href="../index.html?cat=%EB%82%B4%EC%8B%9C%EA%B2%BD%C2%B7%EA%B2%80%EC%82%AC#item-pages" data-cat="내시경·검사">내시경·검사</a><a class="cat-chip" href="../index.html?cat=%EC%B9%98%EA%B3%BC#item-pages" data-cat="치과">치과</a><a class="cat-chip" href="../index.html?cat=%EC%9E%85%EC%9B%90%C2%B7%EB%B3%91%EC%8B%A4#item-pages" data-cat="입원·병실">입원·병실</a><a class="cat-chip" href="../index.html?cat=%EC%98%88%EB%B0%A9%EC%A0%91%EC%A2%85#item-pages" data-cat="예방접종">예방접종</a><a class="cat-chip" href="../index.html?cat=%EC%A0%9C%EC%A6%9D%EB%AA%85#item-pages" data-cat="제증명">제증명</a><a class="cat-chip" href="../index.html?cat=%ED%95%9C%EB%B0%A9#item-pages" data-cat="한방">한방</a><a class="cat-chip" href="../index.html?cat=%EC%95%88%EA%B3%BC#item-pages" data-cat="안과">안과</a><a class="cat-chip" href="../index.html?cat=%EC%88%98%EC%88%A0%C2%B7%EC%8B%9C%EC%88%A0#item-pages" data-cat="수술·시술">수술·시술</a></nav>
+    <nav class="ah-tabs" aria-label="페이지 섹션"><a class="ah-tab is-on" href="#summary">요약</a><a class="ah-tab" href="#hosp">병원별 33</a><a class="ah-tab" href="#cond">진료 전 체크</a></nav>
   </div>
 </header>
 
@@ -182,8 +189,8 @@ gtag('config', 'G-460PKM71KB');
     </p>
   </section>
 
-  <section class="wrap">
-    <div class="ic-nums" aria-label="전국 핵심 수치">
+  <section class="wrap ic-sum" id="summary" aria-label="전국 핵심 수치">
+    <div class="ic-nums">
       <div class="ic-num">
         <span class="label">전국 최저 (신고)</span>
         <strong class="value">800,000원</strong>
@@ -200,6 +207,8 @@ gtag('config', 'G-460PKM71KB');
         <span class="hint">병원이 신고한 값 중 가장 높음</span>
       </div>
     </div>
+    <div class="ic-range" aria-hidden="true"><div class="ic-range-track"><span class="ic-range-fill" style="width:25.6%"></span><span class="ic-range-dot" style="left:25.6%"></span></div></div>
+    <div class="ic-sum-cap"><span>병원을 가격순으로 세운 가운데 값</span><span>병원 33곳 · 신고 33건</span></div>
     <p class="ic-stamp">기준일 2026. 12. 7. · 병원급 이상 신고값 · 전국 평균 1,981,096원 · 최근 수정 2026. 12. 20.</p>
   </section>
 
@@ -364,53 +373,40 @@ gtag('config', 'G-460PKM71KB');
 
   
 
-  <section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title"
-  data-hp-src="../data/hosp/lasek.json"
-  data-hp-rows="33" data-hp-hospitals="33" data-hp-codes="1">
+  <section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/lasek.json" data-hp-rows="33" data-hp-hospitals="33" data-hp-codes="1">
   <h2 id="hosp-title">병원별 신고 가격</h2>
-  <p class="ic-sub">건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 33곳이 신고한 33건을 시·도 → 시군구 → 병원명 가나다순으로 정리했습니다. 순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
+  <p class="ic-sub">건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 33곳이 신고한 33건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. 순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 적용일 2026-09-03 ~ 2026-11-27 (병원마다 다름) · 자료 수집 2026-12-20</p>
-  <div class="hp-controls" aria-label="병원별 가격 표 필터">
-    <div class="hp-field">
+  <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
+    <div class="hp-pill">
       <label for="hp-sido">시·도</label>
       <select id="hp-sido"><option value="">전체</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="대전">대전</option><option value="울산">울산</option><option value="경기">경기</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남광주">전남광주</option><option value="경남">경남</option><option value="제주">제주</option></select>
     </div>
-    <div class="hp-field">
+    <div class="hp-pill">
       <label for="hp-cl">종별</label>
       <select id="hp-cl"><option value="">전체</option><option value="상급종합">상급종합</option><option value="종합병원">종합병원</option><option value="병원">병원</option></select>
     </div>
-    <div class="hp-field hp-field--q">
+    <div class="hp-pill hp-pill--q">
       <label for="hp-q">병원명 검색</label>
       <input id="hp-q" type="search" autocomplete="off" spellcheck="false" maxlength="60" enterkeyhint="search" placeholder="예: 서울대학교병원">
     </div>
     <button type="button" class="hp-reset" id="hp-reset">초기화</button>
   </div>
-  <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
-  <div class="table-wrap ic-table hp-table" id="hp-table-wrap">
-    <table>
-      <caption class="sr-only">라섹 (시력교정술) 병원별 비급여 신고 가격 — 시·도·시군구·병원명 가나다순, 적용일 2026-09-03~2026-11-27</caption>
-      <thead>
-        <tr>
-          <th scope="col">병원명</th>
-          <th scope="col">지역</th>
-          <th scope="col">종별</th>
-          <th scope="col">신고 가격</th>
-          <th scope="col">적용일</th>
-        </tr>
-      </thead>
-      <tbody id="hp-rows"><tr><td colspan="5">병원별 자료를 불러오는 중…</td></tr></tbody>
-    </table>
+  <div class="hp-bar">
+    <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
+    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">라섹 (시력교정술) 병원별 비급여 신고 가격, 적용일 2026-09-03~2026-11-27</span>순위·추천 아님</span>
   </div>
+  <div class="hp-cards" id="hp-rows"><p class="hp-loading">병원별 자료를 불러오는 중…</p></div>
   <div class="hp-more-wrap">
     <button type="button" class="hp-more" id="hp-more" hidden>더 보기</button>
   </div>
-  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 표의 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.</p>
+  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.</p>
   <p class="ic-links-inline hp-verify">의원급 의료기관은 이 자료에 없습니다. 의원·치과의원·한의원 가격은 심평원 공식 <a href="https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요. · <a href="../methodology.html">산출 기준</a></p>
-  <noscript><p class="hp-noscript">병원별 가격 표는 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
+  <noscript><p class="hp-noscript">병원별 가격 목록은 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
 </section>
 <script src="../assets/hosp.js" defer></script>
 
-  <section class="wrap ic-sec" aria-labelledby="cond-title">
+  <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
     <h2 id="cond-title">조건과 주의사항</h2>
     <ul class="ic-cond"><li><strong>공개가격 ≠ 실제 총청구액.</strong> 여기 금액은 병원이 신고한 비급여 가격의 통계입니다. 재료비·마취비·검사비·부가세 포함 여부가 병원마다 달라 실제 청구액과 다를 수 있습니다.</li><li><strong>병원급 이상만 수록.</strong> 동네 의원·치과의원·한의원은 원자료에 없습니다. 해당 항목을 의원급에서 받는다면 이 금액은 참고 기준일 뿐입니다.</li><li><strong>최저·최고는 특수 조건을 포함합니다.</strong> 신고된 값 가운데 가장 낮은 값과 높은 값이라, 이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 판단은 중간값을 기준으로 하세요.</li><li><strong>기준일 2026. 12. 7.</strong> 비급여 가격은 수시로 바뀌고, 변경은 다음 공개 때 반영됩니다. 방문 전에 병원의 비급여 고지나 원무과에 한 번 더 확인하세요.</li></ul>
     <p class="ic-item-note">각막 표면(상피)을 벗긴 뒤 레이저로 교정하는 수술입니다. 라식과 달리 각막 절편을 만들지 않아 외상에 강하지만 회복이 느리고 통증이 있을 수 있습니다. 여기 값은 수술료이며 수술 전 검사비·약제비는 별도입니다.</p>
@@ -578,5 +574,7 @@ gtag('config', 'G-460PKM71KB');
     </div>
   </div>
 </footer>
+<nav class="tabbar" aria-label="빠른 이동"><a class="tb" href=".././"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>검색</span></a><a class="tb" href="../tools/total-cost-calculator.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg><span>비교</span></a><a class="tb" href="../guides/hospital-type-price.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><span>가이드</span></a></nav>
+<script src="../assets/ui.js" defer></script>
 </body>
 </html>
