@@ -146,6 +146,93 @@ gtag('config', 'G-460PKM71KB');
   ]
 }
 </script>
+<style>
+/* P3 시범 3개 항목 전용 — 5단계 흐름·계산 카드·상담 체크리스트 */
+.p3-step { scroll-margin-top: calc(var(--tabs-h) + 12px); }
+.p3-head { display: flex; align-items: center; gap: 9px; }
+.p3-head h2 { margin: 0; }
+.p3-n { flex: none; display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: var(--app-blue); color: #fff; font-size: 14px; font-weight: 800; line-height: 1; letter-spacing: 0; }
+.p3-step .ic-sub { margin-top: 6px; }
+.p3-sub { margin-top: 24px; }
+.p3-sub-h { font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); margin: 0 0 6px; line-height: 1.4; }
+.p3-sub-p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 78ch; }
+.p3-sublock { margin: 0; }
+.p3-step .ic-check { margin-top: 2px; }
+.p3-step .ic-aftercheck { padding-top: 14px; }
+.p3-step .p3-next { margin: 18px 0 0; padding: 6px 20px 14px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); }
+.p3-step .p3-next details:first-of-type { border-block-start-color: transparent; }
+
+/* ④ 예상 총비용 계산 */
+.p3-calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.p3-calc-card { display: flex; flex-direction: column; gap: 5px; padding: 15px 16px 13px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); text-decoration: none; color: var(--ink); }
+.p3-calc-card:hover { border-color: var(--app-blue); }
+.p3-calc-card--main { background: linear-gradient(180deg, #F5F8FF 0%, #FFFFFF 100%); border-color: #D6E2FF; }
+.p3-calc-tag { align-self: flex-start; font-size: 10.5px; font-weight: 700; color: var(--app-blue-ink); background: #EFF4FF; border-radius: 999px; padding: 2px 8px; letter-spacing: -0.01em; }
+.p3-calc-card strong { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; }
+.p3-calc-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+.p3-calc-go { margin-top: auto; padding-top: 6px; font-size: 12px; font-weight: 700; color: var(--app-blue); }
+.p3-calc-points { margin: 14px 0 0; padding: 12px 14px 12px 30px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+.p3-calc-points li { margin: 3px 0; }
+.p3-calc-points strong { color: var(--ink); }
+.p3-privacy { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+/* ⑤ 가격 구성 요소 표 · 상담 체크리스트 */
+.p3-parts { margin-top: 2px; }
+.p3-parts table { table-layout: fixed; }
+.p3-parts th[scope="row"] { width: 118px; white-space: normal; vertical-align: top; color: var(--ink); font-size: 12.5px; line-height: 1.45; word-break: keep-all; }
+.p3-parts td { font-size: 12.8px; line-height: 1.62; color: var(--ink-2); word-break: keep-all; }
+.p3-ck { margin-top: 24px; padding: 18px 18px 14px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: var(--app-shadow); }
+.p3-ck-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.p3-ck-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 62ch; }
+.p3-ck-actions { display: flex; gap: 8px; flex: none; }
+.p3-btn { height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid #D7DCE3; background: #fff; color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.p3-btn:hover { border-color: var(--app-blue); color: var(--app-blue-ink); background: #EFF4FF; }
+.p3-btn--primary { border-color: var(--app-blue); background: var(--app-blue); color: #fff; }
+.p3-btn--primary:hover { border-color: var(--app-blue-ink); background: var(--app-blue-ink); color: #fff; }
+.p3-ck-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.p3-ck-list li { border-bottom: 1px solid var(--line); }
+.p3-ck-list label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; cursor: pointer; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.p3-ck-list input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--app-blue); }
+.p3-ck-list input:checked + span { color: var(--muted); }
+.p3-ck-note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.p3-cond-h { margin-top: 24px; }
+.p3-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: rgba(24, 30, 39, 0.94); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.6); }
+.p3-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 767px) { .p3-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) {
+  .p3-calc-grid { grid-template-columns: 1fr; }
+  .p3-ck { padding: 14px 14px 12px; }
+  .p3-ck-actions { width: 100%; }
+  .p3-btn { flex: 1 1 0; padding: 0 10px; }
+  .p3-parts th[scope="row"] { width: 88px; font-size: 12px; }
+  .p3-parts td { font-size: 12px; }
+  .p3-step .p3-next { padding: 4px 14px 12px; }
+}
+@media print {
+  @page { margin: 12mm 10mm; }
+  html, body { background: #fff !important; }
+  body { padding-bottom: 0 !important; }
+  .skip, .app-header, .ah-tabs-bar, .tabbar, .site-foot, .ic-crumb, .p3-toast { display: none !important; }
+  .wrap { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .ic-sum, .p3-ck, .ic-table, .p3-calc-card, .ic-src, .ic-note-box, .p3-calc-points { box-shadow: none !important; background: #fff !important; }
+  .p3-step { padding-top: 14px !important; }
+  .p3-n { background: #181E27 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ic-check, .ic-aftercheck, .np-next, .p3-ck-actions, .p3-sublock, .ic-links-inline, .ic-swipe, .p3-calc-go,
+  section[aria-labelledby="rel-title"], section[aria-labelledby="faq-title"],
+  #hosp .hp-controls, #hosp .hp-bar, #hosp .hp-cards, #hosp .hp-more-wrap, #hosp .hp-verify, #hosp .hp-noscript { display: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .ic-table tr.is-national, .ic-num.is-key { background: #fff !important; }
+  /* A4 폭에 맞춰 표를 줄인다(오른쪽 칸이 잘리지 않게) */
+  .ic-table table { font-size: 10.5px; }
+  .ic-table th, .ic-table td { padding: 5px 6px; }
+  .ic-table .ic-bar { display: none; }
+  .p3-parts th[scope="row"] { width: 96px; font-size: 10.5px; }
+  .p3-parts td { font-size: 10.5px; }
+  .p3-ck, .p3-parts, .p3-calc-grid { break-inside: avoid-page; }
+  .p3-ck-list li { break-inside: avoid; }
+  .p3-ck-list input[type="checkbox"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로</a>
@@ -168,7 +255,7 @@ gtag('config', 'G-460PKM71KB');
     <nav class="ah-cats" aria-label="항목 분류"><a class="cat-chip" href="../index.html#item-pages" data-cat="">전체</a><a class="cat-chip" href="../index.html?cat=%EC%9E%AC%ED%99%9C%C2%B7%EB%AC%BC%EB%A6%AC%EC%B9%98%EB%A3%8C#item-pages" data-cat="재활·물리치료">재활·물리치료</a><a class="cat-chip" href="../index.html?cat=%EC%98%81%EC%83%81%EA%B2%80%EC%82%AC#item-pages" data-cat="영상검사">영상검사</a><a class="cat-chip" href="../index.html?cat=%EB%82%B4%EC%8B%9C%EA%B2%BD%C2%B7%EA%B2%80%EC%82%AC#item-pages" data-cat="내시경·검사">내시경·검사</a><a class="cat-chip" href="../index.html?cat=%EC%B9%98%EA%B3%BC#item-pages" data-cat="치과">치과</a><a class="cat-chip" href="../index.html?cat=%EC%9E%85%EC%9B%90%C2%B7%EB%B3%91%EC%8B%A4#item-pages" data-cat="입원·병실">입원·병실</a><a class="cat-chip" href="../index.html?cat=%EC%98%88%EB%B0%A9%EC%A0%91%EC%A2%85#item-pages" data-cat="예방접종">예방접종</a><a class="cat-chip" href="../index.html?cat=%EC%A0%9C%EC%A6%9D%EB%AA%85#item-pages" data-cat="제증명">제증명</a><a class="cat-chip" href="../index.html?cat=%ED%95%9C%EB%B0%A9#item-pages" data-cat="한방">한방</a><a class="cat-chip" href="../index.html?cat=%EC%95%88%EA%B3%BC#item-pages" data-cat="안과">안과</a><a class="cat-chip" href="../index.html?cat=%EC%88%98%EC%88%A0%C2%B7%EC%8B%9C%EC%88%A0#item-pages" data-cat="수술·시술">수술·시술</a></nav>
   </div>
 </header>
-<div class="ah-tabs-bar"><nav class="ah-tabs" aria-label="페이지 섹션"><a class="ah-tab is-on" href="#summary">요약</a><a class="ah-tab" href="#hosp">병원별 1,051</a><a class="ah-tab" href="#cond">진료 전 체크</a></nav></div>
+<div class="ah-tabs-bar"><nav class="ah-tabs" aria-label="페이지 섹션"><a class="ah-tab is-on" href="#summary">요약</a><a class="ah-tab" href="#prices">가격 확인</a><a class="ah-tab" href="#hosp">병원별 1,051</a><a class="ah-tab" href="#check">견적 비교</a><a class="ah-tab" href="#calc">계산·체크</a></nav></div>
 
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
@@ -216,57 +303,15 @@ gtag('config', 'G-460PKM71KB');
     <p class="lede np-lead">2026-12-02 기준, 병원급 이상 의료기관의 MRI (허리·요천추) 신고 자료에서 1회 기준 전국 중간값은 480,000원입니다. 허리 MRI는 요천추 일반 촬영 기준입니다. 조영 촬영이나 다른 부위가 포함된 견적은 구분하세요. 같은 항목·단위·포함 범위를 가정한 계산 예시입니다. 가상 금액 500,000원은 병원 중간값(450,000원)보다 50,000원 높고, 종합병원 중간값(530,000원)보다 30,000원 낮습니다.</p>
   </section>
 
-  
-
-    <section class="wrap">
-    <div class="ic-check" id="check">
-      <div class="ic-check-in">
-        <h2>안내받은 금액, 신고 가격과 비교해 보기</h2>
-        <p class="ic-check-desc">안내받은 금액을 넣으면 전국·선택 지역 중간값과 비교해 위치를 보여 드립니다.
-          계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>
-        <div class="ic-fields">
-          <div class="field">
-            <label for="ic-amount">병원에서 안내받은 금액</label>
-            <div class="ic-input">
-              <input id="ic-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 480000">
-              <span>원</span>
-              <button type="button" id="ic-clear">지우기</button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="ic-sido">비교할 지역</label>
-            <select id="ic-sido" class="control"><option value="">전국</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="경기">경기</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남광주">전남광주</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option></select>
-          </div>
-        </div>
-      </div>
-      <div id="ic-result" class="ic-result" aria-live="polite">
-        <p class="ic-empty">금액을 입력하면 전국 중간값 <b>480,000원</b>과 비교한 위치가 표시됩니다.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap np-next" aria-label="비용 확인 방법">
-<details data-np-panel="before" open><summary>비용을 문의할 때</summary>
-<p>요천추 일반 촬영 금액에 판독료가 포함되나요? 조영제를 쓰면 금액이 어떻게 달라지나요?</p>
-<a data-np-route="notice" href="../guides/nonpay-basics.html#s5">고지에서 확인할 네 가지</a>
-</details>
-<p>이 통계에는 의원급이 빠져 있습니다. 공개 대상 병·의원은 심평원에서 조회할 수 있습니다.</p>
-<a data-np-route="price" href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">병·의원 공개 가격 조회 (새 창)</a>
-<details data-np-panel="paid"><summary>이미 결제했다면</summary>
-<p>최종 영수증과 세부내역서에서 항목명과 부담 구분을 확인하세요.</p>
-<p>비급여·전액본인부담으로 낸 진료비가 건강보험 대상인지 의문이 있을 때만 확인하세요. 가격 차이로 환불 여부를 판단할 수 없습니다.</p>
-<a data-np-route="verify" href="https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001" target="_blank" rel="noopener noreferrer">심평원 진료비 확인 대상·제외 사유 보기 (새 창)</a>
-<p>실손 가입자는 약관과 보험사 요구 서류를 확인하세요. 보장 여부는 계약과 진료 내용에 따라 달라집니다.</p>
-<a data-np-route="claim" href="../guides/insurance-claim.html#step2">실손 청구 서류 확인</a>
-</details>
-<p class="ic-disclaimer np-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
-</section>
-
-  <section class="wrap ic-sec" aria-labelledby="sido-title">
-    <h2 id="sido-title">16개 시·도별 중간값</h2>
-    <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
-    <p class="ic-scope"><strong>‘신고 의료기관’ 집계 범위</strong> 병원급 이상(의원급 제외) · 해당 항목 신고가 확인된 요양기관 식별코드(<code>ykiho</code>) 기준 고유 기관 수. ‘N건’은 복수 코드를 포함한 신고 건수. 병원별 신고 가격 자료(신고 가격 적용일 2026-09-03 ~ 2026-11-20, 병원마다 다름)에서 집계.</p>
-    <div class="table-wrap ic-table ic-rows">
+    <section class="wrap ic-sec p3-step" id="prices" aria-labelledby="prices-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">①</span> <h2 id="prices-title">전국·지역별 가격 확인</h2></div>
+    <p class="ic-sub">허리 MRI(MRI 허리·요천추)는 요천추 일반 촬영 1회 기준입니다. 같은 검사라도 지역과 병원 종별에 따라 신고 가격이 다르므로, 먼저 전국·시·도·종별 중간값을 확인하세요.</p>
+    
+    <div class="p3-sub">
+      <h3 class="p3-sub-h" id="sido-title">16개 시·도별 중간값</h3>
+      <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
+      <p class="ic-scope"><strong>‘신고 의료기관’ 집계 범위</strong> 병원급 이상(의원급 제외) · 해당 항목 신고가 확인된 요양기관 식별코드(<code>ykiho</code>) 기준 고유 기관 수. ‘N건’은 복수 코드를 포함한 신고 건수. 병원별 신고 가격 자료(신고 가격 적용일 2026-09-03 ~ 2026-11-20, 병원마다 다름)에서 집계.</p>
+      <div class="table-wrap ic-table ic-rows">
       <table>
         <caption class="sr-only">MRI (허리·요천추) 시·도별 중간값·평균·신고 범위·신고 의료기관 수</caption>
         <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th><th scope="col" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 의료기관 수 · ‘건’은 복수 코드를 포함한 신고 건수">신고 의료기관</th></tr></thead>
@@ -394,14 +439,13 @@ gtag('config', 'G-460PKM71KB');
         </tbody>
       </table>
     </div>
-    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 평균과 신고 범위와 신고 의료기관 수를 볼 수 있습니다.</p>
-    <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, 판단은 중간값을 기준으로 하세요. 이 항목의 ‘표본 적음’ 지역: 세종 3곳. 신고 의료기관이 3곳 이하인 지역은 ‘표본 적음’으로 표시합니다(전체 622개 항목×시·도 중 80쌍 — 1곳 33쌍·2곳 26쌍·3곳 21쌍). 3곳 이하이면 중간값·평균이 소수 병원의 신고가에 그대로 좌우되어 지역 대표값으로 보기 어렵습니다. 이 수는 병원별 신고 가격 자료(수집일 2026-12-20)의 신고 시점 기준이라 통계 기준일(2026. 12. 2.)의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.</p>
-  </section>
-
-  <section class="wrap ic-sec" aria-labelledby="cl-title">
-    <h2 id="cl-title">병원 종별 중간값</h2>
-    <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
-    <div class="table-wrap ic-table ic-rows ic-rows--plain">
+      <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 평균과 신고 범위와 신고 의료기관 수를 볼 수 있습니다.</p>
+      <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, 판단은 중간값을 기준으로 하세요. 이 항목의 ‘표본 적음’ 지역: 세종 3곳. 신고 의료기관이 3곳 이하인 지역은 ‘표본 적음’으로 표시합니다(전체 622개 항목×시·도 중 80쌍 — 1곳 33쌍·2곳 26쌍·3곳 21쌍). 3곳 이하이면 중간값·평균이 소수 병원의 신고가에 그대로 좌우되어 지역 대표값으로 보기 어렵습니다. 이 수는 병원별 신고 가격 자료(수집일 2026-12-20)의 신고 시점 기준이라 통계 기준일(2026. 12. 2.)의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.</p>
+    </div>
+    <div class="p3-sub">
+      <h3 class="p3-sub-h" id="cl-title">병원 종별 중간값</h3>
+      <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
+      <div class="table-wrap ic-table ic-rows ic-rows--plain">
       <table>
         <caption class="sr-only">MRI (허리·요천추) 병원 종별 중간값·평균·신고 범위</caption>
         <thead><tr><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
@@ -426,12 +470,11 @@ gtag('config', 'G-460PKM71KB');
     </tr></tbody>
       </table>
     </div>
+    </div>
   </section>
 
-  
-
   <section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/mri-lumbar.c36324c9.json" data-hp-rows="1051" data-hp-hospitals="1051" data-hp-codes="1">
-  <h2 id="hosp-title">병원별 신고 가격</h2>
+  <div class="p3-head"><span class="p3-n" aria-hidden="true">②</span> <h2 id="hosp-title">병원별 신고 가격 확인</h2></div>
   <p class="ic-sub">건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 1,051곳(요양기관 식별코드 ykiho 기준)이 신고한 1,051건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. 순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 2026-09-03 ~ 2026-11-20 (병원마다 다름) · 수집일 2026-12-20</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
@@ -463,8 +506,91 @@ gtag('config', 'G-460PKM71KB');
 </section>
 <script src="../assets/hosp.ef5fe2b7.js" defer></script>
 
-  <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
-    <h2 id="cond-title">조건과 주의사항</h2>
+    <section class="wrap ic-sec p3-step" id="check" aria-labelledby="check-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">③</span> <h2 id="check-title">동일 조건 견적 비교</h2></div>
+    <p class="ic-sub">병원에서 안내받은 금액을 넣으면 이 페이지의 전국·선택 지역 중간값과 비교해 어디쯤인지 보여 드립니다. 다만 이 통계는 조영제를 쓰지 않는 기본 검사 값이라, 조영제를 쓰는 견적은 조건이 다릅니다.</p>
+      <div class="ic-check p3-compare" id="check-box">
+      <div class="ic-check-in">
+        <h3>안내받은 금액, 신고 가격과 비교해 보기</h3>
+        <p class="ic-check-desc">안내받은 금액을 넣으면 전국·선택 지역 중간값과 비교해 위치를 보여 드립니다.
+          계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>
+        <div class="ic-fields">
+          <div class="field">
+            <label for="ic-amount">병원에서 안내받은 금액</label>
+            <div class="ic-input">
+              <input id="ic-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 480000">
+              <span>원</span>
+              <button type="button" id="ic-clear">지우기</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ic-sido">비교할 지역</label>
+            <select id="ic-sido" class="control"><option value="">전국</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="경기">경기</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남광주">전남광주</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="ic-result" class="ic-result" aria-live="polite">
+        <p class="ic-empty">금액을 입력하면 전국 중간값 <b>480,000원</b>과 비교한 위치가 표시됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+    <section class="wrap ic-sec p3-step" id="calc" aria-labelledby="calc-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">④</span> <h2 id="calc-title">예상 총비용 계산</h2></div>
+    <p class="ic-sub">공개된 통계로 예상 총비용을 계산하고, 연말정산 의료비 세액공제까지 이어서 확인해 보세요. 계산 결과는 참고값이며 실제 진료비는 병원 고지가 우선합니다.</p>
+    <div class="p3-calc-grid">
+      <a class="p3-calc-card p3-calc-card--main" href="../tools/total-cost-calculator.html#mri"><span class="p3-calc-tag">계산기</span><strong>MRI 총비용 계산기</strong><span class="p3-calc-desc">촬영 부위와 지역 중간값에 뇌혈관 MRA 동시 촬영, 조영제·판독료 견적을 더해 예상 총비용을 계산합니다.</span><span class="p3-calc-go">계산기 열기 →</span></a><a class="p3-calc-card" href="../tools/medical-expense-credit.html"><span class="p3-calc-tag">계산기</span><strong>연말정산 의료비 세액공제 계산기</strong><span class="p3-calc-desc">비급여로 낸 MRI 진료비도 본인이 부담한 금액이면 의료비 세액공제 대상에 들어갑니다. 총급여 3% 문턱과 700만 원 한도를 반영해 계산합니다.</span><span class="p3-calc-go">계산기 열기 →</span></a><a class="p3-calc-card" href="../guides/mri-cost-guide.html"><span class="p3-calc-tag">가이드</span><strong>MRI 비용, 무엇이 가격을 가르나</strong><span class="p3-calc-desc">부위·조영제·병원 규모에 따라 MRI 가격이 어떻게 달라지는지 정리한 가이드입니다.</span><span class="p3-calc-go">가이드 읽기 →</span></a><a class="p3-calc-card" href="../guides/insurance-claim.html"><span class="p3-calc-tag">가이드</span><strong>비급여 진료비, 실손보험으로 돌려받는 방법</strong><span class="p3-calc-desc">병원에서 챙길 서류와 청구 경로, 청구 기한을 정리한 가이드입니다.</span><span class="p3-calc-go">가이드 읽기 →</span></a><a class="p3-calc-card" href="../guides/hospital-type-price.html"><span class="p3-calc-tag">가이드</span><strong>비급여 진료비, 병원 종별·지역별로 왜 다를까</strong><span class="p3-calc-desc">상급종합·종합병원·병원과 지역에 따라 가격이 벌어지는 구조를 설명합니다.</span><span class="p3-calc-go">가이드 읽기 →</span></a>
+    </div>
+    <ul class="p3-calc-points"><li><strong>조영제를 쓰는 검사는 별도 코드입니다.</strong> 이 페이지 통계는 조영제를 쓰지 않는 기본 검사 값이라 조영제 주입 전·후 촬영 견적은 이 값보다 높습니다. 계산기의 ‘추가 항목’에 병원 견적 금액을 직접 넣어 더해 보세요.</li><li><strong>판독료·재료비는 공개 데이터에 없습니다.</strong> 촬영만인지 영상의학과 전문의 판독까지 포함인지 견적서에서 확인하고, 포함되지 않았다면 계산기의 ‘추가 항목’에 넣으세요.</li><li><strong>실손보험금을 받으면 세액공제에서 빼야 합니다.</strong> 의료비 세액공제 계산기의 ‘보전받은 금액’에 실손보험금을 넣으면 차감해 계산합니다.</li></ul>
+    <p class="p3-privacy">계산기는 브라우저 안에서만 동작하며, 입력한 금액을 서버·주소(URL)로 보내지 않습니다. 계산 결과는 심평원 공개 통계 기준 참고값이고, 실제 진료비는 병원 고지가 우선합니다.</p>
+  </section>
+
+    <section class="wrap ic-sec p3-step" id="cond" aria-labelledby="cond-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">⑤</span> <h2 id="cond-title">병원 상담 전 확인사항</h2></div>
+    <p class="ic-sub">상담 전에 확인할 가격 구성 요소와 질문을 정리했습니다. 체크리스트를 복사해 상담 메모에 붙여 넣거나 인쇄해 가져가세요. 체크 상태와 입력 내용은 저장되지 않으며 어디로도 전송되지 않습니다.</p>
+
+    <h3 class="p3-sub-h" id="parts-title">MRI (허리·요천추) 가격 구성 요소</h3>
+    <p class="p3-sub-p">이 통계는 조영제를 쓰지 않는 요천추 일반 촬영 1회 기준입니다. 아래 항목은 이 통계에 포함되거나 따로 붙습니다.</p>
+    <div class="table-wrap ic-table p3-parts">
+      <table>
+        <caption class="sr-only">MRI (허리·요천추) 가격 구성 요소와 확인할 점</caption>
+        <thead><tr><th scope="col">구성 요소</th><th scope="col">확인할 점</th></tr></thead>
+        <tbody><tr><th scope="row">촬영 부위</th><td>요천추(허리) 일반 촬영인지, 경추·뇌 같은 다른 부위나 추가 촬영이 포함됐는지. 부위마다 코드와 통계가 따로 있습니다.</td></tr><tr><th scope="row">조영제</th><td>조영제를 주입하는 검사인지, 사용한다면 조영제 비용이 견적에 포함됐는지. 조영 촬영은 기본 검사와 다른 코드로 청구됩니다.</td></tr><tr><th scope="row">판독료</th><td>촬영만인지, 영상의학과 전문의 판독과 결과 설명까지 금액에 포함인지.</td></tr><tr><th scope="row">장비</th><td>1.5T와 3.0T는 해상도와 가격이 다릅니다. 필요한 사양인지, 견적이 어느 장비 기준인지 확인하세요.</td></tr><tr><th scope="row">결과 수령</th><td>판독지와 영상 CD를 언제 받을 수 있는지. 다른 병원에 가져갈 일이 있으면 미리 요청하세요.</td></tr><tr><th scope="row">건강보험 적용 여부</th><td>질환과 조건에 따라 건강보험이 적용되는 경우가 있습니다. 이번 검사가 급여인지 비급여인지 확인하세요.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="p3-ck" id="p3-checklist" data-title="진료비 지도 · MRI (허리·요천추) 병원 상담 체크리스트" data-foot="※ 2026년 심평원 공개 통계 기준 · MRI (허리·요천추) 전국 중간값 480,000원 (병원급 이상 신고값) · 실제 진료비는 해당 병원 고지가 우선합니다.">
+      <div class="p3-ck-head">
+        <div>
+          <h3 class="p3-sub-h" id="ck-title">병원 상담 체크리스트</h3>
+          <p class="p3-ck-sub">상담 전에 물어볼 질문입니다. 확인한 항목은 체크하고 ‘체크리스트 복사’로 복사해 메모장·상담 자료에 붙여 넣어 보세요.</p>
+        </div>
+        <div class="p3-ck-actions">
+          <button type="button" class="p3-btn p3-btn--primary" id="p3-copy">체크리스트 복사</button>
+          <button type="button" class="p3-btn" id="p3-print">인쇄</button>
+        </div>
+      </div>
+      <ul class="p3-ck-list"><li><label><input type="checkbox"><span>이번 검사는 요천추(허리) 일반 촬영인가요? 다른 부위나 추가 촬영이 포함되나요?</span></label></li><li><label><input type="checkbox"><span>조영제를 사용하나요? 사용한다면 조영제 비용이 견적에 포함되나요?</span></label></li><li><label><input type="checkbox"><span>금액에 영상의학과 전문의 판독과 결과 설명이 포함되나요?</span></label></li><li><label><input type="checkbox"><span>장비 사양(1.5T·3.0T 등)은 무엇이고, 견적은 그 장비 기준인가요?</span></label></li><li><label><input type="checkbox"><span>판독지와 영상 CD는 언제 받을 수 있나요?</span></label></li><li><label><input type="checkbox"><span>이번 검사는 급여인가요, 비급여인가요?</span></label></li><li><label><input type="checkbox"><span>견적 금액이 조영제·판독료까지 포함된 총액인가요?</span></label></li></ul>
+      <p class="p3-ck-note">체크한 내용은 기기에 저장되지 않고 서버로도 보내지 않습니다. ‘체크리스트 복사’는 이 브라우저의 클립보드에만 복사합니다.</p>
+    </div>
+<section class="np-next p3-next" aria-label="비용 확인 방법">
+<details data-np-panel="before" open><summary>비용을 문의할 때</summary>
+<p>요천추 일반 촬영 금액에 판독료가 포함되나요? 조영제를 쓰면 금액이 어떻게 달라지나요?</p>
+<a data-np-route="notice" href="../guides/nonpay-basics.html#s5">고지에서 확인할 네 가지</a>
+</details>
+<p>이 통계에는 의원급이 빠져 있습니다. 공개 대상 병·의원은 심평원에서 조회할 수 있습니다.</p>
+<a data-np-route="price" href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">병·의원 공개 가격 조회 (새 창)</a>
+<details data-np-panel="paid"><summary>이미 결제했다면</summary>
+<p>최종 영수증과 세부내역서에서 항목명과 부담 구분을 확인하세요.</p>
+<p>비급여·전액본인부담으로 낸 진료비가 건강보험 대상인지 의문이 있을 때만 확인하세요. 가격 차이로 환불 여부를 판단할 수 없습니다.</p>
+<a data-np-route="verify" href="https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001" target="_blank" rel="noopener noreferrer">심평원 진료비 확인 대상·제외 사유 보기 (새 창)</a>
+<p>실손 가입자는 약관과 보험사 요구 서류를 확인하세요. 보장 여부는 계약과 진료 내용에 따라 달라집니다.</p>
+<a data-np-route="claim" href="../guides/insurance-claim.html#step2">실손 청구 서류 확인</a>
+</details>
+<p class="ic-disclaimer np-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+</section>
+
+    <h3 class="p3-sub-h p3-cond-h">함께 알아둘 점</h3>
     <ul class="ic-cond"><li><strong>공개가격 ≠ 실제 총청구액.</strong> 여기 금액은 병원이 신고한 비급여 가격의 통계입니다. 재료비·마취비·검사비·부가세 포함 여부가 병원마다 달라 실제 청구액과 다를 수 있습니다.</li><li><strong>병원급 이상만 수록.</strong> 동네 의원·치과의원·한의원은 원자료에 없습니다. 해당 항목을 의원급에서 받는다면 이 금액은 참고 기준일 뿐입니다.</li><li><strong>최저·최고는 특수 조건을 포함합니다.</strong> 신고된 값 가운데 가장 낮은 값과 높은 값이라, 이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 판단은 중간값을 기준으로 하세요.</li><li><strong>기준일 2026. 12. 2.</strong> 비급여 가격은 수시로 바뀌고, 변경은 다음 공개 때 반영됩니다. 방문 전에 병원의 비급여 고지나 원무과에 한 번 더 확인하세요.</li></ul>
     <p class="ic-item-note">허리 디스크·협착을 볼 때 가장 많이 찍는 검사입니다. 조영제 사용 여부와 병원 규모에 따라 금액이 크게 벌어집니다.</p>
   </section>
@@ -628,6 +754,75 @@ gtag('config', 'G-460PKM71KB');
   });
   var initial = document.querySelectorAll(".np-next details[data-np-panel][open]");
   for (var i = 0; i < initial.length; i++) opened(initial[i]);
+})();
+</script>
+<script>
+/* P3 시범 3개 항목 전용 — 상담 체크리스트 복사 · 인쇄. 100% 브라우저 안에서만 동작(외부 전송·URL·저장 없음). */
+(function () {
+  var box = document.getElementById("p3-checklist");
+  if (!box) return;
+  var copyBtn = document.getElementById("p3-copy");
+  var printBtn = document.getElementById("p3-print");
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("p3-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "p3-toast";
+      el.className = "p3-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, 2600);
+  }
+  function listText() {
+    var lines = [box.getAttribute("data-title") || "병원 상담 체크리스트"];
+    var items = box.querySelectorAll(".p3-ck-list input[type=checkbox]");
+    for (var i = 0; i < items.length; i++) {
+      var span = items[i].parentNode.querySelector("span");
+      var q = span ? span.textContent.replace(/\s+/g, " ").trim() : "";
+      lines.push((items[i].checked ? "[\u2713] " : "[ ] ") + (i + 1) + ". " + q);
+    }
+    var foot = box.getAttribute("data-foot") || "";
+    if (foot) lines.push("", foot);
+    return lines.join("\n");
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var text = listText();
+      var done = function () { toast("체크리스트를 복사했습니다"); };
+      var fallback = function () {
+        if (legacyCopy(text)) done();
+        else toast("복사하지 못했습니다. 목록을 직접 선택해 복사해 주세요.");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { navigator.clipboard.writeText(text).then(done, fallback); }
+        catch (e) { fallback(); }
+      } else { fallback(); }
+    });
+  }
+  if (printBtn) {
+    printBtn.addEventListener("click", function () { window.print(); });
+  }
 })();
 </script>
 <footer class="site-foot">

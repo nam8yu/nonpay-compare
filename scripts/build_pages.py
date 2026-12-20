@@ -522,7 +522,7 @@ def np_link(route: str, href: str, label: str, external: bool = False) -> str:
     return f'<a data-np-route="{route}" href="{esc(href)}"{attrs}>{esc(shown)}</a>'
 
 
-def np_next_markup(row: dict) -> str:
+def np_next_markup(row: dict, p3: bool = False) -> str:
     """견적 비교 위젯 아래 '다음 행동' 2패널(진료 전 첫 패널 펼침 · 결제 후 접힘)."""
     slug = row["slug"]
     flags = row["actions"]
@@ -533,7 +533,7 @@ def np_next_markup(row: dict) -> str:
     def ext_link(route: str, href: str, label: str) -> str:
         return np_link(route, href, label, True)
 
-    pre = ['<section class="wrap np-next" aria-label="비용 확인 방법">',
+    pre = [f'<section class="{"np-next p3-next" if p3 else "wrap np-next"}" aria-label="비용 확인 방법">',
            '<details data-np-panel="before" open><summary>비용을 문의할 때</summary>',
            f'<p>{esc(row["question"])}</p>']
     if "P" in flags:
@@ -693,6 +693,426 @@ CALC_DESC = {
     "#implant": "총비용 계산기에서 보철 재료와 개수를 곱하고, 뼈이식·발치 견적을 더해 볼 수 있습니다.",
     "#hair": "총비용 계산기에서 안내받은 수술료·검사비·약제비·기타를 더해 견적 총액을 계산할 수 있습니다.",
 }
+
+# ── P3 시범: 항목별 상세 페이지 흐름 정비 (2026-12-21) ────────────────────
+# 승인된 3개 항목에만 적용한다. 나머지 38개 항목 페이지는 이 블록의 영향을 받지 않는다.
+#   사용자 흐름 5단계: ① 전국·지역별 가격 확인 → ② 병원별 신고 가격 확인 →
+#   ③ 동일 조건 견적 비교 → ④ 예상 총비용 계산 → ⑤ 병원 상담 전 확인사항
+# 문안은 data/editorial.json · data/nonpay.json · 심평원 공개 자료(가이드)에서 확인된 사실만 쓴다.
+# 금액 자리(중간값 등)는 빌드할 때 데이터에서 채운다 — 페이지에 손으로 적은 금액 없음.
+P3_PILOT_SLUGS = ("mri-lumbar", "dental-implant", "cataract-multifocal")
+P3_PILOT: dict[str, dict] = {
+    "mri-lumbar": {
+        "step1_sub": "허리 MRI(MRI 허리·요천추)는 요천추 일반 촬영 1회 기준입니다. 같은 검사라도 지역과 병원 종별에 따라 "
+                     "신고 가격이 다르므로, 먼저 전국·시·도·종별 중간값을 확인하세요.",
+        "step3_sub": "병원에서 안내받은 금액을 넣으면 이 페이지의 전국·선택 지역 중간값과 비교해 어디쯤인지 보여 드립니다. "
+                     "다만 이 통계는 조영제를 쓰지 않는 기본 검사 값이라, 조영제를 쓰는 견적은 조건이 다릅니다.",
+        "calc_sub": "공개된 통계로 예상 총비용을 계산하고, 연말정산 의료비 세액공제까지 이어서 확인해 보세요. "
+                    "계산 결과는 참고값이며 실제 진료비는 병원 고지가 우선합니다.",
+        "calc_cards": [
+            ("calc", "../tools/total-cost-calculator.html#mri", "MRI 총비용 계산기",
+             "촬영 부위와 지역 중간값에 뇌혈관 MRA 동시 촬영, 조영제·판독료 견적을 더해 예상 총비용을 계산합니다.", True),
+            ("calc", "../tools/medical-expense-credit.html", "연말정산 의료비 세액공제 계산기",
+             "비급여로 낸 MRI 진료비도 본인이 부담한 금액이면 의료비 세액공제 대상에 들어갑니다. "
+             "총급여 3% 문턱과 700만 원 한도를 반영해 계산합니다.", False),
+            ("guide", "../guides/mri-cost-guide.html", "MRI 비용, 무엇이 가격을 가르나",
+             "부위·조영제·병원 규모에 따라 MRI 가격이 어떻게 달라지는지 정리한 가이드입니다.", False),
+            ("guide", "../guides/insurance-claim.html", "비급여 진료비, 실손보험으로 돌려받는 방법",
+             "병원에서 챙길 서류와 청구 경로, 청구 기한을 정리한 가이드입니다.", False),
+            ("guide", "../guides/hospital-type-price.html", "비급여 진료비, 병원 종별·지역별로 왜 다를까",
+             "상급종합·종합병원·병원과 지역에 따라 가격이 벌어지는 구조를 설명합니다.", False),
+        ],
+        "calc_points": [
+            "<strong>조영제를 쓰는 검사는 별도 코드입니다.</strong> 이 페이지 통계는 조영제를 쓰지 않는 기본 검사 값이라 "
+            "조영제 주입 전·후 촬영 견적은 이 값보다 높습니다. 계산기의 ‘추가 항목’에 병원 견적 금액을 직접 넣어 더해 보세요.",
+            "<strong>판독료·재료비는 공개 데이터에 없습니다.</strong> 촬영만인지 영상의학과 전문의 판독까지 포함인지 견적서에서 "
+            "확인하고, 포함되지 않았다면 계산기의 ‘추가 항목’에 넣으세요.",
+            "<strong>실손보험금을 받으면 세액공제에서 빼야 합니다.</strong> 의료비 세액공제 계산기의 ‘보전받은 금액’에 "
+            "실손보험금을 넣으면 차감해 계산합니다.",
+        ],
+        "cond_sub": "상담 전에 확인할 가격 구성 요소와 질문을 정리했습니다. 체크리스트를 복사해 상담 메모에 붙여 넣거나 "
+                    "인쇄해 가져가세요. 체크 상태와 입력 내용은 저장되지 않으며 어디로도 전송되지 않습니다.",
+        "parts_sub": "이 통계는 조영제를 쓰지 않는 요천추 일반 촬영 1회 기준입니다. 아래 항목은 이 통계에 포함되거나 따로 붙습니다.",
+        "parts": [
+            ("촬영 부위", "요천추(허리) 일반 촬영인지, 경추·뇌 같은 다른 부위나 추가 촬영이 포함됐는지. 부위마다 코드와 통계가 따로 있습니다."),
+            ("조영제", "조영제를 주입하는 검사인지, 사용한다면 조영제 비용이 견적에 포함됐는지. 조영 촬영은 기본 검사와 다른 코드로 청구됩니다."),
+            ("판독료", "촬영만인지, 영상의학과 전문의 판독과 결과 설명까지 금액에 포함인지."),
+            ("장비", "1.5T와 3.0T는 해상도와 가격이 다릅니다. 필요한 사양인지, 견적이 어느 장비 기준인지 확인하세요."),
+            ("결과 수령", "판독지와 영상 CD를 언제 받을 수 있는지. 다른 병원에 가져갈 일이 있으면 미리 요청하세요."),
+            ("건강보험 적용 여부", "질환과 조건에 따라 건강보험이 적용되는 경우가 있습니다. 이번 검사가 급여인지 비급여인지 확인하세요."),
+        ],
+        "checklist_sub": "상담 전에 물어볼 질문입니다. 확인한 항목은 체크하고 ‘체크리스트 복사’로 복사해 메모장·상담 자료에 붙여 넣어 보세요.",
+        "checklist": [
+            "이번 검사는 요천추(허리) 일반 촬영인가요? 다른 부위나 추가 촬영이 포함되나요?",
+            "조영제를 사용하나요? 사용한다면 조영제 비용이 견적에 포함되나요?",
+            "금액에 영상의학과 전문의 판독과 결과 설명이 포함되나요?",
+            "장비 사양(1.5T·3.0T 등)은 무엇이고, 견적은 그 장비 기준인가요?",
+            "판독지와 영상 CD는 언제 받을 수 있나요?",
+            "이번 검사는 급여인가요, 비급여인가요?",
+            "견적 금액이 조영제·판독료까지 포함된 총액인가요?",
+        ],
+        "checklist_note": "체크한 내용은 기기에 저장되지 않고 서버로도 보내지 않습니다. ‘체크리스트 복사’는 이 브라우저의 클립보드에만 복사합니다.",
+    },
+    "dental-implant": {
+        "step1_sub": "임플란트는 보철 재료(7개 코드)마다 가격이 다릅니다. 먼저 재료별 전국 중간값을 고르고, 이어서 "
+                     "전국·시·도·종별 중간값으로 비교 범위를 확인하세요.",
+        "step3_sub": "안내받은 금액이 어떤 보철 재료 기준인지 먼저 고르세요. 재료를 바꾸면 입력 금액과 결과가 초기화됩니다.",
+        "calc_sub": "보철 재료와 개수를 골라 예상 총비용을 계산하고, 뼈이식·발치 같은 추가 비용 견적을 더해 보세요. "
+                    "계산 결과는 참고값이며 실제 진료비는 병원 고지가 우선합니다.",
+        "calc_cards": [
+            ("calc", "../tools/total-cost-calculator.html#implant", "임플란트 총비용 계산기",
+             "보철 재료와 개수를 골라 1치아 중간값으로 계산하고, 뼈이식·상악동 거상·발치 견적을 더해 볼 수 있습니다.", True),
+            ("calc", "../tools/medical-expense-credit.html", "연말정산 의료비 세액공제 계산기",
+             "비급여로 낸 임플란트 진료비도 본인이 부담한 금액이면 의료비 세액공제 대상에 들어갑니다. "
+             "총급여 3% 문턱과 700만 원 한도를 반영해 계산합니다.", False),
+            ("guide", "../guides/dental-implant-cost.html", "임플란트·크라운, 견적서에서 확인할 것",
+             "재료별 가격 차이와 뼈이식·발치 같은 추가 비용, 65세 이상 건강보험 조건을 정리한 가이드입니다.", False),
+            ("guide", "../guides/nonpay-basics.html", "비급여·선택진료·전액본인부담, 뭐가 다른가요",
+             "진료비 고지서의 표기와 병원 비급여 고지 확인 방법을 정리한 가이드입니다.", False),
+            ("guide", "../guides/insurance-claim.html", "비급여 진료비, 실손보험으로 돌려받는 방법",
+             "병원에서 챙길 서류와 청구 경로, 청구 기한을 정리한 가이드입니다.", False),
+        ],
+        "calc_points": [
+            "<strong>이 통계는 수술료와 보철료를 합친 1치아 가격입니다.</strong> 뼈이식·상악동 거상·발치·임시치아는 공개 "
+            "데이터에 없어서 계산기의 ‘추가 항목’에 견적서 금액을 직접 넣어 더합니다.",
+            "<strong>치과의원은 이 통계에 없습니다.</strong> 병원급 이상 의료기관의 신고값만 수록되어 있어, 치과의원 견적과는 차이가 클 수 있습니다.",
+            "<strong>개수를 곱한 값은 참고값입니다.</strong> 같은 재료·같은 병원에서 여러 개를 식립한다고 가정한 값이며, 실제 견적은 개별 조건에 따라 달라집니다.",
+        ],
+        "cond_sub": "상담 전에 확인할 가격 구성 요소와 질문을 정리했습니다. 체크리스트를 복사해 상담 메모에 붙여 넣거나 "
+                    "인쇄해 가져가세요. 체크 상태와 입력 내용은 저장되지 않으며 어디로도 전송되지 않습니다.",
+        "parts_sub": "이 통계는 수술료와 보철료를 합친 1치아 가격입니다. 아래 항목은 이 통계에 포함되거나 따로 붙는 비용입니다.",
+        "parts": [
+            ("고정체(픽스처)", "잇몸뼈에 심는 본체. 브랜드(국산·수입)에 따라 단가가 다르므로 견적에 포함됐는지 확인하세요."),
+            ("지대주", "고정체와 보철을 잇는 부품. 맞춤형 지대주는 별도 비용인지 확인하세요."),
+            ("보철(크라운) 재료", "Zirconia·PFM·올세라믹·Gold 등 재료에 따라 1치아 중간값이 다릅니다. 이 통계는 7개 재료별로 공개됩니다."),
+            ("뼈이식·상악동 거상", "잇몸뼈가 부족하면 뼈 이식재와 시술비가, 위쪽 어금니 부위는 상악동 거상술이 붙습니다. 공개 통계에 없는 비용입니다."),
+            ("발치·주변 치료", "기존 치아를 뽑아야 하면 발치비가, 필요하면 신경치료·잇몸치료가 따로 붙습니다."),
+            ("임시치아·본뜨기", "치료 기간 동안 쓰는 임시 보철 비용이 견적에 포함됐는지 확인하세요."),
+            ("만 65세 이상 건강보험", "부분 무치악 부위에 한해 평생 2개까지 PFM 또는 지르코니아 크라운으로 건강보험 적용(본인부담률 30%)을 받을 수 있습니다. 완전 무치악·일체형·다른 보철 재료는 시술 전체가 비급여입니다."),
+        ],
+        "checklist_sub": "상담 전에 물어볼 질문입니다. 확인한 항목은 체크하고 ‘체크리스트 복사’로 복사해 메모장·상담 자료에 붙여 넣어 보세요.",
+        "checklist": [
+            "이 견적에 고정체(픽스처)·지대주·보철이 모두 포함인가요?",
+            "보철 재료는 무엇이고, 다른 재료를 고르면 얼마인가요?",
+            "뼈이식·상악동 거상·발치·임시치아 비용이 견적에 포함됐나요?",
+            "맞춤형 지대주인지, 별도 비용이 있나요?",
+            "만 65세 이상 건강보험 적용 대상(부분 무치악·평생 2개·PFM 또는 지르코니아)에 해당하나요?",
+            "치료 기간과 내원 횟수는 어떻게 되나요?",
+            "보증 기간과 사후 관리 비용이 있나요?",
+            "최종 총액은 얼마인가요?",
+        ],
+        "checklist_note": "체크한 내용은 기기에 저장되지 않고 서버로도 보내지 않습니다. ‘체크리스트 복사’는 이 브라우저의 클립보드에만 복사합니다.",
+    },
+    "cataract-multifocal": {
+        "step1_sub": "이 페이지 금액은 백내장 수술에 쓰는 비급여 치료재료인 조절성 인공수정체(렌즈) 1개의 신고 가격입니다. "
+                     "렌즈 80개 코드마다 가격이 다르므로 먼저 코드별 전국 중간값을 보고, 이어서 시·도·종별 중간값을 확인하세요.",
+        "step3_sub": "안내받은 렌즈 금액이 어떤 렌즈 제품(코드) 기준인지 먼저 고르세요. 같은 다초점이라도 초점 설계와 "
+                     "난시교정 여부에 따라 코드와 가격이 다릅니다.",
+        "calc_sub": "공개된 통계로 예상 비용을 확인하고, 연말정산 의료비 세액공제까지 이어서 확인해 보세요. "
+                    "계산 결과는 참고값이며 실제 진료비는 병원 고지가 우선합니다.",
+        "calc_cards": [
+            ("calc", "../tools/total-cost-calculator.html", "비급여 총비용 계산기 (MRI·임플란트·모발이식)",
+             "부위·재료·개수별 공개 중간값에 병원 견적을 더해 계산하는 계산기입니다. 조절성 인공수정체는 아직 이 계산기의 "
+             "항목에 없어, 렌즈 값은 이 페이지의 코드별 표에서 확인하세요.", True),
+            ("calc", "../tools/medical-expense-credit.html", "연말정산 의료비 세액공제 계산기",
+             "비급여로 낸 렌즈 값도 본인이 부담한 금액이면 의료비 세액공제 대상에 들어갑니다. "
+             "총급여 3% 문턱과 700만 원 한도, 실손보험금 차감을 반영해 계산합니다.", False),
+            ("guide", "../guides/nonpay-basics.html", "비급여·선택진료·전액본인부담, 뭐가 다른가요",
+             "진료비 고지서의 표기와 병원 비급여 고지 확인 방법을 정리한 가이드입니다.", False),
+            ("guide", "../guides/checkup-nonpay.html", "건강검진과 비급여, 어디까지가 무료인가",
+             "국가검진 항목과 추가 비급여 검사를 구분하는 방법을 정리한 가이드입니다.", False),
+            ("guide", "../guides/insurance-claim.html", "비급여 진료비, 실손보험으로 돌려받는 방법",
+             "병원에서 챙길 서류와 청구 경로, 청구 기한을 정리한 가이드입니다.", False),
+        ],
+        "calc_points": [
+            "<strong>이 금액은 렌즈(치료재료) 1개의 비급여 신고 가격입니다.</strong> 백내장 수술 행위(질병군 포괄수가 등)와 "
+            "수술 전 검사·마취·수술 후 관리·약제비는 이 금액에 포함되지 않으므로, 견적서에서 급여와 비급여 항목을 나눠 확인하세요.",
+            "<strong>백내장 수술 행위는 건강보험으로 청구됩니다.</strong> 일반 단초점 인공수정체와 부담 구조가 다르므로, "
+            "급여 본인부담금과 비급여 렌즈 값을 나눠 받아 두세요.",
+            "<strong>실손보험금을 받으면 세액공제에서 빼야 합니다.</strong> 의료비 세액공제 계산기의 ‘보전받은 금액’에 "
+            "실손보험금을 넣으면 차감해 계산합니다.",
+        ],
+        "cond_sub": "상담 전에 확인할 가격 구성 요소와 질문을 정리했습니다. 체크리스트를 복사해 상담 메모에 붙여 넣거나 "
+                    "인쇄해 가져가세요. 체크 상태와 입력 내용은 저장되지 않으며 어디로도 전송되지 않습니다.",
+        "parts_sub": "이 통계는 렌즈 1개의 비급여 신고 가격입니다. 백내장 수술 견적은 아래 항목들이 더해져 총액이 정해집니다.",
+        "parts": [
+            ("조절성 인공수정체(렌즈)", "다초점·삼초점·연속초점(EDOF)·난시교정용 등 80개 코드가 함께 들어 있습니다. 렌즈 제품(코드)마다 가격이 다르고, 이 통계의 단위는 1개입니다."),
+            ("단안·양안", "이 통계는 렌즈 1개 기준입니다. 양쪽 눈(양안)에 렌즈를 넣으면 렌즈 값은 2개분으로 계산하세요."),
+            ("백내장 수술 행위(급여)", "백내장 수술 행위는 건강보험(질병군 포괄수가 등)으로 청구됩니다. 렌즈 값과 따로 청구되므로 견적서에서 급여와 비급여를 나눠 확인하세요."),
+            ("수술 전 계측·정밀검사", "각막 굴절률·안축장 등 계측 검사, 각막 내피세포 검사 등 정밀검사가 렌즈 값에 포함되는지 확인하세요."),
+            ("마취", "마취 비용이 렌즈 값에 포함되는지 확인하세요."),
+            ("수술 후 관리·약제비", "수술 후 관리와 처방 약제비가 렌즈 값에 포함되는지는 병원마다 다릅니다."),
+        ],
+        "checklist_sub": "상담 전에 물어볼 질문입니다. 확인한 항목은 체크하고 ‘체크리스트 복사’로 복사해 메모장·상담 자료에 붙여 넣어 보세요.",
+        "checklist": [
+            "어떤 렌즈 제품명(코드)인가요? 단초점인지 다초점·연속초점·난시교정용인지 알려 주세요.",
+            "렌즈 가격은 1개 기준인가요? 양안 수술이면 렌즈가 2개 들어가나요?",
+            "수술 전 계측 검사(각막 굴절률·안축장 등)와 각막 내피세포 검사 비용이 렌즈 값에 포함되나요?",
+            "마취 비용이 포함되나요?",
+            "수술 후 관리와 약제비가 포함되나요?",
+            "백내장 수술 행위(급여)와 렌즈(비급여)를 견적서에서 나눠서 보여 주실 수 있나요?",
+            "견적 총액에서 급여 본인부담금과 비급여 렌즈 값이 각각 얼마인가요?",
+        ],
+        "checklist_note": "체크한 내용은 기기에 저장되지 않고 서버로도 보내지 않습니다. ‘체크리스트 복사’는 이 브라우저의 클립보드에만 복사합니다.",
+    },
+}
+
+# P3 시범 3개 항목 페이지에만 넣는 스타일(공용 style.css 는 건드리지 않는다 — 다른 38개 페이지 무변경).
+P3_STYLE = """<style>
+/* P3 시범 3개 항목 전용 — 5단계 흐름·계산 카드·상담 체크리스트 */
+.p3-step { scroll-margin-top: calc(var(--tabs-h) + 12px); }
+.p3-head { display: flex; align-items: center; gap: 9px; }
+.p3-head h2 { margin: 0; }
+.p3-n { flex: none; display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: var(--app-blue); color: #fff; font-size: 14px; font-weight: 800; line-height: 1; letter-spacing: 0; }
+.p3-step .ic-sub { margin-top: 6px; }
+.p3-sub { margin-top: 24px; }
+.p3-sub-h { font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); margin: 0 0 6px; line-height: 1.4; }
+.p3-sub-p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 78ch; }
+.p3-sublock { margin: 0; }
+.p3-step .ic-check { margin-top: 2px; }
+.p3-step .ic-aftercheck { padding-top: 14px; }
+.p3-step .p3-next { margin: 18px 0 0; padding: 6px 20px 14px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); }
+.p3-step .p3-next details:first-of-type { border-block-start-color: transparent; }
+
+/* ④ 예상 총비용 계산 */
+.p3-calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.p3-calc-card { display: flex; flex-direction: column; gap: 5px; padding: 15px 16px 13px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); text-decoration: none; color: var(--ink); }
+.p3-calc-card:hover { border-color: var(--app-blue); }
+.p3-calc-card--main { background: linear-gradient(180deg, #F5F8FF 0%, #FFFFFF 100%); border-color: #D6E2FF; }
+.p3-calc-tag { align-self: flex-start; font-size: 10.5px; font-weight: 700; color: var(--app-blue-ink); background: #EFF4FF; border-radius: 999px; padding: 2px 8px; letter-spacing: -0.01em; }
+.p3-calc-card strong { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; }
+.p3-calc-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+.p3-calc-go { margin-top: auto; padding-top: 6px; font-size: 12px; font-weight: 700; color: var(--app-blue); }
+.p3-calc-points { margin: 14px 0 0; padding: 12px 14px 12px 30px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+.p3-calc-points li { margin: 3px 0; }
+.p3-calc-points strong { color: var(--ink); }
+.p3-privacy { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+/* ⑤ 가격 구성 요소 표 · 상담 체크리스트 */
+.p3-parts { margin-top: 2px; }
+.p3-parts table { table-layout: fixed; }
+.p3-parts th[scope="row"] { width: 118px; white-space: normal; vertical-align: top; color: var(--ink); font-size: 12.5px; line-height: 1.45; word-break: keep-all; }
+.p3-parts td { font-size: 12.8px; line-height: 1.62; color: var(--ink-2); word-break: keep-all; }
+.p3-ck { margin-top: 24px; padding: 18px 18px 14px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: var(--app-shadow); }
+.p3-ck-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.p3-ck-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 62ch; }
+.p3-ck-actions { display: flex; gap: 8px; flex: none; }
+.p3-btn { height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid #D7DCE3; background: #fff; color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.p3-btn:hover { border-color: var(--app-blue); color: var(--app-blue-ink); background: #EFF4FF; }
+.p3-btn--primary { border-color: var(--app-blue); background: var(--app-blue); color: #fff; }
+.p3-btn--primary:hover { border-color: var(--app-blue-ink); background: var(--app-blue-ink); color: #fff; }
+.p3-ck-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.p3-ck-list li { border-bottom: 1px solid var(--line); }
+.p3-ck-list label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; cursor: pointer; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.p3-ck-list input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--app-blue); }
+.p3-ck-list input:checked + span { color: var(--muted); }
+.p3-ck-note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.p3-cond-h { margin-top: 24px; }
+.p3-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: rgba(24, 30, 39, 0.94); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.6); }
+.p3-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 767px) { .p3-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) {
+  .p3-calc-grid { grid-template-columns: 1fr; }
+  .p3-ck { padding: 14px 14px 12px; }
+  .p3-ck-actions { width: 100%; }
+  .p3-btn { flex: 1 1 0; padding: 0 10px; }
+  .p3-parts th[scope="row"] { width: 88px; font-size: 12px; }
+  .p3-parts td { font-size: 12px; }
+  .p3-step .p3-next { padding: 4px 14px 12px; }
+}
+@media print {
+  @page { margin: 12mm 10mm; }
+  html, body { background: #fff !important; }
+  body { padding-bottom: 0 !important; }
+  .skip, .app-header, .ah-tabs-bar, .tabbar, .site-foot, .ic-crumb, .p3-toast { display: none !important; }
+  .wrap { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .ic-sum, .p3-ck, .ic-table, .p3-calc-card, .ic-src, .ic-note-box, .p3-calc-points { box-shadow: none !important; background: #fff !important; }
+  .p3-step { padding-top: 14px !important; }
+  .p3-n { background: #181E27 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ic-check, .ic-aftercheck, .np-next, .p3-ck-actions, .p3-sublock, .ic-links-inline, .ic-swipe, .p3-calc-go,
+  section[aria-labelledby="rel-title"], section[aria-labelledby="faq-title"],
+  #hosp .hp-controls, #hosp .hp-bar, #hosp .hp-cards, #hosp .hp-more-wrap, #hosp .hp-verify, #hosp .hp-noscript { display: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .ic-table tr.is-national, .ic-num.is-key { background: #fff !important; }
+  /* A4 폭에 맞춰 표를 줄인다(오른쪽 칸이 잘리지 않게) */
+  .ic-table table { font-size: 10.5px; }
+  .ic-table th, .ic-table td { padding: 5px 6px; }
+  .ic-table .ic-bar { display: none; }
+  .p3-parts th[scope="row"] { width: 96px; font-size: 10.5px; }
+  .p3-parts td { font-size: 10.5px; }
+  .p3-ck, .p3-parts, .p3-calc-grid { break-inside: avoid-page; }
+  .p3-ck-list li { break-inside: avoid; }
+  .p3-ck-list input[type="checkbox"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+"""
+
+# P3 시범 3개 항목 페이지에만 넣는 스크립트 — 체크리스트 복사 · 인쇄. 외부 전송·저장 없음.
+P3_SCRIPT = r"""<script>
+/* P3 시범 3개 항목 전용 — 상담 체크리스트 복사 · 인쇄. 100% 브라우저 안에서만 동작(외부 전송·URL·저장 없음). */
+(function () {
+  var box = document.getElementById("p3-checklist");
+  if (!box) return;
+  var copyBtn = document.getElementById("p3-copy");
+  var printBtn = document.getElementById("p3-print");
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("p3-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "p3-toast";
+      el.className = "p3-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, 2600);
+  }
+  function listText() {
+    var lines = [box.getAttribute("data-title") || "병원 상담 체크리스트"];
+    var items = box.querySelectorAll(".p3-ck-list input[type=checkbox]");
+    for (var i = 0; i < items.length; i++) {
+      var span = items[i].parentNode.querySelector("span");
+      var q = span ? span.textContent.replace(/\s+/g, " ").trim() : "";
+      lines.push((items[i].checked ? "[\u2713] " : "[ ] ") + (i + 1) + ". " + q);
+    }
+    var foot = box.getAttribute("data-foot") || "";
+    if (foot) lines.push("", foot);
+    return lines.join("\n");
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var text = listText();
+      var done = function () { toast("체크리스트를 복사했습니다"); };
+      var fallback = function () {
+        if (legacyCopy(text)) done();
+        else toast("복사하지 못했습니다. 목록을 직접 선택해 복사해 주세요.");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { navigator.clipboard.writeText(text).then(done, fallback); }
+        catch (e) { fallback(); }
+      } else { fallback(); }
+    });
+  }
+  if (printBtn) {
+    printBtn.addEventListener("click", function () { window.print(); });
+  }
+})();
+</script>"""
+
+
+def p3_ck_foot(item: dict) -> str:
+    """체크리스트 복사 본문 끝줄 — 금액은 데이터에서 채운다."""
+    name = item["name"]
+    med = (item.get("stats") or {}).get("median")
+    if is_variant(item):
+        rep = f"코드별 중간값의 중앙값({len(item.get('variants') or [])}개 코드)"
+    else:
+        rep = "병원급 이상 신고값"
+    return (f"※ 2026년 심평원 공개 통계 기준 · {name} 전국 중간값 {won(med)} ({rep}) · "
+            f"실제 진료비는 해당 병원 고지가 우선합니다.")
+
+
+def p3_tabs(rows: int) -> str:
+    """P3 시범 항목의 빠른 섹션 탭 — 5단계 흐름 순서(요약 → 가격 확인 → 병원별 → 견적 비교 → 계산·체크)."""
+    tabs = [("summary", "요약"), ("prices", "가격 확인")]
+    tabs.append(("hosp", f"병원별 {rows:,}") if rows else ("hosp", "병원별"))
+    tabs += [("check", "견적 비교"), ("calc", "계산·체크")]
+    out = []
+    for i, (tid, label) in enumerate(tabs):
+        cls = "ah-tab is-on" if i == 0 else "ah-tab"
+        out.append(f'<a class="{cls}" href="#{tid}">{esc(label)}</a>')
+    return ('<div class="ah-tabs-bar"><nav class="ah-tabs" aria-label="페이지 섹션">'
+            + "".join(out) + "</nav></div>")
+
+
+def p3_calc_section(item: dict, c: dict) -> str:
+    """④ 예상 총비용 계산 — 계산기·가이드로 가는 중립 카드와 항목별 참고 포인트."""
+    cards = []
+    for kind, href, title, desc, main in c["calc_cards"]:
+        cls = "p3-calc-card p3-calc-card--main" if main else "p3-calc-card"
+        tag = "계산기" if kind == "calc" else "가이드"
+        go = "계산기 열기 →" if kind == "calc" else "가이드 읽기 →"
+        cards.append(
+            f'<a class="{cls}" href="{esc(href)}">'
+            f'<span class="p3-calc-tag">{tag}</span>'
+            f'<strong>{esc(title)}</strong>'
+            f'<span class="p3-calc-desc">{esc(desc)}</span>'
+            f'<span class="p3-calc-go">{go}</span></a>')
+    points = "".join(f"<li>{p}</li>" for p in c["calc_points"])
+    return f"""  <section class="wrap ic-sec p3-step" id="calc" aria-labelledby="calc-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">④</span> <h2 id="calc-title">예상 총비용 계산</h2></div>
+    <p class="ic-sub">{esc(c["calc_sub"])}</p>
+    <div class="p3-calc-grid">
+      {''.join(cards)}
+    </div>
+    <ul class="p3-calc-points">{points}</ul>
+    <p class="p3-privacy">계산기는 브라우저 안에서만 동작하며, 입력한 금액을 서버·주소(URL)로 보내지 않습니다. 계산 결과는 심평원 공개 통계 기준 참고값이고, 실제 진료비는 병원 고지가 우선합니다.</p>
+  </section>"""
+
+
+def p3_cond_section(item: dict, c: dict, cond_html: str, next_html: str) -> str:
+    """⑤ 병원 상담 전 확인사항 — 가격 구성 요소 표 · 체크리스트(복사·인쇄) · 다음 행동 · 조건과 주의사항."""
+    name = item["name"]
+    parts = "".join(
+        f'<tr><th scope="row">{esc(k)}</th><td>{esc(v)}</td></tr>' for k, v in c["parts"])
+    checks = "".join(
+        f'<li><label><input type="checkbox"><span>{esc(q)}</span></label></li>' for q in c["checklist"])
+    title_attr = esc(f"{BRAND} · {name} 병원 상담 체크리스트")
+    foot_attr = esc(p3_ck_foot(item))
+    note = item.get("note") or ""
+    note_html = f'<p class="ic-item-note">{esc(note)}</p>' if note else ""
+    next_block = ("\n" + next_html.strip("\n") + "\n") if next_html else ""
+    return f"""  <section class="wrap ic-sec p3-step" id="cond" aria-labelledby="cond-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">⑤</span> <h2 id="cond-title">병원 상담 전 확인사항</h2></div>
+    <p class="ic-sub">{esc(c["cond_sub"])}</p>
+
+    <h3 class="p3-sub-h" id="parts-title">{esc(name)} 가격 구성 요소</h3>
+    <p class="p3-sub-p">{esc(c["parts_sub"])}</p>
+    <div class="table-wrap ic-table p3-parts">
+      <table>
+        <caption class="sr-only">{esc(name)} 가격 구성 요소와 확인할 점</caption>
+        <thead><tr><th scope="col">구성 요소</th><th scope="col">확인할 점</th></tr></thead>
+        <tbody>{parts}</tbody>
+      </table>
+    </div>
+
+    <div class="p3-ck" id="p3-checklist" data-title="{title_attr}" data-foot="{foot_attr}">
+      <div class="p3-ck-head">
+        <div>
+          <h3 class="p3-sub-h" id="ck-title">병원 상담 체크리스트</h3>
+          <p class="p3-ck-sub">{esc(c["checklist_sub"])}</p>
+        </div>
+        <div class="p3-ck-actions">
+          <button type="button" class="p3-btn p3-btn--primary" id="p3-copy">체크리스트 복사</button>
+          <button type="button" class="p3-btn" id="p3-print">인쇄</button>
+        </div>
+      </div>
+      <ul class="p3-ck-list">{checks}</ul>
+      <p class="p3-ck-note">{esc(c["checklist_note"])}</p>
+    </div>{next_block}
+    <h3 class="p3-sub-h p3-cond-h">함께 알아둘 점</h3>
+    <ul class="ic-cond">{cond_html}</ul>
+    {note_html}
+  </section>"""
 
 # ── 2026-07-01 관리급여로 전환된 항목 ──────────────────────────────────
 # 도수치료는 2026-07-01부터 관리급여로 바뀌었다. 1회 수가 43,850원 · 본인부담률 95%,
@@ -909,7 +1329,7 @@ def bottom_tabbar(prefix: str, rel: str) -> str:
 
 
 def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
-         jsonld: dict | list | None = None, tabs: str = "") -> str:
+         jsonld: dict | list | None = None, tabs: str = "", extra_head: str = "") -> str:
     ld = ""
     if jsonld is not None:
         ld = ('<script type="application/ld+json">\n'
@@ -945,7 +1365,7 @@ gtag('config', '{GA_ID}');
 <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="{prefix}assets/style.css">
-{ld}</head>
+{ld}{extra_head}</head>
 <body>
 <a class="skip" href="#main">본문으로</a>
 {app_header(prefix, rel, tabs)}
@@ -994,7 +1414,7 @@ def footer(prefix: str) -> str:
     return footer_only(prefix) + "\n</body>\n</html>\n"
 
 
-def compare_block(item: dict, with_hira: bool = True) -> str:
+def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
     """단일 코드 항목의 '안내받은 금액' 비교 (지역 선택 포함).
 
     with_hira=False 면 기존 심평원 링크를 넣지 않는다 — 다음 행동 2패널의 가격 조회 링크가 그 자리를 대신한다.
@@ -1004,14 +1424,17 @@ def compare_block(item: dict, with_hira: bool = True) -> str:
     sido_opts = "".join(f'<option value="{esc(r["sido"])}">{esc(r["sido"])}</option>'
                         for r in (item.get("by_sido") or []))
     after = (f"""
-  <section class="wrap ic-aftercheck">
+  <{'div' if p3 else 'section'} class="{'ic-aftercheck' if p3 else 'wrap ic-aftercheck'}">
     <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
     <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </section>""" if with_hira else "")
-    return f"""  <section class="wrap">
-    <div class="ic-check" id="check">
-      <div class="ic-check-in">
-        <h2>안내받은 금액, 신고 가격과 비교해 보기</h2>
+  </{'div' if p3 else 'section'}>""" if with_hira else "")
+    htag = "h3" if p3 else "h2"
+    if p3:
+        pre, post = '  <div class="ic-check p3-compare" id="check-box">\n', after
+    else:
+        pre, post = '  <section class="wrap">\n    <div class="ic-check" id="check">\n', "\n  </section>" + after
+    return pre + f"""      <div class="ic-check-in">
+        <{htag}>안내받은 금액, 신고 가격과 비교해 보기</{htag}>
         <p class="ic-check-desc">안내받은 금액을 넣으면 전국·선택 지역 중간값과 비교해 위치를 보여 드립니다.
           계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>
         <div class="ic-fields">
@@ -1032,11 +1455,10 @@ def compare_block(item: dict, with_hira: bool = True) -> str:
       <div id="ic-result" class="ic-result" aria-live="polite">
         <p class="ic-empty">금액을 입력하면 전국 중간값 <b>{won(median)}</b>과 비교한 위치가 표시됩니다.</p>
       </div>
-    </div>
-  </section>{after}"""
+    </div>""" + post
 
 
-def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = True) -> tuple[str, str]:
+def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = True, p3: bool = False) -> tuple[str, str]:
     """다중 코드 항목의 비교 — 재료(제품)를 고르기 전에는 비교하지 않는다.
 
     코드별 통합값(대표값)과 개별 견적을 바로 대면하지 않는다(임플란트가 대표 사례).
@@ -1044,10 +1466,10 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
     """
     kind = VAR_KIND.get(item["id"], "제품·재료")
     after = (f"""
-  <section class="wrap ic-aftercheck">
+  <{'div' if p3 else 'section'} class="{'ic-aftercheck' if p3 else 'wrap ic-aftercheck'}">
     <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
     <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </section>""" if with_hira else "")
+  </{'div' if p3 else 'section'}>""" if with_hira else "")
     opts = "".join(
         f'<option value="{n}">{esc(v["name"])} — 전국 중간값 {won(v["median"])}</option>'
         for n, v in enumerate(variants)
@@ -1058,10 +1480,13 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
         "variants": [{"name": v["name"], "median": v["median"],
                       "min": v.get("min"), "max": v.get("max")} for v in variants],
     }
-    html_text = f"""  <section class="wrap">
-    <div class="ic-check" id="check">
-      <div class="ic-check-in">
-        <h2>안내받은 금액, 같은 {kind}의 신고 가격과 비교해 보기</h2>
+    htag = "h3" if p3 else "h2"
+    if p3:
+        pre, post = '  <div class="ic-check p3-compare" id="check-box">\n', after
+    else:
+        pre, post = '  <section class="wrap">\n    <div class="ic-check" id="check">\n', "\n  </section>" + after
+    html_text = pre + f"""      <div class="ic-check-in">
+        <{htag}>안내받은 금액, 같은 {kind}의 신고 가격과 비교해 보기</{htag}>
         <p class="ic-check-desc">이 항목은 {kind}마다 코드와 가격이 달라 하나의 대표값으로 비교하면 판정이 뒤집힐 수 있습니다.
           {kind}를 먼저 고르면 그 {kind}의 전국 중간값과 비교합니다. {kind}별 지역 통계는 공개되지 않아 전국 값과만 비교하며,
           {kind}를 바꾸면 입력 금액과 결과가 초기화됩니다.</p>
@@ -1083,8 +1508,7 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
       <div id="icv-result" class="ic-result" aria-live="polite">
         <p class="ic-empty">{kind}를 고르면 그 {kind}의 전국 중간값과 비교합니다.</p>
       </div>
-    </div>
-  </section>{after}"""
+    </div>""" + post
     script = """<script>
 (function () {
   var D = """ + json.dumps(payload, ensure_ascii=False) + """;
@@ -1421,7 +1845,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
     return table, scope, note
 
 
-def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
+def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step: str | None = None) -> str:
     """항목 페이지의 '병원별 신고 가격' 섹션(필터 칩·카드 틀·안내문). 카드는 hosp.js 가 그린다."""
     if not data or not data.get("rows") or not data.get("hosp"):
         return ""
@@ -1463,8 +1887,13 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
         zero_note = (f" 이 항목에서 0원으로 신고된 {m['zero']}건은 무료를 뜻하지 않을 수 있어 "
                      "금액 대신 ‘병원 확인 필요’로 표시했습니다.")
 
+    if p3_step:
+        hosp_head = (f'<div class="p3-head"><span class="p3-n" aria-hidden="true">{p3_step}</span> '
+                     f'<h2 id="hosp-title">병원별 신고 가격 확인</h2></div>')
+    else:
+        hosp_head = '<h2 id="hosp-title">병원별 신고 가격</h2>'
     return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
-  <h2 id="hosp-title">병원별 신고 가격</h2>
+  {hosp_head}
   <p class="ic-sub">{esc(intro)}</p>
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 수집일 {esc(m.get('collected', ''))}</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
@@ -1734,12 +2163,13 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         return converted_item_page(item, items, row)
     slug = item.get("slug") or item["id"]
     is_pilot = slug in PILOT
-    next_html = np_next_markup(row) if is_pilot else ""
+    p3 = slug in P3_PILOT_SLUGS
+    next_html = np_next_markup(row, p3=p3) if is_pilot else ""
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
     hosp_data = load_hosp(slug)
-    hosp_html = hosp_section(item, hosp_data)
+    hosp_html = hosp_section(item, hosp_data, p3_step="②" if p3 else None)
     hm = hosp_meta(hosp_data) if hosp_data else {"rows": 0, "hospitals": 0, "adt_min": "", "adt_max": "", "collected": ""}
-    tabs_html = item_tabs(hm["rows"])
+    tabs_html = p3_tabs(hm["rows"]) if p3 else item_tabs(hm["rows"])
     hosp_cap = (f'<span title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 기관 수 · 복수 코드 포함 신고 건수">'
                 f'병원급 이상 {hm["hospitals"]:,}곳(ykiho) · 신고 {hm["rows"]:,}건</span>') if hm["rows"] else ""
     lead_html = f'<p class="lede np-lead">{esc(row["lead"])}</p>'
@@ -1870,14 +2300,18 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     # ── 재료·제품별 표 ──
     variant_block = ""
     if variants:
+        v_open = ('<section class="p3-sublock" aria-labelledby="v-title">' if p3
+                  else '<section class="wrap ic-sec" aria-labelledby="v-title">')
+        v_heading = ('<h3 class="p3-sub-h" id="v-title">제품·재료별 전국 중간값</h3>' if p3
+                     else '<h2 id="v-title">제품·재료별 전국 중간값</h2>')
         vrows = "".join(
             f"""<tr><th scope="row">{esc(v['name'])}</th><td class="num med">{won(v['median'])}</td>
             <td class="num" data-label="평균">{won(v.get('avg'))}</td>
             <td class="num range" data-label="신고">{won(v.get('min'))} ~ {won(v.get('max'))}</td></tr>"""
             for v in variants
         )
-        variant_block = f"""<section class="wrap ic-sec" aria-labelledby="v-title">
-      <h2 id="v-title">제품·재료별 전국 중간값</h2>
+        variant_block = f"""{v_open}
+      {v_heading}
       <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 중간값은 코드별 중간값의 중앙값이고, 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
       <div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
@@ -1904,9 +2338,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         "bySido": sido_map, "unit": item.get("unit", ""),
     }
     if var_item:
-        check_html, extra_script = variant_compare_block(item, variants, with_hira=not is_pilot)
+        check_html, extra_script = variant_compare_block(item, variants, with_hira=not is_pilot, p3=p3)
     else:
-        check_html, extra_script = compare_block(item, with_hira=not is_pilot), ""
+        check_html, extra_script = compare_block(item, with_hira=not is_pilot, p3=p3), ""
 
     faq_html = "".join(
         f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faqs
@@ -1959,7 +2393,87 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                      f"{esc(calc[1])}<span>{esc(calc[2])}</span></a>"
                      "</div>\n      </div>")
 
-    return head(title, desc, url, "../", "article", ld, tabs=tabs_html) + f"""
+    p3_step1 = ""
+    p3_step3 = ""
+    p3_calc = ""
+    p3_cond = ""
+    if p3:
+        c = P3_PILOT[slug]
+        p3_step1 = f"""  <section class="wrap ic-sec p3-step" id="prices" aria-labelledby="prices-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">①</span> <h2 id="prices-title">전국·지역별 가격 확인</h2></div>
+    <p class="ic-sub">{esc(c["step1_sub"])}</p>
+    {variant_top}
+    <div class="p3-sub">
+      <h3 class="p3-sub-h" id="sido-title">{len(by_sido)}개 시·도별 중간값</h3>
+      <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
+      {sido_scope}
+      {sido_table}
+      <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
+      <p class="table-note">{sido_note}</p>
+    </div>
+    <div class="p3-sub">
+      <h3 class="p3-sub-h" id="cl-title">병원 종별 중간값</h3>
+      <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
+      {cl_table}
+    </div>
+  </section>"""
+        p3_step3 = f"""  <section class="wrap ic-sec p3-step" id="check" aria-labelledby="check-title">
+    <div class="p3-head"><span class="p3-n" aria-hidden="true">③</span> <h2 id="check-title">동일 조건 견적 비교</h2></div>
+    <p class="ic-sub">{esc(c["step3_sub"])}</p>
+    {check_html}
+  </section>"""
+        p3_calc = p3_calc_section(item, c)
+        p3_cond = p3_cond_section(item, c, cond_html, next_html)
+
+    if p3:
+        mid_html = f"""  {p3_step1}
+
+  {hosp_html}
+
+  {p3_step3}
+
+  {p3_calc}
+
+  {p3_cond}
+
+"""
+    else:
+        mid_html = f"""  {variant_top}
+
+  {check_html}
+
+  {next_html}
+
+  <section class="wrap ic-sec" aria-labelledby="sido-title">
+    <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
+    <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
+    {sido_scope}
+    {sido_table}
+    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
+    <p class="table-note">{sido_note}</p>
+  </section>
+
+  <section class="wrap ic-sec" aria-labelledby="cl-title">
+    <h2 id="cl-title">병원 종별 중간값</h2>
+    <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
+    {cl_table}
+  </section>
+
+  {variant_late}
+
+  {hosp_html}
+
+  <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
+    <h2 id="cond-title">조건과 주의사항</h2>
+    <ul class="ic-cond">{cond_html}</ul>
+    <p class="ic-item-note">{esc(item.get('note', ''))}</p>
+  </section>
+
+"""
+
+    p3_script_tail = ("\n" + P3_SCRIPT) if p3 else ""
+    return head(title, desc, url, "../", "article", ld, tabs=tabs_html,
+                extra_head=(P3_STYLE if p3 else "")) + f"""
 <main id="main">
   <nav class="ic-crumb wrap" aria-label="위치">
     <a href="../">홈</a><span aria-hidden="true">›</span>
@@ -2006,38 +2520,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     {lead_html}
   </section>
 
-  {variant_top}
-
-  {check_html}
-
-  {next_html}
-
-  <section class="wrap ic-sec" aria-labelledby="sido-title">
-    <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
-    <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
-    {sido_scope}
-    {sido_table}
-    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
-    <p class="table-note">{sido_note}</p>
-  </section>
-
-  <section class="wrap ic-sec" aria-labelledby="cl-title">
-    <h2 id="cl-title">병원 종별 중간값</h2>
-    <p class="ic-sub">상급종합·종합병원·병원의 차이입니다. 항목에 따라 순서가 다르므로 표에서 직접 확인하세요.</p>
-    {cl_table}
-  </section>
-
-  {variant_late}
-
-  {hosp_html}
-
-  <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
-    <h2 id="cond-title">조건과 주의사항</h2>
-    <ul class="ic-cond">{cond_html}</ul>
-    <p class="ic-item-note">{esc(item.get('note', ''))}</p>
-  </section>
-
-  <section class="wrap ic-sec" aria-labelledby="faq-title">
+{mid_html}  <section class="wrap ic-sec" aria-labelledby="faq-title">
     <h2 id="faq-title">{esc(name)} 자주 묻는 질문</h2>
     <div class="faq">{faq_html}</div>
   </section>
@@ -2162,7 +2645,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 }})();
 </script>
 {extra_script}
-{np_script_html}
+{np_script_html}{p3_script_tail}
 """ + footer("../")
 
 
