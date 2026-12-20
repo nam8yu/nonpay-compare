@@ -290,6 +290,112 @@ def main() -> int:
     if mt and (mt.get("rows") != total_rows or mt.get("items") != len(hosp_files)):
         errors.append(f"[hosp] manifest 합계 불일치 rows {total_rows} / manifest {mt.get('rows')}")
 
+    # ── 통합 검색 (P0) ─────────────────────────────────────────────────
+    # ① 병원 검색 색인(site/data/search/hospitals.json) ↔ 항목별 병원 슬림 JSON 재계산 대조
+    search_path = SITE / "data" / "search" / "hospitals.json"
+    slugs_all = [it.get("slug") or it["id"] for it in DATA["items"]]
+    if not search_path.exists():
+        errors.append("[search] site/data/search/hospitals.json 없음")
+    else:
+        try:
+            si = json.loads(search_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"[search] hospitals.json JSON 오류 {exc}")
+            si = {}
+        if si.get("v") != 1:
+            errors.append(f"[search] hospitals.json 버전 이상 {si.get('v')}")
+        if (si.get("items") or []) != slugs_all:
+            errors.append("[search] 색인 items 목록이 nonpay.json 항목 목록·순서와 다름")
+        s_sido = si.get("sido") or []
+        s_sggu = si.get("sggu") or []
+        s_cl = si.get("cl") or []
+        s_hosp = si.get("hosp") or []
+        if not s_hosp:
+            errors.append("[search] hosp 색인 비어 있음")
+        bad_h = 0
+        for h in s_hosp:
+            if (not isinstance(h, list) or len(h) != 5 or not isinstance(h[0], str) or not h[0].strip()
+                    or not isinstance(h[1], int) or not isinstance(h[2], int) or not isinstance(h[3], int)
+                    or not (0 <= h[1] < len(s_sido)) or not (0 <= h[2] < len(s_sggu))
+                    or not (0 <= h[3] < len(s_cl))
+                    or not isinstance(h[4], list) or not h[4]
+                    or any(not isinstance(x, int) or not (0 <= x < len(slugs_all)) for x in h[4])
+                    or h[4] != sorted(set(h[4]))):
+                bad_h += 1
+        if bad_h:
+            errors.append(f"[search] hosp 항목 구조 이상 {bad_h}건")
+        # 슬림 JSON 에서 같은 색인을 다시 계산해 정확히 같은지 본다.
+        expect: dict[tuple, set[int]] = {}
+        for idx_s, slug in enumerate(slugs_all):
+            hp = SITE / "data" / "hosp" / f"{slug}.json"
+            if not hp.exists():
+                errors.append(f"[search] {slug}: 항목별 병원 JSON 없음")
+                continue
+            d = json.loads(hp.read_text(encoding="utf-8"))
+            used = {r[0] for r in d.get("rows") or []}
+            for hi, h in enumerate(d.get("hosp") or []):
+                if hi not in used:
+                    continue
+                key = (h[0], d["sido"][h[1]], d["sggu"][h[2]], d["cl"][h[3]])
+                expect.setdefault(key, set()).add(idx_s)
+        got: dict[tuple, set[int]] = {}
+        for h in s_hosp:
+            if isinstance(h, list) and len(h) == 5 and isinstance(h[0], str):
+                try:
+                    key = (h[0], s_sido[h[1]], s_sggu[h[2]], s_cl[h[3]])
+                except (IndexError, TypeError):
+                    continue
+                got[key] = set(h[4])
+        if len(got) != len(s_hosp):
+            errors.append(f"[search] 병원 색인 중복 기관 {len(s_hosp) - len(got)}건")
+        if set(got) != set(expect):
+            errors.append(f"[search] 병원 색인 기관 불일치 — 색인 {len(got):,}곳 / 슬림 JSON {len(expect):,}곳")
+        else:
+            diff = sum(1 for k in expect if expect[k] != got[k])
+            if diff:
+                errors.append(f"[search] 병원별 조회 가능 항목 불일치 {diff}곳")
+
+    # ② 모든 HTML: 검색 입력과 지연 로드 색인 경로(data-hosp-index)가 맞는지
+    for p in pages:
+        rel = resolve(p)
+        text = p.read_text(encoding="utf-8")
+        if 'id="site-q"' not in text:
+            errors.append(f"[search] {rel}: 검색 입력(#site-q) 없음")
+            continue
+        m = re.search(r'id="site-q"[^>]*data-hosp-index="([^"]+)"', text)
+        if not m:
+            errors.append(f"[search] {rel}: data-hosp-index 없음")
+            continue
+        tgt = (p.parent / m.group(1)).resolve()
+        try:
+            tgt.relative_to(SITE.resolve())
+            ok_idx = tgt.exists() and tgt.name == "hospitals.json"
+        except ValueError:
+            ok_idx = False
+        if not ok_idx:
+            errors.append(f"[search] {rel}: 병원 색인 경로 이상 {m.group(1)}")
+
+    # ③ 검색 스크립트 정적 검사 — 이벤트 3종 · 조건 전달(sessionStorage) · 주소에 검색어를 쓰지 않음
+    ui_js = (SITE / "assets" / "ui.js").read_text(encoding="utf-8") if (SITE / "assets" / "ui.js").exists() else ""
+    hosp_js = (SITE / "assets" / "hosp.js").read_text(encoding="utf-8") if (SITE / "assets" / "hosp.js").exists() else ""
+    app_js = (SITE / "assets" / "app.js").read_text(encoding="utf-8") if (SITE / "assets" / "app.js").exists() else ""
+    for ev in ("np_search_use", "np_search_click", "np_search_empty"):
+        if ev not in ui_js:
+            errors.append(f"[search] ui.js: {ev} 이벤트 없음")
+    if "sessionStorage" not in ui_js or "sessionStorage" not in hosp_js:
+        errors.append("[search] 조건 전달(sessionStorage) 코드가 ui.js 또는 hosp.js 에 없음")
+    if "data-hosp-index" not in ui_js:
+        errors.append("[search] ui.js: 병원 색인 지연 로드(data-hosp-index) 없음")
+    for name_js, js in (("ui.js", ui_js), ("hosp.js", hosp_js)):
+        if re.search(r"[?&](q|query|term|keyword|sido|hosp|hospital)=", js):
+            errors.append(f"[search] {name_js}: 검색어·조건을 쿼리스트링으로 붙이는 코드 발견")
+    if re.search(r"location\.(search|hash)\s*=(?!=)|history\.(push|replace)State", ui_js):
+        errors.append("[search] ui.js: 주소(URL)를 바꾸는 코드 발견")
+    if re.search(r"location\.(search|hash)|history\.(push|replace)State", hosp_js):
+        errors.append("[search] hosp.js: 주소(URL)에서 조건을 읽거나 쓰는 코드 발견")
+    if "window.NP" not in app_js or "applyRegion" not in app_js:
+        errors.append("[search] app.js: 지역 결과 연결(applyRegion) 없음")
+
     # canonical 중복
     rev: dict[str, str] = {}
     for rel, c in canon_by_rel.items():

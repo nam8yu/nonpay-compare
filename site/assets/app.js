@@ -167,8 +167,23 @@
   };
 
   var DATA, items = Object.create(null), sidos = [];
-  var state = { item: "", sido: "", quote: null, variant: null };
+  var state = { item: "", sido: "", quote: null, variant: null, handoff: false };
   var regionExpanded = false;
+
+  /* 검색에서 넘어온 조건(지역)을 sessionStorage 에서 한 번만 꺼낸다.
+     주소(URL)나 외부 요청에는 싣지 않는다. 읽자마자 지우므로 새로고침하면 초기화된다. */
+  var HANDOFF_KEY = "np_search_handoff";
+  function takeHandoff() {
+    try {
+      var raw = sessionStorage.getItem(HANDOFF_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(HANDOFF_KEY);
+      var d = JSON.parse(raw);
+      if (!d || d.v !== 1 || typeof d.t !== "number") return null;
+      if (new Date().getTime() - d.t > 120000) return null;
+      return d;
+    } catch (e) { return null; }
+  }
 
   /* ── 데이터 준비 ───────────────────────────────────────── */
   function boot(data) {
@@ -216,6 +231,11 @@
     } else {
       render();
     }
+    /* 다른 페이지에서 지역 결과로 넘어온 경우 비교 영역으로 내려 준다(주소에는 해시를 남기지 않는다). */
+    if (state.handoff) {
+      var hsec = document.getElementById("compare");
+      if (hsec && hsec.scrollIntoView) hsec.scrollIntoView({ block: "start" });
+    }
   }
 
   function showSampleBar() {
@@ -238,12 +258,18 @@
     state.variant = null;
     var s = p.get("sido") || p.get("region") || "";
     state.sido = sidos.indexOf(s) >= 0 ? s : "";
+    state.handoff = false;
+    var handed = takeHandoff();
+    if (!state.sido && handed && typeof handed.sido === "string" && sidos.indexOf(handed.sido) >= 0) {
+      state.sido = handed.sido;
+      state.handoff = true;   // 검색에서 온 지역 조건은 주소에 남기지 않는다
+    }
   }
 
   function writeUrl() {
     var p = new URLSearchParams();
     if (state.item) p.set("item", state.item);
-    if (state.sido) p.set("sido", state.sido);
+    if (state.sido && !state.handoff) p.set("sido", state.sido);
     /* 카테고리 칩으로 들어온 ?cat= 값은 항목을 바꿔도 유지한다. */
     var cat = new URLSearchParams(location.search).get("cat");
     if (cat) p.set("cat", cat);
@@ -322,6 +348,7 @@
     });
     el.sido && el.sido.addEventListener("change", function () {
       state.sido = el.sido.value;
+      state.handoff = false;
       track("hospital_list_filter");
       render();
     });
@@ -342,6 +369,7 @@
       if (!row) return;
       var s = row.getAttribute("data-sido");
       state.sido = state.sido === s ? "" : s;
+      state.handoff = false;
       if (el.sido) el.sido.value = state.sido;
       track("hospital_list_filter");
       render();
@@ -828,6 +856,18 @@
   }
 
   /* ── 시작 ─────────────────────────────────────────────── */
+  // 통합 검색에서 지역 결과를 눌렀을 때(홈 안이면 페이지를 다시 열지 않고 바로 적용)
+  window.NP = window.NP || {};
+  window.NP.applyRegion = function (sido) {
+    if (typeof sido !== "string" || sidos.indexOf(sido) < 0) return false;
+    state.sido = sido;
+    state.handoff = true;
+    if (el.sido) el.sido.value = sido;
+    render();
+    var sec = document.getElementById("compare");
+    if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
+    return true;
+  };
   if (window.NONPAY_DATA) {
     boot(window.NONPAY_DATA);
   } else {

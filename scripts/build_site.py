@@ -31,11 +31,15 @@ ASSETS = ["data/nonpay.js", "assets/app.js", "assets/hosp.js", "assets/ui.js", "
 # 항목별 병원 가격 슬림 JSON(site/data/hosp/*.json)도 같은 방식으로 해시 파일명을 붙인다.
 # 그러지 않으면 데이터를 새로 올려도 GitHub Pages CDN 이 예전 JSON 을 계속 내려준다.
 HOSP_GLOB = "data/hosp/*.json"
+# 통합 검색 병원 색인(site/data/search/*.json)도 같다 — HTML 의 data-hosp-index 속성에
+# 적힌 이름을 해시 파일명으로 바꾼다.
+SEARCH_GLOB = "data/search/*.json"
 
 
 def collect_assets(src: Path) -> list[str]:
     rels = list(ASSETS)
     rels += sorted(p.relative_to(src).as_posix() for p in src.glob(HOSP_GLOB))
+    rels += sorted(p.relative_to(src).as_posix() for p in src.glob(SEARCH_GLOB))
     return rels
 
 
