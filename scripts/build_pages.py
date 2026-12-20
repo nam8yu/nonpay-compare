@@ -339,6 +339,16 @@ def won(value) -> str:
     return f"{int(value):,}원"
 
 
+def twon(value) -> str:
+    """표 셀용 금액 — 원 단위 숫자는 그대로 두고 '원'만 span.won 으로 감싼다.
+    모바일 CSS 에서 span.won 을 숨기고 표 오른쪽 위 '(단위: 원)' 로 단위를 밝혀
+    좁은 화면에서 금액 열 사이가 촘촘해지지 않게 한다. 데스크톱 HTML 원본·접근성·
+    크로스체크 문자열은 그대로 보존된다."""
+    if value in (None, ""):
+        return "–"
+    return f'{int(value):,}<span class="won">원</span>'
+
+
 def man(value) -> str:
     """금액을 만원 단위로 줄여 쓴다(제목·스니펫용). 490000 → '49만원', 35000 → '3만 5천원'."""
     if value in (None, ""):
@@ -829,16 +839,34 @@ def _category_chips(prefix: str, rel: str) -> str:
 
 
 def item_tabs(rows: int = 0, converted: bool = False) -> str:
-    """항목 페이지 빠른 섹션 탭 — 모든 콘텐츠는 DOM 에 그대로 두고 앵커로 이동한다."""
+    """항목 페이지 빠른 섹션 탭 — 모든 콘텐츠는 DOM 에 그대로 두고 앵커로 이동한다.
+    헤더 바깥의 sticky 막대로 두어 로고·검색·카테고리 칩이 스크롤로 올라간 뒤에도
+    이 탭만 상단에 고정된다."""
     tabs = ['<a class="ah-tab is-on" href="#summary">요약</a>']
     if rows:
         tabs.append(f'<a class="ah-tab" href="#hosp">병원별 {rows:,}</a>')
     tabs.append('<a class="ah-tab" href="#cond">진료 전 체크</a>')
-    return '<nav class="ah-tabs" aria-label="페이지 섹션">' + "".join(tabs) + "</nav>"
+    return ('<div class="ah-tabs-bar"><nav class="ah-tabs" aria-label="페이지 섹션">'
+            + "".join(tabs) + "</nav></div>")
+
+
+def _quick_links(prefix: str, rel: str) -> str:
+    """모바일 헤더 우측의 간결한 바로가기 버튼 2개(데스크톱은 .ah-nav 가 대신한다)."""
+    links = [
+        (f"{prefix}tools/medical-expense-credit.html", "세액공제", rel == "tools/medical-expense-credit.html"),
+        (f"{prefix}tools/total-cost-calculator.html", "계산기", rel == "tools/total-cost-calculator.html"),
+    ]
+    out = ['<nav class="ah-quick" aria-label="바로가기">']
+    for href, label, on in links:
+        cur = ' aria-current="page"' if on else ""
+        out.append(f'<a href="{href}"{cur}>{label}</a>')
+    out.append("</nav>")
+    return "".join(out)
 
 
 def app_header(prefix: str, rel: str = "index.html", tabs: str = "") -> str:
-    """짙은 차콜 앱 헤더 — 브랜드 · 통합 검색바 · 카테고리 칩 · (항목 페이지) 섹션 탭."""
+    """짙은 차콜 앱 헤더 — 브랜드 · 통합 검색바 · 카테고리 칩.
+    항목 페이지의 섹션 탭은 헤더 밖 sticky 막대(tabs)로 따로 둔다."""
     cls = "app-header has-tabs" if tabs else "app-header"
     return f"""<header class="{cls}">
   <div class="app-header-in">
@@ -847,7 +875,7 @@ def app_header(prefix: str, rel: str = "index.html", tabs: str = "") -> str:
         <span class="ah-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>
         <span class="ah-brand-t">{BRAND}</span>
       </a>
-      <span class="ah-mode">항목·병원명 검색</span>
+      {_quick_links(prefix, rel)}
       <nav class="ah-nav" aria-label="주요 메뉴">{_nav_links(prefix, rel)}</nav>
     </div>
     <div class="ah-search" role="search">
@@ -857,9 +885,9 @@ def app_header(prefix: str, rel: str = "index.html", tabs: str = "") -> str:
       <div class="ah-dd" id="site-q-list" role="listbox" aria-label="검색 결과" hidden></div>
     </div>
     <nav class="ah-cats" aria-label="항목 분류">{_category_chips(prefix, rel)}</nav>
-    {tabs}
   </div>
-</header>"""
+</header>
+{tabs}"""
 
 
 def bottom_tabbar(prefix: str, rel: str) -> str:
@@ -1448,13 +1476,13 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
   <section class="ic-hero wrap" id="summary">
     <p class="eyebrow"><span class="eb-badge">2026. 7. 1. 관리급여 전환</span><span>급여 기준 안내</span></p>
     <h1>{esc(info['h1'])}</h1>
-    <p class="lede np-lead">{esc(row['lead'])}</p>
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
       <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
       <span class="opt">공개 코드 <b>{len(item.get('codes') or [])}개</b></span>
       <a href="../methodology.html">산출 기준</a>
     </p>
+    <p class="lede np-lead">{esc(row['lead'])}</p>
   </section>
 
   <section class="wrap ic-sec" aria-labelledby="notice-title" id="cond">
@@ -1812,10 +1840,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     <span aria-current="page">{esc(name)}</span>
   </nav>
 
-  <section class="ic-hero wrap">
+  <section class="ic-hero wrap" id="summary">
     <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>기준일 {dot(std)}</span></p>
     <h1>{esc(name)} 비급여 진료비 — 2026년 지역별 중간값</h1>
-    {lead_html}
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
       <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
@@ -1824,7 +1851,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     </p>
   </section>
 
-  <section class="wrap ic-sum" id="summary" aria-label="전국 핵심 수치">
+  <section class="wrap ic-sum" aria-label="전국 핵심 수치">
     <div class="ic-nums">
       <div class="ic-num">
         <span class="label">전국 최저 (신고)</span>
@@ -1845,6 +1872,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     {range_html}
     <div class="ic-sum-cap"><span>{esc(key_hint)}</span>{hosp_cap}</div>
     <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
+  </section>
+
+  <section class="wrap ic-lead" aria-label="항목 설명">
+    {lead_html}
   </section>
 
   {variant_top}
@@ -2703,7 +2734,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
     rows_t4 = []
     for r in hi_hosp:
         it, cl = r["it"], r["cl"]
-        cells = "".join(f'<td class="num">{won(cl.get(c))}</td>' for c in ("상급종합", "종합병원", "병원"))
+        cells = "".join(f'<td class="num">{twon(cl.get(c))}</td>' for c in ("상급종합", "종합병원", "병원"))
         rows_t4.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
                        f'{esc(it["name"])}</a></th>{cells}'
                        f'<td class="num"><b>{_ratio(max(cl.values()), min(cl.values()))}</b></td></tr>')
@@ -2808,11 +2839,11 @@ def guide_type_price_extra(items: list[dict]) -> str:
                 head = (f'<th scope="row" rowspan="{len(cls)}">'
                         f'<a href="../items/{it.get("slug") or it["id"]}.html">{esc(it["name"])}</a></th>')
             if b.get("min") and b.get("max"):
-                rng = f'{won(b["min"])}~{won(b["max"])}'
+                rng = f'{twon(b["min"])}~{twon(b["max"])}'
                 rt = _ratio(b["max"], b["min"])
             else:
                 rng, rt = "–", "–"
-            t5.append(f'<tr>{head}<td>{esc(c)}</td><td class="num"><b>{won(b.get("median"))}</b></td>'
+            t5.append(f'<tr>{head}<td>{esc(c)}</td><td class="num"><b>{twon(b.get("median"))}</b></td>'
                       f'<td class="num">{rng}</td><td class="num">{rt}</td></tr>')
 
     # MRI(허리) 병원별 표 집계 — 중간값 집중도와 종별 간 범위 겹침
@@ -2874,7 +2905,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
         t6.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
                   f'{esc(it["name"])}</a></th><td>{esc(cl)}</td>'
                   f'<td class="num">{n_h:,}곳</td><td class="num">{tot:,}곳</td>'
-                  f'<td class="num"><b>{won(med)}</b></td></tr>')
+                  f'<td class="num"><b>{twon(med)}</b></td></tr>')
 
     two_cl = by_id["room_2p"].get("by_cl") or []
     three_cl = by_id["room_3p"].get("by_cl") or []
@@ -2917,8 +2948,9 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <section aria-labelledby="htp-t4">
         <h3 id="htp-t4">표 4. 종별 ‘병원’ 중간값이 가장 높은 {len(hi_hosp)}개 항목 — 2026년 종별 중간값</h3>
         <p>‘상급종합이 항상 가장 비싸다’는 통념과 순서가 다른 항목들입니다. 신고 기관 수가 적은 종별은 한두 곳의 가격이 중간값을 움직일 수 있어, 아래 항목별 해설에서 신고 기관 수도 함께 확인하세요.</p>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">종별 ‘병원’ 중간값이 가장 높은 비급여 항목 {len(hi_hosp)}개</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상급종합</th><th scope="col">종합병원</th><th scope="col">병원</th><th scope="col">최고÷최저</th></tr></thead>
             <tbody>{''.join(rows_t4)}</tbody>
@@ -2948,8 +2980,9 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <section aria-labelledby="htp-t5">
         <h3 id="htp-t5">표 5. 같은 종별 안의 신고 최저~최고 — 공식 종별 통계</h3>
         <p>종별 중간값과 함께 그 종별의 신고 최저·최고값을 봤습니다. 최고÷최저가 큰 항목일수록 같은 종별 안에서 병원별 신고가가 넓게 퍼져 있습니다.</p>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">MRI·갑상선 초음파·상급병실료·임플란트의 종별 중간값과 신고 최저~최고 범위</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">신고 최저~최고</th><th scope="col">최고÷최저</th></tr></thead>
             <tbody>{''.join(t5)}</tbody>
@@ -2976,8 +3009,9 @@ def guide_type_price_extra(items: list[dict]) -> str:
 
       <section aria-labelledby="htp-t6">
         <h3 id="htp-t6">표 6. 공개 종별 통계 밖 4개 종별이 신고한 항목 — 병원별 신고 표 집계</h3>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">요양병원·한방병원·정신병원·치과병원의 신고 기관 수와 중간값</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">종별</th><th scope="col">신고 기관</th><th scope="col">전체 신고 기관</th><th scope="col">중간값</th></tr></thead>
             <tbody>{''.join(t6)}</tbody>
@@ -3022,7 +3056,7 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
         vals = [cl.get(c) for c in ("상급종합", "종합병원", "병원")]
         nums = [v for v in vals if v]
         ratio = _ratio(max(nums), min(nums)) if nums else "–"
-        cells = "".join(f'<td class="num">{won(v) if v else "–"}</td>' for v in vals)
+        cells = "".join(f'<td class="num">{twon(v) if v else "–"}</td>' for v in vals)
         rows_a.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
                       f'{esc(it["name"])}</a></th>{cells}<td class="num">{ratio}</td></tr>')
 
@@ -3034,8 +3068,8 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
         diff = round((r["median"] / national - 1) * 100)
         tone = "mid" if abs(diff) < 3 else ("up" if diff > 0 else "down")
         rows_b.append(f'<tr><th scope="row">{esc(r["sido"])}</th>'
-                      f'<td class="num"><b>{won(r["median"])}</b></td>'
-                      f'<td class="num">{won(r.get("avg"))}</td>'
+                      f'<td class="num"><b>{twon(r["median"])}</b></td>'
+                      f'<td class="num">{twon(r.get("avg"))}</td>'
                       f'<td class="num"><span class="badge {tone}">{pct(r["median"], national)}</span></td></tr>')
 
     # 표 C — 종별 격차가 큰 항목 (40개 전수)
@@ -3054,8 +3088,8 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
     for ratio, it, hi_cl, hi, lo_cl, lo in ranked[:10]:
         rows_c.append(f'<tr><th scope="row"><a href="../items/{it.get("slug") or it["id"]}.html">'
                       f'{esc(it["name"])}</a></th>'
-                      f'<td class="num">{esc(lo_cl)} {won(lo)}</td>'
-                      f'<td class="num">{esc(hi_cl)} {won(hi)}</td>'
+                      f'<td class="num">{esc(lo_cl)} {twon(lo)}</td>'
+                      f'<td class="num">{esc(hi_cl)} {twon(hi)}</td>'
                       f'<td class="num"><b>{ratio:.2f}배</b></td></tr>')
 
     top = ranked[0] if ranked else None
@@ -3063,8 +3097,9 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
     tables = f"""<section aria-labelledby="htp-t1">
         <h3 id="htp-t1">표 1. 같은 항목, 다른 종별 — 2026년 종별 중간값</h3>
         <p>종별 차이가 큰 항목과 작은 항목이 한눈에 보입니다. 마지막 열은 가장 비싼 종별이 가장 싼 종별의 몇 배인지를 나타냅니다.</p>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">영상검사·재활 항목의 상급종합·종합병원·병원 중간값과 격차</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상급종합</th><th scope="col">종합병원</th><th scope="col">병원</th><th scope="col">최고÷최저</th></tr></thead>
             <tbody>{''.join(rows_a)}</tbody>
@@ -3075,8 +3110,9 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
       <section aria-labelledby="htp-t2">
         <h3 id="htp-t2">표 2. 같은 검사, 다른 지역 — {esc(spine['name'])} 시·도 중간값</h3>
         <p>같은 검사도 지역에 따라 중간값이 달라집니다. 아래는 {len(spine.get('by_sido') or [])}개 시·도의 중간값을 높은 순서로 세운 표입니다.</p>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">{esc(spine['name'])} 시·도별 중간값과 전국 대비</caption>
             <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">전국 중간값 대비</th></tr></thead>
             <tbody>{''.join(rows_b)}</tbody>
@@ -3088,8 +3124,9 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
       <section aria-labelledby="htp-t3">
         <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — {len(items)}개 항목 중 상위 10</h3>
         <p>{len(items)}개 항목 중 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
+        <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
-          <table>
+          <table class="htp-table">
             <caption class="sr-only">종별 중간값 격차가 큰 비급여 항목 10개</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">가장 낮은 종별</th><th scope="col">가장 높은 종별</th><th scope="col">격차</th></tr></thead>
             <tbody>{''.join(rows_c)}</tbody>
@@ -3412,6 +3449,11 @@ def _apply_app_shell(rel: str, text: str) -> str:
     if '<header class="site-head">' in text:
         text = re.sub(r'<header class="site-head">.*?</header>',
                       lambda m: app_header(prefix, rel), text, count=1, flags=re.S)
+    elif not rel.startswith("items/") and '<header class="app-header' in text:
+        # 손으로 쓴 페이지(홈·가이드·계산기 등)의 예전 앱 헤더를 새 마크업으로 바꾼다.
+        # 항목 페이지는 head() 가 섹션 탭과 함께 헤더를 새로 그리므로 건드리지 않는다.
+        text = re.sub(r'<header class="app-header[^"]*">.*?</header>',
+                      lambda m: app_header(prefix, rel), text, count=1, flags=re.S)
     text = text.replace('<meta name="theme-color" content="#f8fafc">',
                         '<meta name="theme-color" content="#181E27">')
     if 'pretendardvariable-dynamic-subset' not in text.lower():
@@ -3682,9 +3724,11 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
     }
     var spy = function () {
       if (!targets.length || Date.now() < lockUntil) return;
+      var bar = document.querySelector(".ah-tabs-bar");
+      var line = (bar ? bar.getBoundingClientRect().height : 0) + 40;
       var cur = targets[0];
       for (var i = 0; i < targets.length; i++) {
-        if (targets[i].el.getBoundingClientRect().top <= 140) cur = targets[i];
+        if (targets[i].el.getBoundingClientRect().top <= line) cur = targets[i];
       }
       for (var j = 0; j < targets.length; j++) targets[j].tab.classList.toggle("is-on", targets[j] === cur);
     };

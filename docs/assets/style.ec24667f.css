@@ -1503,6 +1503,7 @@ tr.is-national .ic-bar { background: var(--accent-2); opacity: 0.55; }
   --app-blue: #2563EB;
   --app-blue-ink: #1D4ED8;
   --app-shadow: 0 1px 2px rgba(25, 31, 40, 0.04), 0 10px 22px -18px rgba(25, 31, 40, 0.16);
+  --tabs-h: 41px;   /* 항목 페이지 sticky 섹션 탭 막대 높이(앵커 scroll-margin 계산에 쓴다) */
 }
 body { letter-spacing: -0.02em; }
 
@@ -1514,7 +1515,8 @@ body { letter-spacing: -0.02em; }
 .ah-brand:hover { color: #fff; }
 .ah-logo { width: 24px; height: 24px; border-radius: 7px; background: var(--app-blue); display: grid; place-items: center; flex: none; }
 .ah-brand-t { font-size: 15.5px; font-weight: 800; letter-spacing: -0.04em; }
-.ah-mode { font-size: 11px; font-weight: 600; color: #9AA4B5; letter-spacing: 0.03em; white-space: nowrap; }
+.ah-quick { display: none; }
+.ah-quick a[aria-current="page"] { background: #fff; color: #191F28; }
 .ah-nav { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 12.5px; font-weight: 600; }
 .ah-nav a { color: #C3CCD9; text-decoration: none; padding: 4px 0; border-bottom: 1.5px solid transparent; white-space: nowrap; }
 .ah-nav a:hover { color: #fff; }
@@ -1542,9 +1544,10 @@ body { letter-spacing: -0.02em; }
 .cat-chip:hover { background: rgba(255, 255, 255, 0.19); color: #fff; }
 .cat-chip.is-on { background: #fff; color: #191F28; font-weight: 800; }
 
-.ah-tabs { display: flex; gap: 22px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+.ah-tabs-bar { position: sticky; top: 0; z-index: 55; background: var(--app-dark); border-bottom: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 20px -16px rgba(15, 23, 42, 0.7); }
+.ah-tabs { display: flex; gap: 22px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; overflow-x: auto; scrollbar-width: none; }
 .ah-tabs::-webkit-scrollbar { display: none; }
-.ah-tab { flex: none; padding: 4px 0 11px; font-size: 13px; font-weight: 600; color: #97A1B0; text-decoration: none; position: relative; letter-spacing: -0.02em; white-space: nowrap; }
+.ah-tab { flex: none; padding: 11px 0 10px; font-size: 13px; line-height: 20px; font-weight: 600; color: #97A1B0; text-decoration: none; position: relative; letter-spacing: -0.02em; white-space: nowrap; }
 .ah-tab:hover { color: #fff; }
 .ah-tab.is-on { color: #fff; font-weight: 800; }
 .ah-tab.is-on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; border-radius: 2px; background: #fff; }
@@ -1559,9 +1562,13 @@ body { letter-spacing: -0.02em; }
   .tabbar .tb.is-on { color: var(--app-dark); font-weight: 800; }
   .tabbar .tb svg { flex: none; }
   .ah-nav { display: none; }
-  .ah-mode { margin-left: auto; }
-  .app-header-in { padding: 13px 16px 13px; }
-  .ah-cats { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .ah-quick { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .ah-quick a { display: inline-flex; align-items: center; height: 29px; padding: 0 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #E7ECF2; font-size: 12px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+  .ah-quick a:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+  .app-header-in { padding: 10px 16px 10px; }
+  .ah-search { margin-top: 10px; height: 44px; }
+  .ah-cats { margin-top: 10px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .ah-tabs { padding: 0 16px; gap: 20px; }
   .cat-chip { height: 32px; font-size: 12.5px; }
 }
 @media (min-width: 768px) {
@@ -1569,7 +1576,7 @@ body { letter-spacing: -0.02em; }
 }
 
 /* ── 항목 페이지: 3단 핵심 가격 요약 카드 + 수평 범위 바 ── */
-.ic-sum { margin-top: 10px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; padding: 16px 18px 12px; box-shadow: var(--app-shadow); scroll-margin-top: 14px; }
+.ic-sum { margin-top: 10px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; padding: 16px 18px 12px; box-shadow: var(--app-shadow); }
 .ic-sum .ic-nums { display: grid; grid-template-columns: 1fr 1.15fr 1fr; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 .ic-sum .ic-num { padding: 0 8px; border: 0; border-left: 1px solid #EEF0F3; gap: 2px; min-width: 0; }
 .ic-sum .ic-num:first-child { border-left: 0; padding-left: 0; }
@@ -1588,6 +1595,11 @@ body { letter-spacing: -0.02em; }
 .ic-sum-cap { margin-top: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); line-height: 1.45; }
 .ic-sum .ic-stamp { margin: 10px 0 0; padding-top: 9px; border-top: 1px dashed var(--line); }
 .ic-hero { padding-top: 14px; }
+/* 요약 카드 아래로 옮긴 상세 설명 문단(제목·배지 → 가격 카드 → 설명 위계) */
+.ic-lead { margin-top: 14px; }
+.ic-lead .np-lead { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 74ch; line-height: 1.72; }
+/* 관리급여 전환 페이지: 분류·기준 메타 아래로 내린 설명 문단에 간격 */
+.ic-hero .hero-meta + .np-lead { margin-top: 10px; }
 @media (max-width: 720px) {
   .ic-sum { padding: 14px 15px 10px; margin-top: 6px; }
   .ic-sum .ic-num { padding: 0 7px; }
@@ -1595,10 +1607,13 @@ body { letter-spacing: -0.02em; }
   .ic-sum .ic-num .value { font-size: clamp(13.5px, 4vw, 20px); letter-spacing: -0.045em; }
   .ic-sum .ic-num .hint { display: none; }
   .ic-range { margin-top: 10px; }
+  .ic-lead { margin-top: 12px; }
+  .ic-lead .np-lead { font-size: 13.5px; }
 }
 
 /* ── 항목 페이지: 병원별 필터 칩 + 병원 카드 ── */
-.hp-sec, #cond { scroll-margin-top: 14px; }
+/* sticky 탭 막대(var(--tabs-h)) 높이만큼 앵커 스크롤 위치를 보정한다. */
+.ic-hero, .ic-sec, .ic-sum, .ic-lead, .hp-sec, #cond, #hosp, #check, #summary { scroll-margin-top: calc(var(--tabs-h) + 12px); }
 .hp-head h2 { margin: 0 0 5px; }
 .hp-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; margin: 4px 0 8px; background: #fff; border: 1px solid #E5EAF0; border-radius: 16px; box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); }
 .hp-controls[hidden] { display: none; }
@@ -1662,6 +1677,8 @@ body { letter-spacing: -0.02em; }
 .tscroll-hint { margin: -0.6em 0 1.4em; font-size: 11.5px; color: var(--muted); }
 .prose .table-wrap { border-radius: 12px; }
 .prose .table-wrap.is-scroll { padding: 0 10px; background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04); }
+/* 표 오른쪽 위 '(단위: 원)' — 모바일에서만 보이고, 그때 셀 안의 span.won(원)은 숨긴다. */
+.table-unit { display: none; }
 @media (max-width: 640px) {
   .prose table { font-size: 12px; }
   .prose th, .prose td { padding: 6px 4px 6px 0; }
@@ -1669,6 +1686,13 @@ body { letter-spacing: -0.02em; }
   .prose table .num { white-space: nowrap; }
   .prose .table-wrap { margin-left: 0; margin-right: 0; -webkit-overflow-scrolling: touch; }
   .prose .table-wrap.is-scroll { padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .table-unit { display: block; margin: 0 2px -6px; text-align: right; font-size: 11px; line-height: 1.4; color: var(--muted); }
+  .htp-table .won { display: none; }
+  .htp-table th, .htp-table td { padding: 7px 0 7px 9px; }
+  .htp-table th:first-child, .htp-table td:first-child { padding-left: 0; padding-right: 9px; }
+  .htp-table thead th { white-space: nowrap; }
+  .htp-table tbody th { line-height: 1.4; }
+  .htp-table td.num { font-variant-numeric: tabular-nums; }
 }
 
 /* ── 공통 카드·버튼 마감 ── */

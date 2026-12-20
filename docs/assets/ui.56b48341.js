@@ -181,9 +181,11 @@
     }
     var spy = function () {
       if (!targets.length || Date.now() < lockUntil) return;
+      var bar = document.querySelector(".ah-tabs-bar");
+      var line = (bar ? bar.getBoundingClientRect().height : 0) + 40;
       var cur = targets[0];
       for (var i = 0; i < targets.length; i++) {
-        if (targets[i].el.getBoundingClientRect().top <= 140) cur = targets[i];
+        if (targets[i].el.getBoundingClientRect().top <= line) cur = targets[i];
       }
       for (var j = 0; j < targets.length; j++) targets[j].tab.classList.toggle("is-on", targets[j] === cur);
     };
