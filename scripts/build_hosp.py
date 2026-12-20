@@ -167,6 +167,18 @@ def build_item(item: dict, codes: dict, code_order: list[str], updated: str) -> 
 
     zero = [r for r in rows if r[2] == 0 or r[3] == 0]
     adts = [r[4] for r in rows]
+    # 시·도별 고유 의료기관 수(요양기관 식별코드 ykiho 기준 — hosp2 는 ykiho 당 한 행)와
+    # 신고 건수(복수 코드를 포함한 rows 행 수). 항목 페이지 시·도 표의 ‘신고 의료기관’ 열이 이 값을 쓴다.
+    sido_hosp = {name: set() for name in sido_names}
+    for hi, h in enumerate(hosp2):
+        sido_hosp[sido_names[h[1]]].add(hi)
+    sido_rows = Counter()
+    for r in rows:
+        sido_rows[sido_names[hosp2[r[0]][1]]] += 1
+    sido_counts = {
+        name: {"hospitals": len(sido_hosp[name]), "rows": sido_rows[name]}
+        for name in sido_names
+    }
     meta = {
         "id": item["id"],
         "slug": slug,
@@ -176,6 +188,7 @@ def build_item(item: dict, codes: dict, code_order: list[str], updated: str) -> 
         "codes": len(code_list),
         "sido": len(sido_names),
         "cl": len(cl_names),
+        "sido_counts": sido_counts,
         "adt_min": min(adts) if adts else None,
         "adt_max": max(adts) if adts else None,
         "zero_rows": len(zero),

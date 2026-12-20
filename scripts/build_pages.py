@@ -1000,6 +1000,9 @@ def compare_block(item: dict, with_hira: bool = True) -> str:
     with_hira=False 면 기존 심평원 링크를 넣지 않는다 — 다음 행동 2패널의 가격 조회 링크가 그 자리를 대신한다.
     """
     median = (item.get("stats") or {}).get("median")
+    # JS 가 채우는 지역 선택지와 같은 순서·문구로 초기 HTML 에도 미리 넣는다(JS off ↔ JS on 일치).
+    sido_opts = "".join(f'<option value="{esc(r["sido"])}">{esc(r["sido"])}</option>'
+                        for r in (item.get("by_sido") or []))
     after = (f"""
   <section class="wrap ic-aftercheck">
     <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
@@ -1022,7 +1025,7 @@ def compare_block(item: dict, with_hira: bool = True) -> str:
           </div>
           <div class="field">
             <label for="ic-sido">비교할 지역</label>
-            <select id="ic-sido" class="control"><option value="">전국</option></select>
+            <select id="ic-sido" class="control"><option value="">전국</option>{sido_opts}</select>
           </div>
         </div>
       </div>
@@ -1227,7 +1230,19 @@ def hosp_totals() -> dict:
         "zero": ht.get("zero_rows", 0),
         "adt_min": min(adts_min) if adts_min else "2026-09-03",
         "adt_max": max(adts_max) if adts_max else "2026-11-30",
+        # 수집일 — build_hosp.py 가 수집 체크포인트의 completed_at 날짜로 남긴 값(manifest.generated).
+        "collected": hm.get("generated") or "",
+        "completed_at": hm.get("source_completed_at") or "",
     }
+
+
+def stats_collected_date() -> str:
+    """통계 원자료(data/nonpay.json)의 수집·반영일(generated_date)."""
+    try:
+        d = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+        return (d.get("meta") or {}).get("generated_date") or ""
+    except Exception:
+        return ""
 
 
 def hosp_meta(data: dict) -> dict:
@@ -1241,9 +1256,169 @@ def hosp_meta(data: dict) -> dict:
         "multi": len(data.get("codes") or []) > 1,
         "adt_min": min(adts) if adts else "",
         "adt_max": max(adts) if adts else "",
+        "collected": data.get("updated") or "",
         "zero": sum(1 for r in rows if r[2] == 0 or r[3] == 0),
         "urls": sum(1 for h in hosp if h[4]),
     }
+
+
+# 신고 의료기관 3곳 이하 = ‘표본 적음’. 1~3개 값의 중간값은 개별 병원 1곳의 신고가에 그대로 좌우되어
+# 지역 대표값으로 보기 어렵다는 기준이다(근거·분포는 시·도 표 각주와 methodology.html 에 자동 계산으로 적는다).
+SMALL_SAMPLE_MAX = 3
+
+
+def hosp_sido_counts(data: dict | None) -> dict:
+    """병원별 슬림 JSON 의 시·도별 고유 의료기관 수(ykiho 기준)와 신고 건수(복수 코드 포함).
+    hosp 배열은 ykiho 당 한 행(build_hosp.py)이므로 hosp 색인을 세면 고유 기관 수가 된다."""
+    if not data:
+        return {}
+    sido = data.get("sido") or []
+    hosp = data.get("hosp") or []
+    rows = data.get("rows") or []
+    acc = {s: {"hospitals": set(), "rows": 0} for s in sido}
+    for hi, h in enumerate(hosp):
+        acc[sido[h[1]]]["hospitals"].add(hi)
+    for r in rows:
+        acc[sido[hosp[r[0]][1]]]["rows"] += 1
+    return {s: {"hospitals": len(v["hospitals"]), "rows": v["rows"]} for s, v in acc.items()}
+
+
+_SIDO_COUNTS_CACHE: dict[str, dict] = {}
+
+
+def hosp_sido_counts_cached(slug: str) -> dict:
+    if slug not in _SIDO_COUNTS_CACHE:
+        _SIDO_COUNTS_CACHE[slug] = hosp_sido_counts(load_hosp(slug))
+    return _SIDO_COUNTS_CACHE[slug]
+
+
+def small_sample_stats(items: list[dict]) -> dict:
+    """(항목 × 시·도) 쌍 가운데 신고 의료기관이 SMALL_SAMPLE_MAX 곳 이하인 쌍의 수 — 매 빌드마다 데이터에서 계산."""
+    total = small = 0
+    by_n: Counter = Counter()
+    for it in items:
+        slug = it.get("slug") or it["id"]
+        counts = hosp_sido_counts_cached(slug)
+        for r in it.get("by_sido") or []:
+            total += 1
+            n = (counts.get(r["sido"]) or {}).get("hospitals", 0)
+            if 0 < n <= SMALL_SAMPLE_MAX:
+                small += 1
+                by_n[n] += 1
+    return {"total_pairs": total, "small": small, "by_n": dict(sorted(by_n.items()))}
+
+
+def small_sample_note(ss: dict) -> str:
+    """표본 적음 기준과 분포 문장 — 모든 숫자는 small_sample_stats() 결과다."""
+    bn = ss.get("by_n") or {}
+    parts = "·".join(f"{k}곳 {bn[k]}쌍" for k in sorted(bn))
+    return (f"신고 의료기관이 {SMALL_SAMPLE_MAX}곳 이하인 지역은 ‘표본 적음’으로 표시합니다"
+            f"(전체 {ss.get('total_pairs', 0)}개 항목×시·도 중 {ss.get('small', 0)}쌍 — {parts}). "
+            f"{SMALL_SAMPLE_MAX}곳 이하이면 중간값·평균이 소수 병원의 신고가에 그대로 좌우되어 지역 대표값으로 보기 어렵습니다.")
+
+
+def dates_strip(std: str, hm: dict) -> str:
+    """항목 페이지 상단의 세 가지 날짜 구분 띠 — 통계 기준일 / 신고 가격 적용일 / 수집일."""
+    return (f'<p class="ic-dates" aria-label="세 가지 날짜 구분">'
+            f'<span><b>통계 기준일</b> {dot(std)}<small>심평원 공개 통계 stdDate</small></span>'
+            f'<span><b>신고 가격 적용일</b> {esc(hm.get("adt_min", ""))} ~ {esc(hm.get("adt_max", ""))}'
+            f'<small>병원마다 다름 · 병원별 신고 가격 표</small></span>'
+            f'<span><b>수집일</b> {esc(hm.get("collected", ""))}<small>이 사이트가 원자료를 받아 반영</small></span></p>')
+
+
+def dates_dl(std: str, hm: dict) -> str:
+    """‘자료 출처와 기준일’ 목록에 넣는 세 날짜 행."""
+    return (f'<div><dt>통계 기준일</dt><dd>{dot(std)} (심평원 공개 통계 응답의 <code>stdDate</code>)</dd></div>'
+            f'<div><dt>신고 가격 적용일</dt><dd>{esc(hm.get("adt_min", ""))} ~ {esc(hm.get("adt_max", ""))} '
+            f'(병원마다 다름 · 병원별 신고 가격 표의 <code>adtFrDd</code>)</dd></div>'
+            f'<div><dt>수집일</dt><dd>{esc(hm.get("collected", ""))} (원자료를 받아 이 사이트에 반영한 날)</dd></div>')
+
+
+def _org_cell(hospitals: int, rows: int, small: bool = False) -> str:
+    """시·도 표의 ‘신고 의료기관’ 셀 — 고유 기관 수(ykiho) + 신고 건수(복수 코드 포함) + 표본 적음 배지."""
+    if not hospitals and not rows:
+        return "–"
+    title = (f"병원급 이상 · 요양기관 식별코드(ykiho) 기준 {hospitals:,}곳 · "
+             f"복수 코드 포함 신고 {rows:,}건" + (f" · 표본 적음({SMALL_SAMPLE_MAX}곳 이하)" if small else ""))
+    badge = (f' <span class="ss-badge" title="{esc(title)}">표본 적음</span>') if small else ""
+    return (f'<span class="so" title="{esc(title)}"><span class="so-n">{hospitals:,}곳</span>'
+            f'<span class="so-r">{rows:,}건</span></span>{badge}')
+
+
+def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
+                    converted: bool = False, base_note: str | None = None) -> tuple[str, str, str]:
+    """시·도별 표(공개 통계) + 표 상단 집계 범위 + 표 아래 각주. 일반 항목·도수치료 참고자료가 함께 쓴다.
+    ‘신고 의료기관’ 열은 병원별 슬림 JSON 에서 시·도별 고유 기관 수(ykiho 기준)와 신고 건수(복수 코드 포함)를
+    매 빌드 다시 계산해 넣는다(하드코딩 없음)."""
+    name = item["name"]
+    std = item.get("standard_date") or ""
+    by_sido = item.get("by_sido") or []
+    var_item = is_variant(item)
+    s = item.get("stats") or {}
+    median, avg, lo, hi = s.get("median"), s.get("avg"), s.get("min"), s.get("max")
+    m = hosp_meta(data) if data else {"rows": 0, "hospitals": 0, "adt_min": "", "adt_max": "", "collected": ""}
+    counts = hosp_sido_counts_cached(item.get("slug") or item["id"])
+    max_med = max([r["median"] for r in by_sido], default=1)
+    head_title = ("병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 의료기관 수 · "
+                  "‘건’은 복수 코드를 포함한 신고 건수")
+    rows = [f"""<tr class="is-national" style="--w:100">
+      <th scope="row">전국</th>
+      <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
+      {'' if var_item else f'<td class="num" data-label="평균">{won(avg)}</td>'}
+      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
+      <td class="num" data-label="전국 대비">기준</td>
+      <td class="num so-cell" data-label="신고 의료기관">{_org_cell(m['hospitals'], m['rows'])}</td>
+    </tr>"""]
+    small_sidos = []
+    for r in by_sido:
+        w = max(3, round(r["median"] / max_med * 100))
+        diff = pct(r["median"], median) if median else "–"
+        c = counts.get(r["sido"]) or {"hospitals": 0, "rows": 0}
+        small = 0 < c["hospitals"] <= SMALL_SAMPLE_MAX
+        if small:
+            small_sidos.append(f"{r['sido']} {c['hospitals']}곳")
+        rows.append(f"""<tr{' class="is-small"' if small else ''} style="--w:{w}">
+      <th scope="row">{esc(r['sido'])}</th>
+      <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
+      {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
+      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num" data-label="전국 대비">{diff}</td>
+      <td class="num so-cell" data-label="신고 의료기관">{_org_cell(c['hospitals'], c['rows'], small)}</td>
+    </tr>""")
+    cap = f"{name} 시·도별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}·신고 의료기관 수"
+    if converted:
+        cap += " (2026년 7월 1일 전 신고값)"
+    table = f"""<div class="table-wrap ic-table ic-rows">
+      <table>
+        <caption class="sr-only">{esc(cap)}</caption>
+        <thead><tr><th scope="col">지역</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th><th scope="col" title="{esc(head_title)}">신고 의료기관</th></tr></thead>
+        <tbody>
+        {''.join(rows)}
+        </tbody>
+      </table>
+    </div>"""
+    scope = ('<p class="ic-scope"><strong>‘신고 의료기관’ 집계 범위</strong> 병원급 이상(의원급 제외) · '
+             '해당 항목 신고가 확인된 요양기관 식별코드(<code>ykiho</code>) 기준 고유 기관 수. '
+             '‘N건’은 복수 코드를 포함한 신고 건수. '
+             f'병원별 신고 가격 자료(신고 가격 적용일 {esc(m["adt_min"])} ~ {esc(m["adt_max"])}, 병원마다 다름)에서 집계.</p>')
+    if base_note is None:
+        if var_item:
+            base_note = ("신고 자료가 없는 지역은 표에 나오지 않습니다. 이 항목은 여러 코드(재료·제품·백신)로 나뉘어, "
+                         "지역·종별 중간값은 그 지역·종별에서 공개된 코드별 중간값의 중앙값이고 신고 최저~최고는 "
+                         "코드별 신고값 전체의 최저·최고입니다. ‘전국 중간값 대비’는 코드별 전국 중간값의 중앙값"
+                         "(전국 대표값)과 비교한 값입니다. 코드를 합친 통합 평균은 표시하지 않습니다.")
+        else:
+            base_note = ("신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, "
+                         "판단은 중간값을 기준으로 하세요.")
+    ss = small_sample_stats(items_all)
+    if small_sidos:
+        item_part = f"이 항목의 ‘표본 적음’ 지역: {', '.join(small_sidos)}."
+    else:
+        item_part = f"이 항목은 신고 의료기관이 {SMALL_SAMPLE_MAX}곳 이하인 지역이 없습니다."
+    note = (f"{base_note} {item_part} {small_sample_note(ss)} "
+            f"이 수는 병원별 신고 가격 자료(수집일 {esc(m.get('collected', ''))})의 신고 시점 기준이라 "
+            f"통계 기준일({dot(std)})의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.")
+    return table, scope, note
 
 
 def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
@@ -1275,12 +1450,12 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
         intro = (
             "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, "
             "급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
-            f"병원급 이상 의료기관 {m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
+            f"병원급 이상 의료기관 {m['hospitals']:,}곳(요양기관 식별코드 ykiho 기준)이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
             f"가나다순 카드로 정리했으며, {HOSP_CAUTION}")
     else:
         intro = (
             f"건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 "
-            f"{m['hospitals']:,}곳이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. "
+            f"{m['hospitals']:,}곳(요양기관 식별코드 ykiho 기준)이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. "
             f"순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. {HOSP_CAUTION}")
 
     zero_note = ""
@@ -1291,7 +1466,7 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
     return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
   <h2 id="hosp-title">병원별 신고 가격</h2>
   <p class="ic-sub">{esc(intro)}</p>
-  <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 자료 수집 {esc(data.get('updated', ''))}</p>
+  <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 수집일 {esc(m.get('collected', ''))}</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
     <div class="hp-pill">
       <label for="hp-sido">시·도</label>
@@ -1309,7 +1484,7 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False) -> str:
   </div>
   <div class="hp-bar">
     <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
-    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">{esc(name)} 병원별 비급여 신고 가격, 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</span>순위·추천 아님</span>
+    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">{esc(name)} 병원별 비급여 신고 가격, 신고 가격 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</span>순위·추천 아님</span>
   </div>
   <div class="hp-cards" id="hp-rows"><p class="hp-loading">병원별 자료를 불러오는 중…</p></div>
   <div class="hp-more-wrap">
@@ -1332,7 +1507,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     next_html = np_next_markup(row) if slug in PILOT else ""
     np_script_html = NP_NEXT_SCRIPT if slug in PILOT else ""
     hosp_c_data = load_hosp(slug)
-    hm_c = hosp_meta(hosp_c_data) if hosp_c_data else {"rows": 0, "hospitals": 0}
+    hm_c = hosp_meta(hosp_c_data) if hosp_c_data else {"rows": 0, "hospitals": 0, "adt_min": "", "adt_max": "", "collected": ""}
     tabs_c = item_tabs(hm_c["rows"], converted=True)
     hosp_html = hosp_section(item, hosp_c_data, converted=True)
     url = f"{SITE_URL}/items/{slug}.html"
@@ -1379,7 +1554,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
                 "description": (
                     f"2026년 7월 1일 관리급여 전환 전에 건강보험심사평가원이 공개한 병원급 이상 "
                     f"의료기관의 {name} 비급여 진료비 지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) "
-                    f"중간값·평균·최저·최고. 항목 페이지에는 2026년 9~11월 적용일 기준 병원별 신고 가격도 표시합니다."
+                    f"중간값·평균·최저·최고. 항목 페이지에는 신고 가격 적용일 {hm_c['adt_min']}~{hm_c['adt_max']} 기준 병원별 신고 가격도 표시합니다."
                 ),
                 "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
                 "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
@@ -1408,31 +1583,9 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     }
 
     # 참고자료 — 전환 전 비급여 신고 통계(접어 둔다)
-    max_med = max([r["median"] for r in by_sido], default=1)
-    rows = [f"""<tr class="is-national" style="--w:100">
-      <th scope="row">전국</th>
-      <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
-      <td class="num" data-label="평균">{won(avg)}</td>
-      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
-      <td class="num" data-label="전국 대비">기준</td>
-    </tr>"""]
-    for r in by_sido:
-        w = max(3, round(r["median"] / max_med * 100))
-        rows.append(f"""<tr style="--w:{w}">
-      <th scope="row">{esc(r['sido'])}</th>
-      <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
-      <td class="num" data-label="평균">{won(r.get('avg'))}</td>
-      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-      <td class="num" data-label="전국 대비">{pct(r['median'], median) if median else '–'}</td>
-    </tr>""")
-    sido_table = f"""<div class="table-wrap ic-table ic-rows">
-        <table>
-          <caption class="sr-only">{name} 시·도별 중간값·평균·신고 범위 (2026년 7월 1일 전 신고값)</caption>
-          <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
-          <tbody>{''.join(rows)}</tbody>
-        </table>
-      </div>"""
-
+    sido_table, sido_scope, sido_note = sido_table_html(
+        item, hosp_c_data, items, converted=True,
+        base_note="신고 자료가 없는 지역은 표에 나오지 않습니다. 전환 전 값이며, 지금은 급여 기준이 적용됩니다.")
     if by_cl:
         crows = "".join(f"""<tr>
         <th scope="row">{esc(r['cl'])}</th>
@@ -1525,11 +1678,13 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
           <span class="hint">병원이 신고한 값 중 가장 높음</span>
         </div>
       </div>
-      <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)} · 최근 수정 {dot(REVISION)}</p>
+      <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)} · 최근 수정 {dot(REVISION)}</p>
+      {dates_strip(std, hm_c)}
 
       <h3>시·도별 중간값</h3>
+      {sido_scope}
       {sido_table}
-      <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 전환 전 값이며, 지금은 급여 기준이 적용됩니다.</p>
+      <p class="table-note">{sido_note}</p>
 
       <h3>병원 종별 중간값</h3>
       {cl_block}
@@ -1548,7 +1703,9 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     <dl class="ic-src">
       <div><dt>급여 기준</dt><dd>2026년 7월 1일 시행 — 1회 수가 43,850원 · 본인부담률 95% · 1일 1회·주 2회·연 15회(예외 24회) · 비질환 목적은 비급여</dd></div>
       <div><dt>출처</dt><dd>보건복지부 정책뉴스(2026-07-01) · 건강보험심사평가원 「도수치료 급여기준 Q&amp;A」 · 심평원 「비급여진료비정보」</dd></div>
-      <div><dt>통계 기준일</dt><dd>{dot(std)} (전환 전 비급여 신고 통계)</dd></div>
+      <div><dt>통계 기준일</dt><dd>{dot(std)} (전환 전 비급여 신고 통계, <code>stdDate</code>)</dd></div>
+      <div><dt>신고 가격 적용일</dt><dd>{esc(hm_c['adt_min'])} ~ {esc(hm_c['adt_max'])} (병원마다 다름 · 병원별 신고 가격 표의 <code>adtFrDd</code>)</dd></div>
+      <div><dt>수집일</dt><dd>{esc(hm_c['collected'])} (원자료를 받아 이 사이트에 반영한 날)</dd></div>
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or name)}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
       <div><dt>계산 방식</dt><dd>심평원 공개 중간값·평균·최저·최고를 그대로 표시(전환 전 비급여 신고값)</dd></div>
@@ -1581,9 +1738,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
     hosp_data = load_hosp(slug)
     hosp_html = hosp_section(item, hosp_data)
-    hm = hosp_meta(hosp_data) if hosp_data else {"rows": 0, "hospitals": 0}
+    hm = hosp_meta(hosp_data) if hosp_data else {"rows": 0, "hospitals": 0, "adt_min": "", "adt_max": "", "collected": ""}
     tabs_html = item_tabs(hm["rows"])
-    hosp_cap = f'<span>병원 {hm["hospitals"]:,}곳 · 신고 {hm["rows"]:,}건</span>' if hm["rows"] else ""
+    hosp_cap = (f'<span title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 기관 수 · 복수 코드 포함 신고 건수">'
+                f'병원급 이상 {hm["hospitals"]:,}곳(ykiho) · 신고 {hm["rows"]:,}건</span>') if hm["rows"] else ""
     lead_html = f'<p class="lede np-lead">{esc(row["lead"])}</p>'
     url = f"{SITE_URL}/items/{slug}.html"
     s = item["stats"]
@@ -1653,7 +1811,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                 "description": (
                     f"건강보험심사평가원이 공개한 병원급 이상 의료기관의 {name} 비급여 진료비 "
                     f"지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) 중간값·평균·최저·최고."
-                    + (" 항목 페이지에는 2026년 9~11월 적용일 기준 병원별 신고 가격(병원급 이상)도 표시합니다."
+                    + (f" 항목 페이지에는 신고 가격 적용일 {hm['adt_min']}~{hm['adt_max']} 기준 병원별 신고 가격(병원급 이상)도 표시합니다."
                        if hosp_data else "")
                 ),
                 "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
@@ -1685,37 +1843,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     # ── 시·도 표 ──
     # 다중 코드 항목은 코드를 합친 통합 평균이 의미를 갖지 않으므로 평균 열 자체를 두지 않는다.
     var_item = is_variant(item)
-    max_med = max([r["median"] for r in by_sido], default=1)
-    rows = [f"""<tr class="is-national" style="--w:100">
-      <th scope="row">전국</th>
-      <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
-      {'' if var_item else f'<td class="num" data-label="평균">{won(avg)}</td>'}
-      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
-      <td class="num" data-label="전국 대비">기준</td>
-    </tr>"""]
-    for r in by_sido:
-        w = max(3, round(r["median"] / max_med * 100))
-        diff = pct(r["median"], median) if median else "–"
-        rows.append(f"""<tr style="--w:{w}">
-      <th scope="row">{esc(r['sido'])}</th>
-      <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
-      {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
-      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
-      <td class="num" data-label="전국 대비">{diff}</td>
-    </tr>""")
-    sido_table = f"""<div class="table-wrap ic-table ic-rows">
-      <table>
-        <caption class="sr-only">{name} 시·도별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}</caption>
-        <thead><tr><th scope="col">지역</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
-        <tbody>
-        {''.join(rows)}
-        </tbody>
-      </table>
-    </div>"""
-    sido_note = ("신고 자료가 없는 지역은 표에 나오지 않습니다. 이 항목은 여러 코드(재료·제품)를 합친 "
-                 "지역 중간값이라, 코드를 합친 통합 평균은 표시하지 않습니다." if var_item else
-                 "신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, "
-                 "판단은 중간값을 기준으로 하세요.")
+    sido_table, sido_scope, sido_note = sido_table_html(item, hosp_data, items)
 
     # ── 종별 표 ──
     if by_cl:
@@ -1750,16 +1878,15 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         )
         variant_block = f"""<section class="wrap ic-sec" aria-labelledby="v-title">
       <h2 id="v-title">제품·재료별 전국 중간값</h2>
-      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 값을 그대로 보여 줍니다. 대표값은 코드별 신고 중간값의 중앙값이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
+      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 중간값은 코드별 중간값의 중앙값이고, 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
       <div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
-          <caption class="sr-only">{name} 제품·재료별 중간값</caption>
-          <thead><tr><th scope="col">구분</th><th scope="col">전국 중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th></tr></thead>
+          <caption class="sr-only">{name} 코드별 전국 중간값·평균·신고 범위</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">전국 중간값</th><th scope="col">코드별 평균</th><th scope="col">신고 최저~최고</th></tr></thead>
           <tbody>{vrows}</tbody>
         </table>
       </div>
     </section>"""
-
     # 다중 코드 항목은 제품·재료별 표를 요약 카드 바로 아래로 올린다(대표값의 근거를 첫 화면에서 보여 준다).
     variant_at_top = bool(variants) and var_item
     variant_top = variant_block if variant_at_top else ""
@@ -1841,7 +1968,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
   </nav>
 
   <section class="ic-hero wrap" id="summary">
-    <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>기준일 {dot(std)}</span></p>
+    <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>통계 기준일 {dot(std)}</span></p>
     <h1>{esc(name)} 비급여 진료비 — 2026년 지역별 중간값</h1>
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
@@ -1871,7 +1998,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     </div>
     {range_html}
     <div class="ic-sum-cap"><span>{esc(key_hint)}</span>{hosp_cap}</div>
-    <p class="ic-stamp">기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
+    <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
+    {dates_strip(std, hm)}
   </section>
 
   <section class="wrap ic-lead" aria-label="항목 설명">
@@ -1887,8 +2015,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
   <section class="wrap ic-sec" aria-labelledby="sido-title">
     <h2 id="sido-title">{len(by_sido)}개 시·도별 중간값</h2>
     <p class="ic-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 중간값 대비’ 열은 그 지역 중간값이 전국 중간값보다 높은지 낮은지를 나타냅니다. 심평원이 값을 공개한 지역만 표시합니다.</p>
+    {sido_scope}
     {sido_table}
-    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}를 볼 수 있습니다.</p>
+    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
     <p class="table-note">{sido_note}</p>
   </section>
 
@@ -1917,10 +2046,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     <h2 id="src-title">자료 출처와 기준일</h2>
     <dl class="ic-src">
       <div><dt>출처</dt><dd>건강보험심사평가원 「비급여진료비정보」 · 공공데이터포털 오픈API(15001700)</dd></div>
-      <div><dt>기준일</dt><dd>{dot(std)} (심평원 공개 통계)</dd></div>
+      {dates_dl(std, hm)}
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or item['name'])}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
-      <div><dt>계산 방식</dt><dd>{'공개된 코드별 중간값의 중앙값' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 중간값·평균·최저·최고를 그대로 표시'}</dd></div>
+      <div><dt>계산 방식</dt><dd>{'전국 대표값과 지역·종별 중간값은 공개된 코드별 중간값의 중앙값(신고 최저~최고는 코드별 신고값 전체의 범위, 코드를 합친 통합 평균 미표시)' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 중간값·평균·최저·최고를 그대로 표시'}</dd></div>
     </dl>
     <p class="ic-links-inline"><a href="../methodology.html">산출 기준 자세히 보기</a> ·
       <a href="../corrections.html">오류 정정 요청</a></p>
@@ -1960,6 +2089,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     while (i < text.length && seen < before) {{ if (/[0-9]/.test(text.charAt(i))) seen++; i++; }}
     try {{ amount.setSelectionRange(i, i); }} catch (e) {{}}
   }}
+  // 초기 HTML 에 이미 같은 선택지가 있으므로 다시 그린다(중복 방지 — JS off ↔ JS on 선택지 일치).
+  sido.innerHTML = '<option value="">전국</option>';
   Object.keys(D.bySido).forEach(function (name) {{
     var o = document.createElement("option");
     o.value = name; o.textContent = name;
@@ -2113,8 +2244,34 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
 """ + footer("")
 
 
-def build_trust_pages(std: str) -> dict[str, str]:
+def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]:
     ht = hosp_totals()
+    ss = small_sample_stats(items)
+    bn = ss.get("by_n") or {}
+    ss_parts = "·".join(f"{k}곳 {bn[k]}쌍" for k in sorted(bn))
+    by_std: dict[str, list[dict]] = {}
+    for it in items:
+        by_std.setdefault(it.get("standard_date") or "", []).append(it)
+    std_parts = []
+    for d in sorted(by_std):
+        its = by_std[d]
+        if len(its) <= 2:
+            std_parts.append(f"{d} 응답 {len(its)}개 항목 — {', '.join(it['name'] for it in its)}")
+        else:
+            std_parts.append(f"{d} 응답 {len(its)}개 항목")
+    std_sentence = " · ".join(std_parts)
+    std_dates = sorted(d for d in (meta.get("standard_dates") or []) if d)
+    std_first, std_last = (std_dates[0], std_dates[-1]) if std_dates else (std, std)
+
+    def _short(d: str) -> str:
+        parts = (d or "").split("-")
+        return f"{int(parts[1])}. {int(parts[2])}." if len(parts) == 3 else (d or "")
+
+    std_range = dot(std_first) if std_first == std_last else f"{dot(std_first)} ~ {_short(std_last)}"
+    stats_collected = meta.get("generated_date") or ""
+    var_items = [it for it in items if (it.get("stats") or {}).get("basis") == "variant_median"]
+    var_sentence = ", ".join(
+        f"{it['name']} {len(it.get('codes') or it.get('variants') or [])}개 코드" for it in var_items)
     methodology = f"""
 <h2>1. 데이터 출처</h2>
 <p>진료비 지도의 모든 금액은 <strong>건강보험심사평가원 「비급여진료비정보」</strong>를 공공데이터포털
@@ -2122,15 +2279,20 @@ def build_trust_pages(std: str) -> dict[str, str]:
 심평원이 공개한 자료이며, 공공누리 제1유형(출처표시) 조건으로 이용합니다. 사이트가 가격을 추정하거나
 새로 조사한 값은 없습니다.</p>
 
-<h2>2. 기준일과 갱신</h2>
-<p>각 항목 페이지에 표시한 기준일은 심평원 응답에 포함된 <code>stdDate</code> 값입니다. 이번 판은
-2026-12-02와 2026-12-07 응답으로 40개 항목을 구성했고, 2026-12-20에 추가한 조절성 인공수정체 항목은
-2026-12-20 응답을 썼습니다. 가장 최근 기준일은 <strong>{dot(std)}</strong>입니다.
-한 페이지 안에서 기준일이 다른 값을 섞지는 않으며, 항목의 기준일은 그 페이지 상단에 표시합니다.
-비급여 가격은 병원이 바꿀 수 있고 변경분은 다음 공개 때 반영되므로, 방문 전에 해당 병원의 고지로
-확인하는 것이 가장 정확합니다.
-‘병원별 신고 가격’ 표의 <strong>적용일</strong>(<code>adtFrDd</code>)은 이 기준일과 다른 값으로, 병원이 신고한 가격이 적용되는
-시작일입니다. 항목과 병원에 따라 {ht['adt_min']}~{ht['adt_max']} 사이의 값이 붙어 있습니다.</p>
+<h2>2. 세 가지 날짜 — 통계 기준일 · 신고 가격 적용일 · 수집일</h2>
+<p>이 사이트에는 서로 다른 날짜가 세 개 있고, 화면에서도 이름을 나눠 표시합니다.</p>
+<ul>
+  <li><strong>통계 기준일</strong>(<code>stdDate</code>) — 심평원이 공개한 항목별 통계(중간값·평균·최저·최고)의 기준일입니다.
+  이번 판은 {std_sentence}으로 구성했고, 가장 최근 통계 기준일은 <strong>{dot(std)}</strong>입니다.
+  한 페이지 안에서 기준일이 다른 값을 섞지 않으며, 항목의 통계 기준일은 그 페이지 상단·요약 카드·‘자료 출처와 기준일’에 표시합니다.
+  홈에는 항목별 통계 기준일 범위({std_range})를 표시합니다.</li>
+  <li><strong>신고 가격 적용일</strong>(<code>adtFrDd</code>) — ‘병원별 신고 가격’ 표에서 각 병원 가격이 적용되는 시작일입니다.
+  통계 기준일과 다른 필드이며, 항목과 병원에 따라 {ht['adt_min']}~{ht['adt_max']} 사이의 값이 붙어 있습니다(병원마다 다름).</li>
+  <li><strong>수집일</strong> — 이 사이트가 심평원 원자료를 받아 반영한 날짜입니다.
+  이번 판은 통계 {stats_collected or '—'}, 병원별 신고 가격 {ht.get('collected') or '—'}에 수집·반영했습니다.</li>
+</ul>
+<p>비급여 가격은 병원이 바꿀 수 있고 변경분은 다음 공개 때 반영되므로, 방문 전에 해당 병원의 고지로
+확인하는 것이 가장 정확합니다.</p>
 
 <h2>3. 중간값을 기준으로 쓰는 이유</h2>
 <p>비급여 가격은 아주 비싼 병원 몇 곳이 평균을 위로 끌어올리기 쉽습니다. 중간값은 병원을 가격순으로
@@ -2139,11 +2301,16 @@ def build_trust_pages(std: str) -> dict[str, str]:
 통합 평균을 표시하지 않습니다(4장).</p>
 
 <h2>4. 한 항목에 코드가 여러 개일 때</h2>
-<p>임플란트(재료 7종), 독감 백신(14종), 대상포진 백신(3종), 폐렴구균 백신(4종), 인레이(4종),
-드림렌즈(11종), A형간염·수두 백신처럼 한 항목이 여러 코드로 나뉘는 경우가 있습니다. 이때는
-<strong>대표값은 코드별 신고 중간값의 중앙값</strong>이며, 페이지 아래 ‘제품·재료별 전국 중간값’ 표에
-코드별 값을 그대로 공개합니다. 코드를 합친 통합 평균은 코드 구성에 따라 값이 달라져 의미가 흔들리므로
+<p>{var_sentence}처럼 한 항목이 여러 코드로 나뉘는 경우가 있습니다(이번 판 {len(var_items)}개 항목). 이때는
+<strong>전국 대표값과 지역·종별 중간값은 코드별 중간값의 중앙값</strong>이며, 신고 최저~최고는 코드별 신고값
+전체의 최저·최고입니다. ‘전국 중간값 대비’는 그 지역 중간값을 코드별 전국 중간값의 중앙값(전국 대표값)과
+비교한 값입니다.</p>
+<p>페이지의 ‘제품·재료별 전국 중간값’ 표에 코드별 전국 값을 그대로 공개합니다. 표의 ‘코드별 평균’은
+그 코드의 전국 평균이고, 코드를 합친 통합 평균은 코드 구성에 따라 값이 달라져 의미가 흔들리므로
 대표값으로 쓰지 않고 화면에도 표시하지 않습니다.</p>
+<p>MRI(뇌·허리·목·어깨·무릎)나 초음파처럼 부위·검사별로 코드가 나뉜 항목은 이 사이트에서 검사별로
+각각 다른 항목 페이지로 다룹니다. 한 항목 안에 여러 코드가 섞인 위 {len(var_items)}개 항목과 달리,
+그 페이지들은 코드가 하나씩입니다.</p>
 
 <h2>5. 최저·최고를 그대로 두는 이유</h2>
 <p>요약 카드의 최저·최고는 병원이 신고한 값 가운데 가장 낮은 값과 높은 값입니다. 이상치를 임의로
@@ -2155,15 +2322,19 @@ def build_trust_pages(std: str) -> dict[str, str]:
 (2026년 12월 20일 조절성 인공수정체 항목 추가).
 같은 오픈API의 항목별 병원 목록(<code>getNonPaymentItemHospList2</code>)에서 받은 자료로, 병원급 이상 의료기관
 {ht['hospitals']:,}곳이 심평원에 신고한 {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드)입니다.
-병원별 <code>minPrc</code>~<code>maxPrc</code> 금액과 적용일(<code>adtFrDd</code>, {ht['adt_min']}~{ht['adt_max']}, 병원·항목마다 다름)을
+병원별 <code>minPrc</code>~<code>maxPrc</code> 금액과 신고 가격 적용일(<code>adtFrDd</code>, {ht['adt_min']}~{ht['adt_max']}, 병원·항목마다 다름)을
 그대로 옮겼습니다.</p>
 <ul>
   <li><strong>정렬은 시·도 → 시군구 → 병원명 가나다순</strong>입니다. 가격순 정렬, 순위, 추천, 평점, 최저가 강조는 없습니다.</li>
   <li><strong>여러 코드가 있는 항목</strong>은 세부 항목(코드별 제품·재료·백신 이름) 열과 필터로 구분해 보여 줍니다.</li>
+  <li><strong>신고 의료기관 수</strong>는 병원별 신고 가격 자료에서 시·도별로 집계한 고유 의료기관 수(요양기관 식별코드 <code>ykiho</code> 기준, 병원급 이상, 의원급 제외)이고, ‘신고 건수’는 복수 코드를 포함한 행 수입니다.
+  항목 페이지의 시·도 표에 함께 표시하며, 신고 의료기관이 {SMALL_SAMPLE_MAX}곳 이하인 지역은 ‘표본 적음’으로 표시합니다
+  (전체 {ss['total_pairs']}개 항목×시·도 중 {ss['small']}쌍 — {ss_parts}). {SMALL_SAMPLE_MAX}곳 이하이면 중간값·평균이 소수 병원의 신고가에 그대로 좌우되어 지역 대표값으로 보기 어렵습니다.
+  이 수는 병원별 신고 가격 자료의 신고 시점 기준이라 통계 기준일의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.</li>
   <li><strong>0원으로 신고된 {ht['zero']}건</strong>은 무료를 뜻하지 않을 수 있어 금액 대신 ‘병원 확인 필요’로 표시했습니다. 행 자체는 지우지 않았습니다.</li>
   <li><strong>병원 홈페이지 링크</strong>는 원자료에 등록된 주소가 http/https 주소일 때만 병원명 옆에 붙입니다.</li>
   <li><strong>검색·필터는 브라우저 안에서만</strong> 동작합니다. 입력한 병원명은 서버로 보내지 않고 주소(URL)에도 쓰지 않습니다.</li>
-  <li>병원별 표의 적용일(<code>adtFrDd</code>)과 위 지역·종별 통계의 기준일(<code>stdDate</code>)은 서로 다른 필드입니다.</li>
+  <li>병원별 표의 신고 가격 적용일(<code>adtFrDd</code>)과 위 지역·종별 통계의 통계 기준일(<code>stdDate</code>)은 서로 다른 필드입니다.</li>
 </ul>
 
 <h2>7. 포함 범위와 한계</h2>
@@ -2329,7 +2500,7 @@ def build_trust_pages(std: str) -> dict[str, str]:
             f"산출 기준 — 중간값·기준일·한계 | {BRAND}",
             "비급여 진료비 통계의 출처, 기준일, 중간값 계산, 여러 코드 처리, 최저·최고, 포함 범위와 한계를 설명합니다.",
             "산출 기준",
-            f"이 사이트의 숫자가 어디서 왔고 어떻게 계산됐는지, 무엇을 말할 수 없고 무엇을 말할 수 있는지 정리했습니다. 기준일은 {dot(std)}입니다.",
+            f"이 사이트의 숫자가 어디서 왔고 어떻게 계산됐는지, 무엇을 말할 수 없고 무엇을 말할 수 있는지 정리했습니다. 가장 최근 통계 기준일은 {dot(std)}입니다.",
             methodology, std),
         "editorial-policy": trust_page(
             "editorial-policy",
@@ -2578,7 +2749,7 @@ def update_home(items: list[dict]) -> None:
       <div class="item-index">
         {''.join(blocks)}
       </div>
-      <p class="table-note">금액은 항목별 기준일의 전국 중간값입니다. 기준일은 각 페이지 상단에 표시됩니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
+      <p class="table-note">금액은 항목별 통계 기준일의 전국 중간값입니다. 통계 기준일은 각 페이지 상단에 표시됩니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
     </div>
   </section>
   <!-- ITEM_INDEX:END -->"""
@@ -2595,7 +2766,7 @@ def update_home(items: list[dict]) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def update_about(items: list[dict], std: str) -> None:
+def update_about(items: list[dict], std: str, meta: dict) -> None:
     path = SITE / "about.html"
     text = path.read_text(encoding="utf-8")
     names = []
@@ -2622,6 +2793,24 @@ def update_about(items: list[dict], std: str) -> None:
     text = re.sub(r"0원으로 신고된 \d+건", f"0원으로 신고된 {ht['zero']}건", text)
     text = re.sub(r"\d{4}-\d{2}-\d{2}~\d{4}-\d{2}-\d{2}",
                   f"{ht['adt_min']}~{ht['adt_max']}", text)
+    # 세 가지 날짜(통계 기준일·신고 가격 적용일·수집일) — 모두 데이터에서 계산해 마커 사이에 넣는다.
+    std_dates = sorted({it.get("standard_date") for it in items if it.get("standard_date")})
+    std_txt = " · ".join(dot(d) for d in std_dates)
+    about_dates = (
+        '<p>\n'
+        '        원자료는 매일 갱신되며, 이 사이트의 숫자는 수집 스크립트를 실행한 시점의 스냅샷입니다.\n'
+        '        이 사이트에는 날짜가 세 개 있습니다. <strong>통계 기준일</strong>(<code>stdDate</code>)은 심평원이 공개한 '
+        f'항목별 통계의 기준일로, 이번 판은 {std_txt}(항목마다 다름)입니다. 홈에는 항목별 범위를, 항목 페이지에는 그 항목의 통계 기준일을 표시합니다.\n'
+        '        <strong>신고 가격 적용일</strong>(<code>adtFrDd</code>)은 ‘병원별 신고 가격’ 표의 각 병원 가격이 적용되는 '
+        f"시작일입니다({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름).\n"
+        '        <strong>수집일</strong>은 이 사이트가 원자료를 받아 반영한 날짜입니다'
+        f"(통계 {meta.get('generated_date') or '—'}, 병원별 신고 가격 {ht.get('collected') or '—'}).\n"
+        '        비급여 가격은 병원이 바꾸면 다음 공개 때 반영되므로, 방문 전에 병원 고지로 한 번 더 확인하시길 권합니다.\n'
+        '      </p>'
+    )
+    text = re.sub(r"<!-- ABOUT_DATES:START -->.*?<!-- ABOUT_DATES:END -->",
+                  lambda m: "<!-- ABOUT_DATES:START -->\n      " + about_dates + "\n      <!-- ABOUT_DATES:END -->",
+                  text, flags=re.S)
     # 새 백내장 항목을 '이 API에 없는 항목' 예시에서 빼고 설명을 고친다.
     text = re.sub(
         r"<td>이 API에 없는 항목</td><td>.*?</td>",
@@ -2956,7 +3145,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
             <tbody>{''.join(rows_t4)}</tbody>
           </table>
         </div>
-        <p class="table-note">금액은 병원급 이상 의료기관의 신고값 중 중간값(심평원 공개 종별 통계)이며 기준일은 항목마다 다릅니다. 최고÷최저는 가장 높은 종별 중간값을 가장 낮은 종별 중간값으로 나눈 값입니다.</p>
+        <p class="table-note">금액은 병원급 이상 의료기관의 신고값 중 중간값(심평원 공개 종별 통계)이며 통계 기준일은 항목마다 다릅니다. 최고÷최저는 가장 높은 종별 중간값을 가장 낮은 종별 중간값으로 나눈 값입니다.</p>
       </section>
 
       <h3>조절성 인공수정체 — 2개 이상 종별이 신고한 코드 {cat_multi_codes}개 중 {cat_cnt['병원']}개에서 ‘병원’ 중간값이 가장 높았습니다</h3>
@@ -3132,7 +3321,7 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
             <tbody>{''.join(rows_c)}</tbody>
           </table>
         </div>
-        <p class="table-note">상급종합병원이 항상 가장 비싼 것은 아닙니다. 표에서 항목별 순서를 확인하세요. 금액은 병원급 이상 신고값의 중간값이며 기준일은 항목마다 다릅니다.</p>
+        <p class="table-note">상급종합병원이 항상 가장 비싼 것은 아닙니다. 표에서 항목별 순서를 확인하세요. 금액은 병원급 이상 신고값의 중간값이며 통계 기준일은 항목마다 다릅니다.</p>
       </section>"""
 
     # FAQ 3문항 (화면과 JSON-LD 가 같은 문장을 쓴다)
@@ -3234,6 +3423,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
     """llms.txt — H1·요약·마크다운 링크 형식을 지킨다(링크 없는 파일은 Lighthouse 감사에서 걸린다)."""
     root = SITE_URL + "/"
     ht = hosp_totals()
+    ht["stats_collected"] = stats_collected_date()
     lines = [
         "# 진료비 지도 (nonpaycheck.com)",
         "",
@@ -3246,10 +3436,13 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
         "- 라이선스: 공공누리 제1유형(출처표시)",
         f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, "
-        f"{min((it.get('standard_date') or '' for it in items), default='')}~"
-        f"{max((it.get('standard_date') or '' for it in items), default='')} 공개분(항목별 기준일 상이)",
+        f"- 통계 기준일(stdDate): {min((it.get('standard_date') or '' for it in items), default='')}~"
+        f"{max((it.get('standard_date') or '' for it in items), default='')} (항목마다 다름)",
         f"- 병원별 신고 가격: 병원급 이상 {ht['hospitals']:,}곳 · {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드), "
-        f"적용일 {ht['adt_min']}~{ht['adt_max']} (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음",
+        f"신고 가격 적용일 {ht['adt_min']}~{ht['adt_max']} (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음",
+        f"- 수집일: 통계 {ht.get('stats_collected') or ''} · 병원별 신고 가격 {ht.get('collected') or ''}",
+        f"- 신고 의료기관 수: 병원급 이상 · 요양기관 식별코드(ykiho) 기준(의원급 제외) · 항목×시·도 표에 표시, "
+        f"신고 의료기관 {SMALL_SAMPLE_MAX}곳 이하 지역은 ‘표본 적음’ 표시",
         "- 표시 금액은 고지의 효력이 없으며 실제 진료비는 각 의료기관의 고지가 우선합니다.",
         "- 원자료에 병원급 이상만 있어 의원·치과의원·한의원 가격은 없습니다. 의원급은 심평원 공식 ‘병·의원으로 조회하기’에서 확인합니다.",
         "",
@@ -3278,10 +3471,10 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         url = f"{root}items/{it.get('slug') or it['id']}.html"
         if it["id"] in CONVERTED_INFO:
             lines.append(f"- [{it['name']}]({url}): 2026-07-01 관리급여 전환 — 전환 전 비급여 중간값 "
-                         f"{won(s.get('median'))} ({span}, 기준일 {it.get('standard_date')})")
+                         f"{won(s.get('median'))} ({span}, 통계 기준일 {it.get('standard_date')})")
             continue
         lines.append(f"- [{it['name']}]({url}): {won(s.get('median'))} ({span}, "
-                     f"기준일 {it.get('standard_date')})")
+                     f"통계 기준일 {it.get('standard_date')})")
     lines += ["", "## 가이드"]
     for p in sorted((SITE / "guides").glob("*.html")):
         if p.name == "index.html":
@@ -3296,7 +3489,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "## 인용할 때",
         "- 요약 수치(요약 카드·시·도·종별 표)는 지역·종별 중간값이고, 항목 페이지의 ‘병원별 신고 가격’ 표는 개별 병원이 신고한 최저~최고 금액입니다.",
         "- 중간값 기준으로 인용하고, 평균은 비싼 병원의 영향을 받는다는 점을 함께 적어 주세요.",
-        f"- 병원별 가격을 지역 통계처럼 일반화하지 말고, 적용일({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
+        f"- 병원별 가격을 지역 통계처럼 일반화하지 말고, 신고 가격 적용일({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
         "",
     ]
     (SITE / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
@@ -3448,12 +3641,13 @@ def _apply_app_shell(rel: str, text: str) -> str:
     prefix = _prefix_for_rel(rel)
     if '<header class="site-head">' in text:
         text = re.sub(r'<header class="site-head">.*?</header>',
-                      lambda m: app_header(prefix, rel), text, count=1, flags=re.S)
+                      lambda m: app_header(prefix, rel).rstrip("\n"), text, count=1, flags=re.S)
     elif not rel.startswith("items/") and '<header class="app-header' in text:
         # 손으로 쓴 페이지(홈·가이드·계산기 등)의 예전 앱 헤더를 새 마크업으로 바꾼다.
         # 항목 페이지는 head() 가 섹션 탭과 함께 헤더를 새로 그리므로 건드리지 않는다.
+        # rstrip: app_header 끝 개행을 남기면 빌드다 한 번씩 빈 줄이 늘어난다(2026-12-21 수정).
         text = re.sub(r'<header class="app-header[^"]*">.*?</header>',
-                      lambda m: app_header(prefix, rel), text, count=1, flags=re.S)
+                      lambda m: app_header(prefix, rel).rstrip("\n"), text, count=1, flags=re.S)
     text = text.replace('<meta name="theme-color" content="#f8fafc">',
                         '<meta name="theme-color" content="#181E27">')
     if 'pretendardvariable-dynamic-subset' not in text.lower():
@@ -4302,7 +4496,7 @@ def main() -> int:
         slug = it.get("slug") or it["id"]
         (items_dir / f"{slug}.html").write_text(item_page(it, items, np_rows[slug]), encoding="utf-8")
 
-    trust = build_trust_pages(std)
+    trust = build_trust_pages(std, items, data["meta"])
     for slug, html_text in trust.items():
         (SITE / f"{slug}.html").write_text(html_text, encoding="utf-8")
 
@@ -4310,7 +4504,7 @@ def main() -> int:
     update_total_cost_calculator(items)
     update_home(items)
     update_home_static(items, data["meta"])
-    update_about(items, std)
+    update_about(items, std, data["meta"])
     update_hospital_type_price(items, sidos, std)
     write_llms_txt(items, sidos, std)
     write_search_index(items)

@@ -13,6 +13,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "경기": {
+          "hospitals": 381,
+          "rows": 381
+        },
+        "경남": {
+          "hospitals": 141,
+          "rows": 141
+        },
+        "경북": {
+          "hospitals": 68,
+          "rows": 68
+        },
+        "대구": {
+          "hospitals": 93,
+          "rows": 93
+        },
+        "대전": {
+          "hospitals": 47,
+          "rows": 47
+        },
+        "부산": {
+          "hospitals": 129,
+          "rows": 129
+        },
+        "서울": {
+          "hospitals": 226,
+          "rows": 226
+        },
+        "세종": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "울산": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "인천": {
+          "hospitals": 97,
+          "rows": 97
+        },
+        "전남광주": {
+          "hospitals": 180,
+          "rows": 180
+        },
+        "전북": {
+          "hospitals": 64,
+          "rows": 64
+        },
+        "제주": {
+          "hospitals": 11,
+          "rows": 11
+        },
+        "충남": {
+          "hospitals": 58,
+          "rows": 58
+        },
+        "충북": {
+          "hospitals": 37,
+          "rows": 37
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-25",
       "zero_rows": 0,
@@ -30,6 +96,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 46,
+          "rows": 46
+        },
+        "경기": {
+          "hospitals": 420,
+          "rows": 420
+        },
+        "경남": {
+          "hospitals": 135,
+          "rows": 135
+        },
+        "경북": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "대구": {
+          "hospitals": 84,
+          "rows": 84
+        },
+        "대전": {
+          "hospitals": 52,
+          "rows": 52
+        },
+        "부산": {
+          "hospitals": 132,
+          "rows": 132
+        },
+        "서울": {
+          "hospitals": 278,
+          "rows": 278
+        },
+        "세종": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "울산": {
+          "hospitals": 34,
+          "rows": 34
+        },
+        "인천": {
+          "hospitals": 114,
+          "rows": 114
+        },
+        "전남광주": {
+          "hospitals": 245,
+          "rows": 245
+        },
+        "전북": {
+          "hospitals": 78,
+          "rows": 78
+        },
+        "제주": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "충남": {
+          "hospitals": 62,
+          "rows": 62
+        },
+        "충북": {
+          "hospitals": 45,
+          "rows": 45
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-25",
       "zero_rows": 0,
@@ -47,6 +179,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 30,
+          "rows": 30
+        },
+        "경기": {
+          "hospitals": 210,
+          "rows": 210
+        },
+        "경남": {
+          "hospitals": 59,
+          "rows": 59
+        },
+        "경북": {
+          "hospitals": 26,
+          "rows": 26
+        },
+        "대구": {
+          "hospitals": 43,
+          "rows": 43
+        },
+        "대전": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "부산": {
+          "hospitals": 79,
+          "rows": 79
+        },
+        "서울": {
+          "hospitals": 178,
+          "rows": 178
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "인천": {
+          "hospitals": 61,
+          "rows": 61
+        },
+        "전남광주": {
+          "hospitals": 95,
+          "rows": 95
+        },
+        "전북": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충남": {
+          "hospitals": 30,
+          "rows": 30
+        },
+        "충북": {
+          "hospitals": 25,
+          "rows": 25
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -64,6 +262,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 24,
+          "rows": 24
+        },
+        "경기": {
+          "hospitals": 213,
+          "rows": 213
+        },
+        "경남": {
+          "hospitals": 68,
+          "rows": 68
+        },
+        "경북": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "대구": {
+          "hospitals": 50,
+          "rows": 50
+        },
+        "대전": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "부산": {
+          "hospitals": 78,
+          "rows": 78
+        },
+        "서울": {
+          "hospitals": 176,
+          "rows": 176
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 17,
+          "rows": 17
+        },
+        "인천": {
+          "hospitals": 49,
+          "rows": 49
+        },
+        "전남광주": {
+          "hospitals": 87,
+          "rows": 87
+        },
+        "전북": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충남": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "충북": {
+          "hospitals": 28,
+          "rows": 28
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-17",
       "zero_rows": 0,
@@ -81,6 +345,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "경기": {
+          "hospitals": 240,
+          "rows": 240
+        },
+        "경남": {
+          "hospitals": 78,
+          "rows": 78
+        },
+        "경북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "대구": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "대전": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "부산": {
+          "hospitals": 84,
+          "rows": 84
+        },
+        "서울": {
+          "hospitals": 190,
+          "rows": 190
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "인천": {
+          "hospitals": 55,
+          "rows": 55
+        },
+        "전남광주": {
+          "hospitals": 106,
+          "rows": 106
+        },
+        "전북": {
+          "hospitals": 39,
+          "rows": 39
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충남": {
+          "hospitals": 37,
+          "rows": 37
+        },
+        "충북": {
+          "hospitals": 32,
+          "rows": 32
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -98,6 +428,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "경기": {
+          "hospitals": 240,
+          "rows": 240
+        },
+        "경남": {
+          "hospitals": 79,
+          "rows": 79
+        },
+        "경북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "대구": {
+          "hospitals": 55,
+          "rows": 55
+        },
+        "대전": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "부산": {
+          "hospitals": 84,
+          "rows": 84
+        },
+        "서울": {
+          "hospitals": 190,
+          "rows": 190
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "인천": {
+          "hospitals": 55,
+          "rows": 55
+        },
+        "전남광주": {
+          "hospitals": 105,
+          "rows": 105
+        },
+        "전북": {
+          "hospitals": 40,
+          "rows": 40
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 37,
+          "rows": 37
+        },
+        "충북": {
+          "hospitals": 32,
+          "rows": 32
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -115,6 +511,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "경기": {
+          "hospitals": 135,
+          "rows": 135
+        },
+        "경남": {
+          "hospitals": 58,
+          "rows": 58
+        },
+        "경북": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "대구": {
+          "hospitals": 49,
+          "rows": 49
+        },
+        "대전": {
+          "hospitals": 18,
+          "rows": 18
+        },
+        "부산": {
+          "hospitals": 77,
+          "rows": 77
+        },
+        "서울": {
+          "hospitals": 102,
+          "rows": 102
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "울산": {
+          "hospitals": 17,
+          "rows": 17
+        },
+        "인천": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "전남광주": {
+          "hospitals": 60,
+          "rows": 60
+        },
+        "전북": {
+          "hospitals": 27,
+          "rows": 27
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "충북": {
+          "hospitals": 19,
+          "rows": 19
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-26",
       "zero_rows": 0,
@@ -132,6 +594,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 44,
+          "rows": 44
+        },
+        "경기": {
+          "hospitals": 277,
+          "rows": 277
+        },
+        "경남": {
+          "hospitals": 110,
+          "rows": 110
+        },
+        "경북": {
+          "hospitals": 47,
+          "rows": 47
+        },
+        "대구": {
+          "hospitals": 83,
+          "rows": 83
+        },
+        "대전": {
+          "hospitals": 30,
+          "rows": 30
+        },
+        "부산": {
+          "hospitals": 127,
+          "rows": 127
+        },
+        "서울": {
+          "hospitals": 207,
+          "rows": 207
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "인천": {
+          "hospitals": 66,
+          "rows": 66
+        },
+        "전남광주": {
+          "hospitals": 136,
+          "rows": 136
+        },
+        "전북": {
+          "hospitals": 45,
+          "rows": 45
+        },
+        "제주": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "충남": {
+          "hospitals": 48,
+          "rows": 48
+        },
+        "충북": {
+          "hospitals": 36,
+          "rows": 36
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-26",
       "zero_rows": 0,
@@ -149,6 +677,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "경기": {
+          "hospitals": 192,
+          "rows": 192
+        },
+        "경남": {
+          "hospitals": 78,
+          "rows": 78
+        },
+        "경북": {
+          "hospitals": 39,
+          "rows": 39
+        },
+        "대구": {
+          "hospitals": 50,
+          "rows": 50
+        },
+        "대전": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "부산": {
+          "hospitals": 89,
+          "rows": 89
+        },
+        "서울": {
+          "hospitals": 125,
+          "rows": 125
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "인천": {
+          "hospitals": 45,
+          "rows": 45
+        },
+        "전남광주": {
+          "hospitals": 103,
+          "rows": 103
+        },
+        "전북": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "제주": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "충남": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "충북": {
+          "hospitals": 26,
+          "rows": 26
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -166,6 +760,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 34,
+          "rows": 34
+        },
+        "경기": {
+          "hospitals": 206,
+          "rows": 206
+        },
+        "경남": {
+          "hospitals": 82,
+          "rows": 82
+        },
+        "경북": {
+          "hospitals": 41,
+          "rows": 41
+        },
+        "대구": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "대전": {
+          "hospitals": 20,
+          "rows": 20
+        },
+        "부산": {
+          "hospitals": 95,
+          "rows": 95
+        },
+        "서울": {
+          "hospitals": 135,
+          "rows": 135
+        },
+        "세종": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "울산": {
+          "hospitals": 20,
+          "rows": 20
+        },
+        "인천": {
+          "hospitals": 45,
+          "rows": 45
+        },
+        "전남광주": {
+          "hospitals": 106,
+          "rows": 106
+        },
+        "전북": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "제주": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "충남": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "충북": {
+          "hospitals": 27,
+          "rows": 27
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -183,6 +843,72 @@
       "codes": 7,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 15,
+          "rows": 40
+        },
+        "경기": {
+          "hospitals": 96,
+          "rows": 219
+        },
+        "경남": {
+          "hospitals": 39,
+          "rows": 83
+        },
+        "경북": {
+          "hospitals": 24,
+          "rows": 44
+        },
+        "대구": {
+          "hospitals": 23,
+          "rows": 62
+        },
+        "대전": {
+          "hospitals": 14,
+          "rows": 35
+        },
+        "부산": {
+          "hospitals": 46,
+          "rows": 92
+        },
+        "서울": {
+          "hospitals": 91,
+          "rows": 216
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 9
+        },
+        "울산": {
+          "hospitals": 12,
+          "rows": 21
+        },
+        "인천": {
+          "hospitals": 24,
+          "rows": 51
+        },
+        "전남광주": {
+          "hospitals": 31,
+          "rows": 63
+        },
+        "전북": {
+          "hospitals": 10,
+          "rows": 20
+        },
+        "제주": {
+          "hospitals": 4,
+          "rows": 11
+        },
+        "충남": {
+          "hospitals": 22,
+          "rows": 48
+        },
+        "충북": {
+          "hospitals": 15,
+          "rows": 29
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -200,6 +926,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 13,
+          "rows": 13
+        },
+        "경기": {
+          "hospitals": 91,
+          "rows": 91
+        },
+        "경남": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "경북": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "대구": {
+          "hospitals": 21,
+          "rows": 21
+        },
+        "대전": {
+          "hospitals": 12,
+          "rows": 12
+        },
+        "부산": {
+          "hospitals": 45,
+          "rows": 45
+        },
+        "서울": {
+          "hospitals": 97,
+          "rows": 97
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "울산": {
+          "hospitals": 11,
+          "rows": 11
+        },
+        "인천": {
+          "hospitals": 25,
+          "rows": 25
+        },
+        "전남광주": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "전북": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "제주": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "충남": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "충북": {
+          "hospitals": 16,
+          "rows": 16
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-10",
       "zero_rows": 0,
@@ -217,6 +1009,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 66,
+          "rows": 66
+        },
+        "경기": {
+          "hospitals": 516,
+          "rows": 516
+        },
+        "경남": {
+          "hospitals": 210,
+          "rows": 210
+        },
+        "경북": {
+          "hospitals": 122,
+          "rows": 122
+        },
+        "대구": {
+          "hospitals": 153,
+          "rows": 153
+        },
+        "대전": {
+          "hospitals": 72,
+          "rows": 72
+        },
+        "부산": {
+          "hospitals": 270,
+          "rows": 270
+        },
+        "서울": {
+          "hospitals": 352,
+          "rows": 352
+        },
+        "세종": {
+          "hospitals": 10,
+          "rows": 10
+        },
+        "울산": {
+          "hospitals": 58,
+          "rows": 58
+        },
+        "인천": {
+          "hospitals": 113,
+          "rows": 113
+        },
+        "전남광주": {
+          "hospitals": 258,
+          "rows": 258
+        },
+        "전북": {
+          "hospitals": 109,
+          "rows": 109
+        },
+        "제주": {
+          "hospitals": 17,
+          "rows": 17
+        },
+        "충남": {
+          "hospitals": 77,
+          "rows": 77
+        },
+        "충북": {
+          "hospitals": 66,
+          "rows": 66
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-26",
       "zero_rows": 0,
@@ -234,6 +1092,68 @@
       "codes": 1,
       "sido": 15,
       "cl": 4,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 16,
+          "rows": 16
+        },
+        "경기": {
+          "hospitals": 136,
+          "rows": 136
+        },
+        "경남": {
+          "hospitals": 63,
+          "rows": 63
+        },
+        "경북": {
+          "hospitals": 54,
+          "rows": 54
+        },
+        "대구": {
+          "hospitals": 37,
+          "rows": 37
+        },
+        "대전": {
+          "hospitals": 21,
+          "rows": 21
+        },
+        "부산": {
+          "hospitals": 101,
+          "rows": 101
+        },
+        "서울": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "울산": {
+          "hospitals": 24,
+          "rows": 24
+        },
+        "인천": {
+          "hospitals": 26,
+          "rows": 26
+        },
+        "전남광주": {
+          "hospitals": 77,
+          "rows": 77
+        },
+        "전북": {
+          "hospitals": 42,
+          "rows": 42
+        },
+        "제주": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "충남": {
+          "hospitals": 25,
+          "rows": 25
+        },
+        "충북": {
+          "hospitals": 7,
+          "rows": 7
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -251,6 +1171,72 @@
       "codes": 3,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 53,
+          "rows": 87
+        },
+        "경기": {
+          "hospitals": 427,
+          "rows": 640
+        },
+        "경남": {
+          "hospitals": 163,
+          "rows": 264
+        },
+        "경북": {
+          "hospitals": 81,
+          "rows": 135
+        },
+        "대구": {
+          "hospitals": 117,
+          "rows": 171
+        },
+        "대전": {
+          "hospitals": 70,
+          "rows": 106
+        },
+        "부산": {
+          "hospitals": 171,
+          "rows": 260
+        },
+        "서울": {
+          "hospitals": 267,
+          "rows": 420
+        },
+        "세종": {
+          "hospitals": 8,
+          "rows": 11
+        },
+        "울산": {
+          "hospitals": 52,
+          "rows": 83
+        },
+        "인천": {
+          "hospitals": 101,
+          "rows": 148
+        },
+        "전남광주": {
+          "hospitals": 209,
+          "rows": 325
+        },
+        "전북": {
+          "hospitals": 85,
+          "rows": 129
+        },
+        "제주": {
+          "hospitals": 9,
+          "rows": 16
+        },
+        "충남": {
+          "hospitals": 71,
+          "rows": 111
+        },
+        "충북": {
+          "hospitals": 53,
+          "rows": 78
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-30",
       "zero_rows": 0,
@@ -268,6 +1254,72 @@
       "codes": 14,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 22,
+          "rows": 25
+        },
+        "경기": {
+          "hospitals": 235,
+          "rows": 311
+        },
+        "경남": {
+          "hospitals": 105,
+          "rows": 132
+        },
+        "경북": {
+          "hospitals": 45,
+          "rows": 55
+        },
+        "대구": {
+          "hospitals": 69,
+          "rows": 91
+        },
+        "대전": {
+          "hospitals": 38,
+          "rows": 53
+        },
+        "부산": {
+          "hospitals": 98,
+          "rows": 145
+        },
+        "서울": {
+          "hospitals": 177,
+          "rows": 239
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 4
+        },
+        "울산": {
+          "hospitals": 29,
+          "rows": 45
+        },
+        "인천": {
+          "hospitals": 60,
+          "rows": 84
+        },
+        "전남광주": {
+          "hospitals": 127,
+          "rows": 166
+        },
+        "전북": {
+          "hospitals": 44,
+          "rows": 51
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 35,
+          "rows": 46
+        },
+        "충북": {
+          "hospitals": 34,
+          "rows": 44
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-30",
       "zero_rows": 0,
@@ -285,6 +1337,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 93,
+          "rows": 93
+        },
+        "경기": {
+          "hospitals": 837,
+          "rows": 837
+        },
+        "경남": {
+          "hospitals": 327,
+          "rows": 327
+        },
+        "경북": {
+          "hospitals": 213,
+          "rows": 213
+        },
+        "대구": {
+          "hospitals": 224,
+          "rows": 224
+        },
+        "대전": {
+          "hospitals": 126,
+          "rows": 126
+        },
+        "부산": {
+          "hospitals": 382,
+          "rows": 382
+        },
+        "서울": {
+          "hospitals": 533,
+          "rows": 533
+        },
+        "세종": {
+          "hospitals": 15,
+          "rows": 15
+        },
+        "울산": {
+          "hospitals": 91,
+          "rows": 91
+        },
+        "인천": {
+          "hospitals": 214,
+          "rows": 214
+        },
+        "전남광주": {
+          "hospitals": 457,
+          "rows": 457
+        },
+        "전북": {
+          "hospitals": 186,
+          "rows": 186
+        },
+        "제주": {
+          "hospitals": 26,
+          "rows": 26
+        },
+        "충남": {
+          "hospitals": 160,
+          "rows": 160
+        },
+        "충북": {
+          "hospitals": 109,
+          "rows": 109
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-26",
       "zero_rows": 2,
@@ -317,6 +1435,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "경기": {
+          "hospitals": 512,
+          "rows": 512
+        },
+        "경남": {
+          "hospitals": 155,
+          "rows": 155
+        },
+        "경북": {
+          "hospitals": 73,
+          "rows": 73
+        },
+        "대구": {
+          "hospitals": 110,
+          "rows": 110
+        },
+        "대전": {
+          "hospitals": 72,
+          "rows": 72
+        },
+        "부산": {
+          "hospitals": 196,
+          "rows": 196
+        },
+        "서울": {
+          "hospitals": 364,
+          "rows": 364
+        },
+        "세종": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "울산": {
+          "hospitals": 49,
+          "rows": 49
+        },
+        "인천": {
+          "hospitals": 116,
+          "rows": 116
+        },
+        "전남광주": {
+          "hospitals": 182,
+          "rows": 182
+        },
+        "전북": {
+          "hospitals": 66,
+          "rows": 66
+        },
+        "제주": {
+          "hospitals": 20,
+          "rows": 20
+        },
+        "충남": {
+          "hospitals": 77,
+          "rows": 77
+        },
+        "충북": {
+          "hospitals": 51,
+          "rows": 51
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-18",
       "zero_rows": 0,
@@ -334,6 +1518,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 4,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "경기": {
+          "hospitals": 48,
+          "rows": 48
+        },
+        "경남": {
+          "hospitals": 13,
+          "rows": 13
+        },
+        "경북": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "대구": {
+          "hospitals": 11,
+          "rows": 11
+        },
+        "대전": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "부산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "서울": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "울산": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "인천": {
+          "hospitals": 12,
+          "rows": 12
+        },
+        "전남광주": {
+          "hospitals": 18,
+          "rows": 18
+        },
+        "전북": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "충북": {
+          "hospitals": 4,
+          "rows": 4
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-16",
       "zero_rows": 0,
@@ -351,6 +1601,52 @@
       "codes": 1,
       "sido": 11,
       "cl": 3,
+      "sido_counts": {
+        "경기": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "경남": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "대전": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "부산": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "서울": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "울산": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "인천": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "전남광주": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "전북": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 2,
+          "rows": 2
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-03",
       "zero_rows": 0,
@@ -368,6 +1664,56 @@
       "codes": 1,
       "sido": 12,
       "cl": 3,
+      "sido_counts": {
+        "경기": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "경남": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "대구": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "대전": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "부산": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "서울": {
+          "hospitals": 11,
+          "rows": 11
+        },
+        "울산": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "인천": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "전남광주": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "전북": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 2,
+          "rows": 2
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -385,6 +1731,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 4,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "경기": {
+          "hospitals": 84,
+          "rows": 84
+        },
+        "경남": {
+          "hospitals": 16,
+          "rows": 16
+        },
+        "경북": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "대구": {
+          "hospitals": 16,
+          "rows": 16
+        },
+        "대전": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "부산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "서울": {
+          "hospitals": 43,
+          "rows": 43
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "울산": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "인천": {
+          "hospitals": 18,
+          "rows": 18
+        },
+        "전남광주": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "전북": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 14,
+          "rows": 14
+        },
+        "충북": {
+          "hospitals": 4,
+          "rows": 4
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -402,6 +1814,68 @@
       "codes": 1,
       "sido": 15,
       "cl": 4,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "경기": {
+          "hospitals": 18,
+          "rows": 18
+        },
+        "경남": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "경북": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "대구": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "대전": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "부산": {
+          "hospitals": 12,
+          "rows": 12
+        },
+        "서울": {
+          "hospitals": 13,
+          "rows": 13
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "울산": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "인천": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "전남광주": {
+          "hospitals": 11,
+          "rows": 11
+        },
+        "전북": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충북": {
+          "hospitals": 1,
+          "rows": 1
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-10-30",
       "zero_rows": 0,
@@ -419,6 +1893,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 4,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "경기": {
+          "hospitals": 186,
+          "rows": 186
+        },
+        "경남": {
+          "hospitals": 36,
+          "rows": 36
+        },
+        "경북": {
+          "hospitals": 16,
+          "rows": 16
+        },
+        "대구": {
+          "hospitals": 27,
+          "rows": 27
+        },
+        "대전": {
+          "hospitals": 19,
+          "rows": 19
+        },
+        "부산": {
+          "hospitals": 36,
+          "rows": 36
+        },
+        "서울": {
+          "hospitals": 110,
+          "rows": 110
+        },
+        "세종": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "울산": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "인천": {
+          "hospitals": 58,
+          "rows": 58
+        },
+        "전남광주": {
+          "hospitals": 127,
+          "rows": 127
+        },
+        "전북": {
+          "hospitals": 40,
+          "rows": 40
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "충북": {
+          "hospitals": 15,
+          "rows": 15
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-26",
       "zero_rows": 1,
@@ -444,6 +1984,68 @@
       "codes": 1,
       "sido": 15,
       "cl": 2,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "경기": {
+          "hospitals": 60,
+          "rows": 60
+        },
+        "경남": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "경북": {
+          "hospitals": 19,
+          "rows": 19
+        },
+        "대구": {
+          "hospitals": 14,
+          "rows": 14
+        },
+        "대전": {
+          "hospitals": 13,
+          "rows": 13
+        },
+        "부산": {
+          "hospitals": 64,
+          "rows": 64
+        },
+        "서울": {
+          "hospitals": 36,
+          "rows": 36
+        },
+        "울산": {
+          "hospitals": 16,
+          "rows": 16
+        },
+        "인천": {
+          "hospitals": 10,
+          "rows": 10
+        },
+        "전남광주": {
+          "hospitals": 34,
+          "rows": 34
+        },
+        "전북": {
+          "hospitals": 15,
+          "rows": 15
+        },
+        "제주": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "충남": {
+          "hospitals": 15,
+          "rows": 15
+        },
+        "충북": {
+          "hospitals": 2,
+          "rows": 2
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-03",
       "zero_rows": 1,
@@ -469,6 +2071,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 29,
+          "rows": 29
+        },
+        "경기": {
+          "hospitals": 203,
+          "rows": 203
+        },
+        "경남": {
+          "hospitals": 76,
+          "rows": 76
+        },
+        "경북": {
+          "hospitals": 44,
+          "rows": 44
+        },
+        "대구": {
+          "hospitals": 43,
+          "rows": 43
+        },
+        "대전": {
+          "hospitals": 30,
+          "rows": 30
+        },
+        "부산": {
+          "hospitals": 76,
+          "rows": 76
+        },
+        "서울": {
+          "hospitals": 141,
+          "rows": 141
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "울산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "인천": {
+          "hospitals": 43,
+          "rows": 43
+        },
+        "전남광주": {
+          "hospitals": 98,
+          "rows": 98
+        },
+        "전북": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "제주": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "충남": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "충북": {
+          "hospitals": 25,
+          "rows": 25
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -486,6 +2154,72 @@
       "codes": 4,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 41,
+          "rows": 49
+        },
+        "경기": {
+          "hospitals": 298,
+          "rows": 369
+        },
+        "경남": {
+          "hospitals": 118,
+          "rows": 143
+        },
+        "경북": {
+          "hospitals": 62,
+          "rows": 75
+        },
+        "대구": {
+          "hospitals": 84,
+          "rows": 100
+        },
+        "대전": {
+          "hospitals": 43,
+          "rows": 50
+        },
+        "부산": {
+          "hospitals": 123,
+          "rows": 157
+        },
+        "서울": {
+          "hospitals": 197,
+          "rows": 257
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 7
+        },
+        "울산": {
+          "hospitals": 39,
+          "rows": 50
+        },
+        "인천": {
+          "hospitals": 68,
+          "rows": 83
+        },
+        "전남광주": {
+          "hospitals": 152,
+          "rows": 192
+        },
+        "전북": {
+          "hospitals": 54,
+          "rows": 69
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 9
+        },
+        "충남": {
+          "hospitals": 47,
+          "rows": 58
+        },
+        "충북": {
+          "hospitals": 38,
+          "rows": 49
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-25",
       "zero_rows": 0,
@@ -503,6 +2237,32 @@
       "codes": 1,
       "sido": 6,
       "cl": 3,
+      "sido_counts": {
+        "경기": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "대구": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "서울": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "인천": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "전남광주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 1,
+          "rows": 1
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-03",
       "zero_rows": 0,
@@ -520,6 +2280,60 @@
       "codes": 11,
       "sido": 13,
       "cl": 3,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 2,
+          "rows": 6
+        },
+        "경기": {
+          "hospitals": 16,
+          "rows": 40
+        },
+        "경남": {
+          "hospitals": 1,
+          "rows": 2
+        },
+        "경북": {
+          "hospitals": 1,
+          "rows": 2
+        },
+        "대구": {
+          "hospitals": 4,
+          "rows": 17
+        },
+        "대전": {
+          "hospitals": 2,
+          "rows": 7
+        },
+        "부산": {
+          "hospitals": 8,
+          "rows": 20
+        },
+        "서울": {
+          "hospitals": 20,
+          "rows": 42
+        },
+        "울산": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "인천": {
+          "hospitals": 4,
+          "rows": 10
+        },
+        "전남광주": {
+          "hospitals": 2,
+          "rows": 11
+        },
+        "전북": {
+          "hospitals": 1,
+          "rows": 5
+        },
+        "충남": {
+          "hospitals": 2,
+          "rows": 4
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-03",
       "zero_rows": 0,
@@ -537,6 +2351,72 @@
       "codes": 9,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 38,
+          "rows": 66
+        },
+        "경기": {
+          "hospitals": 272,
+          "rows": 453
+        },
+        "경남": {
+          "hospitals": 110,
+          "rows": 197
+        },
+        "경북": {
+          "hospitals": 51,
+          "rows": 88
+        },
+        "대구": {
+          "hospitals": 70,
+          "rows": 125
+        },
+        "대전": {
+          "hospitals": 41,
+          "rows": 81
+        },
+        "부산": {
+          "hospitals": 102,
+          "rows": 205
+        },
+        "서울": {
+          "hospitals": 188,
+          "rows": 315
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 11
+        },
+        "울산": {
+          "hospitals": 28,
+          "rows": 63
+        },
+        "인천": {
+          "hospitals": 59,
+          "rows": 106
+        },
+        "전남광주": {
+          "hospitals": 120,
+          "rows": 228
+        },
+        "전북": {
+          "hospitals": 47,
+          "rows": 71
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 11
+        },
+        "충남": {
+          "hospitals": 43,
+          "rows": 83
+        },
+        "충북": {
+          "hospitals": 35,
+          "rows": 57
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -554,6 +2434,72 @@
       "codes": 4,
       "sido": 16,
       "cl": 5,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 14,
+          "rows": 18
+        },
+        "경기": {
+          "hospitals": 114,
+          "rows": 152
+        },
+        "경남": {
+          "hospitals": 61,
+          "rows": 88
+        },
+        "경북": {
+          "hospitals": 32,
+          "rows": 48
+        },
+        "대구": {
+          "hospitals": 31,
+          "rows": 47
+        },
+        "대전": {
+          "hospitals": 19,
+          "rows": 28
+        },
+        "부산": {
+          "hospitals": 67,
+          "rows": 109
+        },
+        "서울": {
+          "hospitals": 70,
+          "rows": 103
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 7
+        },
+        "울산": {
+          "hospitals": 16,
+          "rows": 27
+        },
+        "인천": {
+          "hospitals": 24,
+          "rows": 34
+        },
+        "전남광주": {
+          "hospitals": 70,
+          "rows": 102
+        },
+        "전북": {
+          "hospitals": 16,
+          "rows": 21
+        },
+        "제주": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "충남": {
+          "hospitals": 16,
+          "rows": 20
+        },
+        "충북": {
+          "hospitals": 14,
+          "rows": 19
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-30",
       "zero_rows": 0,
@@ -571,6 +2517,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 34,
+          "rows": 34
+        },
+        "경기": {
+          "hospitals": 279,
+          "rows": 279
+        },
+        "경남": {
+          "hospitals": 80,
+          "rows": 80
+        },
+        "경북": {
+          "hospitals": 33,
+          "rows": 33
+        },
+        "대구": {
+          "hospitals": 52,
+          "rows": 52
+        },
+        "대전": {
+          "hospitals": 40,
+          "rows": 40
+        },
+        "부산": {
+          "hospitals": 91,
+          "rows": 91
+        },
+        "서울": {
+          "hospitals": 209,
+          "rows": 209
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 23,
+          "rows": 23
+        },
+        "인천": {
+          "hospitals": 73,
+          "rows": 73
+        },
+        "전남광주": {
+          "hospitals": 110,
+          "rows": 110
+        },
+        "전북": {
+          "hospitals": 34,
+          "rows": 34
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충남": {
+          "hospitals": 40,
+          "rows": 40
+        },
+        "충북": {
+          "hospitals": 31,
+          "rows": 31
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -588,6 +2600,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 5,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "경기": {
+          "hospitals": 238,
+          "rows": 238
+        },
+        "경남": {
+          "hospitals": 83,
+          "rows": 83
+        },
+        "경북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "대구": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "대전": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "부산": {
+          "hospitals": 85,
+          "rows": 85
+        },
+        "서울": {
+          "hospitals": 191,
+          "rows": 191
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "인천": {
+          "hospitals": 55,
+          "rows": 55
+        },
+        "전남광주": {
+          "hospitals": 106,
+          "rows": 106
+        },
+        "전북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 37,
+          "rows": 37
+        },
+        "충북": {
+          "hospitals": 32,
+          "rows": 32
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -605,6 +2683,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 5,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "경기": {
+          "hospitals": 243,
+          "rows": 243
+        },
+        "경남": {
+          "hospitals": 82,
+          "rows": 82
+        },
+        "경북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "대구": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "대전": {
+          "hospitals": 32,
+          "rows": 32
+        },
+        "부산": {
+          "hospitals": 85,
+          "rows": 85
+        },
+        "서울": {
+          "hospitals": 189,
+          "rows": 189
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "인천": {
+          "hospitals": 54,
+          "rows": 54
+        },
+        "전남광주": {
+          "hospitals": 105,
+          "rows": 105
+        },
+        "전북": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 36,
+          "rows": 36
+        },
+        "충북": {
+          "hospitals": 33,
+          "rows": 33
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -622,6 +2766,36 @@
       "codes": 1,
       "sido": 7,
       "cl": 3,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "경기": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "대전": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "서울": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "인천": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "전남광주": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "전북": {
+          "hospitals": 1,
+          "rows": 1
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-04",
       "zero_rows": 0,
@@ -639,6 +2813,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 3,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "경기": {
+          "hospitals": 26,
+          "rows": 26
+        },
+        "경남": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "경북": {
+          "hospitals": 5,
+          "rows": 5
+        },
+        "대구": {
+          "hospitals": 9,
+          "rows": 9
+        },
+        "대전": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "부산": {
+          "hospitals": 13,
+          "rows": 13
+        },
+        "서울": {
+          "hospitals": 28,
+          "rows": 28
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "울산": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "인천": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "전남광주": {
+          "hospitals": 12,
+          "rows": 12
+        },
+        "전북": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "제주": {
+          "hospitals": 1,
+          "rows": 1
+        },
+        "충남": {
+          "hospitals": 2,
+          "rows": 2
+        },
+        "충북": {
+          "hospitals": 4,
+          "rows": 4
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-04",
       "zero_rows": 0,
@@ -656,6 +2896,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 60,
+          "rows": 60
+        },
+        "경기": {
+          "hospitals": 506,
+          "rows": 506
+        },
+        "경남": {
+          "hospitals": 179,
+          "rows": 179
+        },
+        "경북": {
+          "hospitals": 96,
+          "rows": 96
+        },
+        "대구": {
+          "hospitals": 126,
+          "rows": 126
+        },
+        "대전": {
+          "hospitals": 78,
+          "rows": 78
+        },
+        "부산": {
+          "hospitals": 182,
+          "rows": 182
+        },
+        "서울": {
+          "hospitals": 351,
+          "rows": 351
+        },
+        "세종": {
+          "hospitals": 8,
+          "rows": 8
+        },
+        "울산": {
+          "hospitals": 44,
+          "rows": 44
+        },
+        "인천": {
+          "hospitals": 131,
+          "rows": 131
+        },
+        "전남광주": {
+          "hospitals": 246,
+          "rows": 246
+        },
+        "전북": {
+          "hospitals": 103,
+          "rows": 103
+        },
+        "제주": {
+          "hospitals": 17,
+          "rows": 17
+        },
+        "충남": {
+          "hospitals": 97,
+          "rows": 97
+        },
+        "충북": {
+          "hospitals": 58,
+          "rows": 58
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-20",
       "zero_rows": 0,
@@ -673,6 +2979,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 7,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 43,
+          "rows": 43
+        },
+        "경기": {
+          "hospitals": 203,
+          "rows": 203
+        },
+        "경남": {
+          "hospitals": 88,
+          "rows": 88
+        },
+        "경북": {
+          "hospitals": 58,
+          "rows": 58
+        },
+        "대구": {
+          "hospitals": 65,
+          "rows": 65
+        },
+        "대전": {
+          "hospitals": 31,
+          "rows": 31
+        },
+        "부산": {
+          "hospitals": 84,
+          "rows": 84
+        },
+        "서울": {
+          "hospitals": 118,
+          "rows": 118
+        },
+        "세종": {
+          "hospitals": 4,
+          "rows": 4
+        },
+        "울산": {
+          "hospitals": 25,
+          "rows": 25
+        },
+        "인천": {
+          "hospitals": 46,
+          "rows": 46
+        },
+        "전남광주": {
+          "hospitals": 98,
+          "rows": 98
+        },
+        "전북": {
+          "hospitals": 56,
+          "rows": 56
+        },
+        "제주": {
+          "hospitals": 7,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "충북": {
+          "hospitals": 31,
+          "rows": 31
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-17",
       "zero_rows": 0,
@@ -690,6 +3062,72 @@
       "codes": 1,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 20,
+          "rows": 20
+        },
+        "경기": {
+          "hospitals": 102,
+          "rows": 102
+        },
+        "경남": {
+          "hospitals": 38,
+          "rows": 38
+        },
+        "경북": {
+          "hospitals": 25,
+          "rows": 25
+        },
+        "대구": {
+          "hospitals": 24,
+          "rows": 24
+        },
+        "대전": {
+          "hospitals": 15,
+          "rows": 15
+        },
+        "부산": {
+          "hospitals": 46,
+          "rows": 46
+        },
+        "서울": {
+          "hospitals": 95,
+          "rows": 95
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 3
+        },
+        "울산": {
+          "hospitals": 10,
+          "rows": 10
+        },
+        "인천": {
+          "hospitals": 22,
+          "rows": 22
+        },
+        "전남광주": {
+          "hospitals": 35,
+          "rows": 35
+        },
+        "전북": {
+          "hospitals": 10,
+          "rows": 10
+        },
+        "제주": {
+          "hospitals": 6,
+          "rows": 6
+        },
+        "충남": {
+          "hospitals": 21,
+          "rows": 21
+        },
+        "충북": {
+          "hospitals": 14,
+          "rows": 14
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-06",
       "zero_rows": 0,
@@ -707,6 +3145,72 @@
       "codes": 4,
       "sido": 16,
       "cl": 6,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 18,
+          "rows": 39
+        },
+        "경기": {
+          "hospitals": 100,
+          "rows": 203
+        },
+        "경남": {
+          "hospitals": 35,
+          "rows": 75
+        },
+        "경북": {
+          "hospitals": 24,
+          "rows": 48
+        },
+        "대구": {
+          "hospitals": 24,
+          "rows": 49
+        },
+        "대전": {
+          "hospitals": 15,
+          "rows": 31
+        },
+        "부산": {
+          "hospitals": 46,
+          "rows": 96
+        },
+        "서울": {
+          "hospitals": 97,
+          "rows": 212
+        },
+        "세종": {
+          "hospitals": 3,
+          "rows": 8
+        },
+        "울산": {
+          "hospitals": 12,
+          "rows": 25
+        },
+        "인천": {
+          "hospitals": 25,
+          "rows": 57
+        },
+        "전남광주": {
+          "hospitals": 32,
+          "rows": 63
+        },
+        "전북": {
+          "hospitals": 10,
+          "rows": 24
+        },
+        "제주": {
+          "hospitals": 4,
+          "rows": 8
+        },
+        "충남": {
+          "hospitals": 21,
+          "rows": 42
+        },
+        "충북": {
+          "hospitals": 16,
+          "rows": 32
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,
@@ -724,6 +3228,72 @@
       "codes": 80,
       "sido": 16,
       "cl": 3,
+      "sido_counts": {
+        "강원": {
+          "hospitals": 5,
+          "rows": 56
+        },
+        "경기": {
+          "hospitals": 31,
+          "rows": 363
+        },
+        "경남": {
+          "hospitals": 6,
+          "rows": 92
+        },
+        "경북": {
+          "hospitals": 12,
+          "rows": 87
+        },
+        "대구": {
+          "hospitals": 10,
+          "rows": 189
+        },
+        "대전": {
+          "hospitals": 6,
+          "rows": 115
+        },
+        "부산": {
+          "hospitals": 12,
+          "rows": 217
+        },
+        "서울": {
+          "hospitals": 37,
+          "rows": 602
+        },
+        "세종": {
+          "hospitals": 1,
+          "rows": 20
+        },
+        "울산": {
+          "hospitals": 4,
+          "rows": 54
+        },
+        "인천": {
+          "hospitals": 7,
+          "rows": 95
+        },
+        "전남광주": {
+          "hospitals": 8,
+          "rows": 110
+        },
+        "전북": {
+          "hospitals": 4,
+          "rows": 44
+        },
+        "제주": {
+          "hospitals": 2,
+          "rows": 7
+        },
+        "충남": {
+          "hospitals": 5,
+          "rows": 52
+        },
+        "충북": {
+          "hospitals": 2,
+          "rows": 12
+        }
+      },
       "adt_min": "2026-09-03",
       "adt_max": "2026-11-27",
       "zero_rows": 0,

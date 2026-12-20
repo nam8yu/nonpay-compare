@@ -165,6 +165,7 @@
     quote: $("#quote"), quoteOut: $("#quote-result"), quoteClear: $("#quote-clear"),
     stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count"),
     hospCount: $("#hosp-count"), rowCount: $("#row-count"),
+    stdDates: $("#std-dates"), adtRange: $("#adt-range"), collectedDate: $("#collected-date"),
     hospLink: $("#ql-hosp"), hospLinkItem: $("#ql-hosp-item"), searchLink: $("#ql-search")
   };
 
@@ -208,9 +209,16 @@
       var first = ds[0] || "", last = ds[ds.length - 1] || "";
       var lp = last ? last.split("-") : [];
       var tail = lp.length === 3 ? parseInt(lp[1], 10) + ". " + parseInt(lp[2], 10) + "." : "—";
-      el.stamp.textContent = "자료 기준일 " + (first === last ? pretty(first)
-        : pretty(first) + " ~ " + tail);
+      var datesTxt = first === last ? pretty(first) : pretty(first) + " ~ " + tail;
+      el.stamp.textContent = "통계 기준일 " + datesTxt;
+      if (el.stdDates) el.stdDates.textContent = datesTxt;
     }
+    /* 신고 가격 적용일·수집일 — 빌드가 심은 원시값(같은 데이터에서 계산)을 그대로 다시 그린다. */
+    var rawAmin = $("#home-adt-min"), rawAmax = $("#home-adt-max"), rawCollected = $("#home-collected");
+    if (el.adtRange && rawAmin && rawAmax) {
+      el.adtRange.textContent = rawAmin.textContent.trim() + " ~ " + rawAmax.textContent.trim();
+    }
+    if (el.collectedDate && rawCollected) el.collectedDate.textContent = rawCollected.textContent.trim();
     if (el.count) el.count.textContent = data.items.length;
     if (el.sdCount) el.sdCount.textContent = sidos.length;
     /* 의료기관 수(ykiho 기준)·신고 자료 건수 — 빌드가 심은 값을 같은 숫자로 다시 그린다. */
@@ -661,7 +669,7 @@
     parts.push('<dl class="kv">');
     parts.push("<dt>심평원 항목명</dt><dd>" + esc(it.official_name) + "</dd>");
     var sd = (it.standard_date || "").split("-");
-    parts.push("<dt>기준일</dt><dd>" + esc(sd.length === 3 ? sd[0] + ". " + parseInt(sd[1], 10) + ". " + parseInt(sd[2], 10) + "." : (it.standard_date || "")) + "</dd>");
+    parts.push("<dt>통계 기준일</dt><dd>" + esc(sd.length === 3 ? sd[0] + ". " + parseInt(sd[1], 10) + ". " + parseInt(sd[2], 10) + "." : (it.standard_date || "")) + "</dd>");
     parts.push('<dt>통계 코드</dt><dd class="code">' + it.codes.map(esc).join(", ") + "</dd>");
     if (s.basis === "variant_median") {
       parts.push("<dt>대표값 계산</dt><dd>대표값은 코드별 신고 중간값의 중앙값(코드 " +

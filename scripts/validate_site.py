@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
@@ -451,11 +452,11 @@ def main() -> int:
             p = d.split("-")
             return f"{p[0]}. {int(p[1])}. {int(p[2])}." if len(p) == 3 else d
         if dates[0] == dates[-1]:
-            want_stamp = "자료 기준일 " + _dot(dates[0])
+            want_stamp = "통계 기준일 " + _dot(dates[0])
         else:
             lp = dates[-1].split("-")
             tail = f"{int(lp[1])}. {int(lp[2])}." if len(lp) == 3 else "—"
-            want_stamp = "자료 기준일 " + _dot(dates[0]) + " ~ " + tail
+            want_stamp = "통계 기준일 " + _dot(dates[0]) + " ~ " + tail
         got = _home_text(r'<span id="stamp"[^>]*>(.*?)</span>')
         if got != want_stamp:
             errors.append(f"[home] #stamp 초기 HTML 값 {got!r} ≠ 데이터 {want_stamp!r}")
@@ -490,6 +491,226 @@ def main() -> int:
     for token in ("ql-hosp", "ql-search", "hosp-count", "row-count"):
         if token not in app_js:
             errors.append(f"[home] app.js: {token} 연결 없음")
+
+
+    # ── P2: 지역별 신고 의료기관 수·표본 적음·세 가지 날짜·복수 코드 기준 (2026-12-21) ──
+    SMALL_MAX = 3
+
+    def _w(n):
+        return "–" if n in (None, "") else f"{int(n):,}원"
+
+    def _dot2(d):
+        parts = (d or "").split("-")
+        return f"{parts[0]}. {int(parts[1])}. {int(parts[2])}." if len(parts) == 3 else (d or "–")
+
+    def _pct(a, b):
+        if not b:
+            return "–"
+        v = round((a / b - 1) * 100)
+        return "0%" if v == 0 else f"{v:+.0f}%"
+
+    def _sido_counts(d):
+        """병원별 슬림 JSON 에서 시·도별 고유 기관(ykiho=hosp 행)·신고 건수(rows)를 독립 재계산."""
+        sido, hosp, rows = d.get("sido") or [], d.get("hosp") or [], d.get("rows") or []
+        acc = {nm: {"hset": set(), "r": 0} for nm in sido}
+        for hi, h in enumerate(hosp):
+            acc[sido[h[1]]]["hset"].add(hi)
+        for r in rows:
+            acc[sido[hosp[r[0]][1]]]["r"] += 1
+        return {nm: {"hospitals": len(v["hset"]), "rows": v["r"]} for nm, v in acc.items()}
+
+    p2_counts: dict[str, dict] = {}
+    p2_total = p2_small = 0
+    p2_by_n: dict[int, int] = {}
+    hs_sum = rs_sum = 0
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        hp = SITE / "data" / "hosp" / f"{slug}.json"
+        if not hp.exists():
+            continue
+        hd = json.loads(hp.read_text(encoding="utf-8"))
+        c = _sido_counts(hd)
+        p2_counts[slug] = c
+        hs_sum += len(hd.get("hosp") or [])
+        rs_sum += len(hd.get("rows") or [])
+        mrec = (manifest.get("items") or {}).get(slug) or {}
+        if mrec.get("sido_counts") != c:
+            errors.append(f"[p2] {slug}: manifest sido_counts ≠ 슬림 JSON 재계산")
+        if sum(v["hospitals"] for v in c.values()) != len(hd.get("hosp") or []):
+            errors.append(f"[p2] {slug}: 시·도별 기관 수 합 ≠ 항목 병원 수")
+        if sum(v["rows"] for v in c.values()) != len(hd.get("rows") or []):
+            errors.append(f"[p2] {slug}: 시·도별 신고 건수 합 ≠ 항목 행 수")
+        for r in it.get("by_sido") or []:
+            p2_total += 1
+            n = (c.get(r["sido"]) or {}).get("hospitals", 0)
+            if 0 < n <= SMALL_MAX:
+                p2_small += 1
+                p2_by_n[n] = p2_by_n.get(n, 0) + 1
+    if mt and hs_sum != int(mt.get("hospitals_per_item") or 0):
+        errors.append(f"[p2] 항목별 병원 수 합 {hs_sum:,} ≠ manifest {mt.get('hospitals_per_item')}")
+    if mt and rs_sum != int(mt.get("rows") or 0):
+        errors.append(f"[p2] 항목별 신고 건수 합 {rs_sum:,} ≠ manifest {mt.get('rows')}")
+    p2_parts = "·".join(f"{k}곳 {p2_by_n[k]}쌍" for k in sorted(p2_by_n))
+    p2_note_core = (f"전체 {p2_total}개 항목×시·도 중 {p2_small}쌍 — {p2_parts}")
+    # 복수 코드 항목 — 전국 대표값 = 코드별 중간값의 중앙값인지 데이터에서 확인
+    import statistics as _st
+    var_count = 0
+    for it in DATA["items"]:
+        if (it.get("stats") or {}).get("basis") != "variant_median":
+            continue
+        var_count += 1
+        vs = it.get("variants") or []
+        if len(vs) != len(it.get("codes") or []):
+            errors.append(f"[p2] {it.get('slug')}: variants {len(vs)}개 ≠ codes {len(it.get('codes') or [])}개")
+        meds = [v["median"] for v in vs if v.get("median") is not None]
+        if meds and _st.median(meds) != it["stats"]["median"]:
+            errors.append(f"[p2] {it.get('slug')}: 대표값 {it['stats']['median']} ≠ 코드별 중간값의 중앙값 {_st.median(meds)}")
+
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        rel = f"items/{slug}.html"
+        page = SITE / rel
+        if not page.exists() or slug not in p2_counts:
+            continue
+        text = page.read_text(encoding="utf-8")
+        hd = json.loads((SITE / "data" / "hosp" / f"{slug}.json").read_text(encoding="utf-8"))
+        rows_h = hd.get("rows") or []
+        adts = [r[4] for r in rows_h]
+        adm, adx = (min(adts), max(adts)) if adts else ("", "")
+        collected = hd.get("updated") or ""
+        std = it.get("standard_date") or ""
+        var_item = (it.get("stats") or {}).get("basis") == "variant_median"
+        s = it.get("stats") or {}
+        # 1) 세 가지 날짜 — 띠 · 출처 목록 · 병원별 출처 줄
+        for frag in (f"<b>통계 기준일</b> {_dot2(std)}", f"<b>신고 가격 적용일</b> {adm} ~ {adx}",
+                     f"<b>수집일</b> {collected}", "<dt>통계 기준일</dt>", "<dt>신고 가격 적용일</dt>", "<dt>수집일</dt>",
+                     f"신고 가격 적용일 {adm} ~ {adx} (병원마다 다름) · 수집일 {collected}"):
+            if frag not in text:
+                errors.append(f"[p2-date] {rel}: '{frag}' 없음")
+        # 2) 집계 범위(표 상단) · 각주
+        for frag in ("‘신고 의료기관’ 집계 범위", "병원급 이상(의원급 제외)", "<code>ykiho</code>) 기준 고유 기관 수",
+                     "복수 코드를 포함한 신고 건수"):
+            if frag not in text:
+                errors.append(f"[p2-scope] {rel}: '{frag}' 없음")
+        if p2_note_core not in text:
+            errors.append(f"[p2-note] {rel}: 표본 적음 분포 문장 없음 ({p2_note_core})")
+        # 3) 시·도 표 전수 대조
+        mm = re.search(r'<table>\s*<caption class="sr-only">[^<]*시·도별[^<]*</caption>\s*<thead>(.*?)</thead>\s*<tbody>(.*?)</tbody>', text, re.S)
+        if not mm:
+            errors.append(f"[p2-table] {rel}: 시·도 표를 찾지 못함")
+            continue
+        head = mm.group(1)
+        ncols = len(re.findall(r'<th scope="col"', head))
+        want_cols = 5 if var_item else 6
+        if ncols != want_cols:
+            errors.append(f"[p2-table] {rel}: 열 {ncols}개 ≠ {want_cols}개")
+        if 'data-label="신고 의료기관"' not in mm.group(2):
+            errors.append(f"[p2-table] {rel}: 신고 의료기관 열 없음")
+        trs = re.findall(r'<tr([^>]*)>(.*?)</tr>', mm.group(2), re.S)
+        exp_rows = [("전국", {"median": s.get("median"), "avg": s.get("avg"), "min": s.get("min"), "max": s.get("max")},
+                     {"hospitals": len(hd.get("hosp") or []), "rows": len(rows_h)}, False, "기준")]
+        for r in it.get("by_sido") or []:
+            c = p2_counts[slug].get(r["sido"]) or {"hospitals": 0, "rows": 0}
+            n = c["hospitals"]
+            exp_rows.append((r["sido"], r, c, 0 < n <= SMALL_MAX, _pct(r["median"], s.get("median"))))
+        if len(trs) != len(exp_rows):
+            errors.append(f"[p2-table] {rel}: 행 {len(trs)}개 ≠ {len(exp_rows)}개")
+        else:
+            for (attrs, rb), (region, r, c, small, delta) in zip(trs, exp_rows):
+                th = re.search(r'<th scope="row">([^<]+)</th>', rb)
+                got_region = html.unescape(th.group(1)).strip() if th else None
+                if got_region != region:
+                    errors.append(f"[p2-table] {rel}: 지역 {got_region!r} ≠ {region!r}")
+                    continue
+                med = re.search(r'<td class="num med">.*?<b>([^<]+)</b>', rb, re.S)
+                avgm = re.search(r'<td class="num" data-label="평균">([^<]+)</td>', rb)
+                rng = re.search(r'<td class="num range" data-label="신고">([^<]+)</td>', rb)
+                dlt = re.search(r'<td class="num" data-label="전국 대비">([^<]+)</td>', rb)
+                son = re.search(r'<span class="so-n">([^<]+)</span>', rb)
+                sor = re.search(r'<span class="so-r">([^<]+)</span>', rb)
+                badge = "ss-badge" in rb
+                if not med or med.group(1) != _w(r.get("median")):
+                    errors.append(f"[p2-table] {rel} {region}: 중간값 불일치")
+                if var_item:
+                    if avgm is not None:
+                        errors.append(f"[p2-table] {rel} {region}: 복수 코드 항목에 평균 열 값이 있음")
+                elif not avgm or avgm.group(1) != _w(r.get("avg")):
+                    errors.append(f"[p2-table] {rel} {region}: 평균 불일치")
+                want_rng = f"{_w(r.get('min'))} ~ {_w(r.get('max'))}"
+                if not rng or rng.group(1) != want_rng:
+                    errors.append(f"[p2-table] {rel} {region}: 신고 범위 {rng.group(1) if rng else None!r} ≠ {want_rng!r}")
+                if not dlt or dlt.group(1) != delta:
+                    errors.append(f"[p2-table] {rel} {region}: 전국 대비 {dlt.group(1) if dlt else None!r} ≠ {delta!r}")
+                if not son or son.group(1) != f"{c['hospitals']:,}곳" or not sor or sor.group(1) != f"{c['rows']:,}건":
+                    errors.append(f"[p2-table] {rel} {region}: 신고 의료기관 {son.group(1) if son else None}/{sor.group(1) if sor else None} ≠ {c}")
+                if badge != small:
+                    errors.append(f"[p2-table] {rel} {region}: 표본 적음 배지 {badge} ≠ 기대 {small} (기관 {c['hospitals']}곳)")
+        # 4) 복수 코드 항목 기준 문구
+        if var_item:
+            for frag in ("전국 대표값과 지역·종별 중간값은 코드별 중간값의 중앙값", "코드별 평균", "통합 평균은 표시하지 않습니다"):
+                if frag not in text:
+                    errors.append(f"[p2-var] {rel}: '{frag}' 없음")
+        else:
+            for frag in ("표본 적음", "이 항목의 ‘표본 적음’ 지역:", "이 항목은 신고 의료기관이 3곳 이하인 지역이 없습니다."):
+                pass
+        small_sidos = [f"{region}" for (region, _r, c, small, _d) in exp_rows[1:] if small]
+        if small_sidos:
+            if f"이 항목의 ‘표본 적음’ 지역:" not in text:
+                errors.append(f"[p2-table] {rel}: 이 항목 표본 적음 지역 문장 없음")
+        elif "이 항목은 신고 의료기관이 3곳 이하인 지역이 없습니다." not in text:
+            errors.append(f"[p2-table] {rel}: 표본 적음 없음 문장 없음")
+
+    # 홈 — 세 가지 날짜 초기 HTML
+    date_list = " · ".join(_dot2(d) for d in dates) if dates else ""
+    h_meta = (manifest.get("items") or {})
+    h_adts_min = [m.get("adt_min") for m in h_meta.values() if m.get("adt_min")]
+    h_adts_max = [m.get("adt_max") for m in h_meta.values() if m.get("adt_max")]
+    want_adm = min(h_adts_min) if h_adts_min else ""
+    want_adx = max(h_adts_max) if h_adts_max else ""
+    want_collected = manifest.get("generated") or ""
+    for hid, want in (("std-dates", want_stamp.replace("통계 기준일 ", "")),
+                      ("adt-range", f"{want_adm} ~ {want_adx}"),
+                      ("collected-date", want_collected),
+                      ("home-adt-min", want_adm), ("home-adt-max", want_adx),
+                      ("home-collected", want_collected)):
+        got = _home_text(rf'<span id="{hid}"[^>]*>(.*?)</span>')
+        if got != want:
+            errors.append(f"[p2-home] #{hid} 초기 HTML 값 {got!r} ≠ 데이터 {want!r}")
+    if f'<h3>03 · 세 가지 날짜</h3>' not in home:
+        errors.append("[p2-home] 세 가지 날짜 설명 블록 없음")
+    if "자료 기준일" in re.sub(r"<script.*?</script>|<style.*?</style>", "", home, flags=re.S):
+        errors.append("[p2-home] 홈에 옛 라벨 '자료 기준일' 남음")
+    # methodology·about·llms — 세 날짜 용어와 계산 문장
+    meth = (SITE / "methodology.html").read_text(encoding="utf-8")
+    for frag in ("통계 기준일", "신고 가격 적용일", "수집일", "stdDate", "adtFrDd", "표본 적음"):
+        if frag not in meth:
+            errors.append(f"[p2-meth] methodology.html: '{frag}' 없음")
+    for frag in (f"통계 {want_collected}", f"병원별 신고 가격 {want_collected}",
+                 f"{want_adm}~{want_adx}", f"{p2_small}쌍", f"{var_count}개 항목"):
+        if frag not in meth:
+            errors.append(f"[p2-meth] methodology.html: '{frag}' 없음")
+    if f"{len(DATA['items'])}번째 항목" not in meth:
+        errors.append("[p2-meth] methodology.html: 항목 수 문장 갱신 안 됨")
+    about = (SITE / "about.html").read_text(encoding="utf-8")
+    for frag in ("통계 기준일", "신고 가격 적용일", "수집일", "ABOUT_DATES:START"):
+        if frag not in about:
+            errors.append(f"[p2-about] about.html: '{frag}' 없음")
+    for frag in (date_list, f"{want_adm}~{want_adx}"):
+        if frag not in about:
+            errors.append(f"[p2-about] about.html: '{frag}' 없음")
+    llms = (SITE / "llms.txt").read_text(encoding="utf-8")
+    for frag in ("통계 기준일", "신고 가격 적용일", "수집일", "ykiho"):
+        if frag not in llms:
+            errors.append(f"[p2-llms] llms.txt: '{frag}' 없음")
+    # app.js·static_home.py 라벨
+    for nm, js in (("app.js", app_js), ("static_home.py", (ROOT / "scripts" / "static_home.py").read_text(encoding="utf-8"))):
+        if "통계 기준일" not in js:
+            errors.append(f"[p2] {nm}: '통계 기준일' 라벨 없음")
+    for tok in ("std-dates", "adt-range", "collected-date", "home-adt-min", "home-adt-max", "home-collected"):
+        if tok not in app_js:
+            errors.append(f"[p2] app.js: {tok} 연결 없음")
+        if tok not in home:
+            errors.append(f"[p2] index.html: {tok} 요소 없음")
 
     print(f"검사 대상 HTML {len(pages)}개 · 사이트맵 URL {len(locs)}개")
     print(f"병원별 표 JSON {len(hosp_files)}개 · 행 {total_rows:,}개(manifest {mt.get('rows', 0):,})")

@@ -26,13 +26,20 @@ HOSP_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "data" / "hosp_man
 
 
 def load_hosp_totals() -> dict:
-    """data/hosp_manifest.json 의 합계 — 의료기관 수(ykiho 기준)·신고 자료 건수를 데이터에서 계산한다."""
+    """data/hosp_manifest.json 의 합계 — 의료기관 수(ykiho 기준)·신고 자료 건수·신고 가격 적용일 범위·수집일."""
     if not HOSP_MANIFEST_PATH.exists():
         raise SystemExit(f"{HOSP_MANIFEST_PATH} 가 없습니다.")
-    totals = (json.loads(HOSP_MANIFEST_PATH.read_text(encoding="utf-8")) or {}).get("totals") or {}
+    manifest = json.loads(HOSP_MANIFEST_PATH.read_text(encoding="utf-8")) or {}
+    totals = manifest.get("totals") or {}
+    items = manifest.get("items") or {}
+    adts_min = [m.get("adt_min") for m in items.values() if m.get("adt_min")]
+    adts_max = [m.get("adt_max") for m in items.values() if m.get("adt_max")]
     return {
         "hospitals": int(totals.get("hospitals_global") or 0),
         "rows": int(totals.get("rows") or 0),
+        "adt_min": min(adts_min) if adts_min else "",
+        "adt_max": max(adts_max) if adts_max else "",
+        "collected": manifest.get("generated") or "",
     }
 
 CL_ORDER = ["상급종합", "종합병원", "병원"]
@@ -298,7 +305,7 @@ def detail_html(item: dict, items: list[dict]) -> str:
                  "<span>" + esc(item["category"]) + " · " + esc(item.get("unit")) + " 기준</span></div>")
     parts.append('<dl class="kv">')
     parts.append("<dt>심평원 항목명</dt><dd>" + esc(item.get("official_name")) + "</dd>")
-    parts.append("<dt>기준일</dt><dd>" + esc(dot(item.get("standard_date"))) + "</dd>")
+    parts.append("<dt>통계 기준일</dt><dd>" + esc(dot(item.get("standard_date"))) + "</dd>")
     parts.append('<dt>통계 코드</dt><dd class="code">' +
                  ", ".join(esc(c) for c in item.get("codes") or []) + "</dd>")
     if s.get("basis") == "variant_median":
@@ -421,7 +428,30 @@ def all_table_html(items: list[dict]) -> str:
     return "".join(out)
 
 
-def stamp_text(meta: dict) -> str:
+def item_options_html(items: list[dict]) -> str:
+    """app.js buildItemSelect 와 같은 optgroup·option 마크업 — JS off 첫 화면에도 선택지를 미리 그린다."""
+    groups: dict[str, list[dict]] = {}
+    order: list[str] = []
+    for it in items:
+        if it["category"] not in groups:
+            groups[it["category"]] = []
+            order.append(it["category"])
+        groups[it["category"]].append(it)
+    return "".join(
+        '<optgroup label="' + esc(cat) + '">' + "".join(
+            '<option value="' + esc(it["id"]) + '">' + esc(it["name"]) + "</option>"
+            for it in groups[cat]) + "</optgroup>"
+        for cat in order)
+
+
+def sido_options_html(sidos: list[str]) -> str:
+    """app.js buildSidoSelect 와 같은 시·도 선택지."""
+    return '<option value="">전국</option>' + "".join(
+        '<option value="' + esc(s) + '">' + esc(s) + "</option>" for s in sidos)
+
+
+def dates_text(meta: dict) -> str:
+    """홈 표시용 통계 기준일 범위 — '2026. 12. 2. ~ 12. 20.' (app.js 표기와 같게)."""
     dates = meta.get("standard_dates") or []
     dates = sorted(dates) if dates else [meta.get("standard_date") or ""]
     first = dates[0] or ""
@@ -432,11 +462,25 @@ def stamp_text(meta: dict) -> str:
         return f"{p[0]}. {int(p[1])}. {int(p[2])}." if len(p) == 3 else (d or "—")
 
     if first == last:
-        return "자료 기준일 " + pretty(first)
+        return pretty(first)
     lp = last.split("-")
     # app.js 의 표기("12. 20.")와 같은 모양으로 맞춘다.
     tail = f"{int(lp[1])}. {int(lp[2])}." if len(lp) == 3 else "—"
-    return "자료 기준일 " + pretty(first) + " ~ " + tail
+    return pretty(first) + " ~ " + tail
+
+
+def stamp_text(meta: dict) -> str:
+    return "통계 기준일 " + dates_text(meta)
+
+
+def dates_list_text(meta: dict) -> str:
+    """항목별 통계 기준일 목록 — '2026. 12. 2. · 2026. 12. 7. · 2026. 12. 20.' (데이터에서 계산)."""
+    dates = sorted(d for d in (meta.get("standard_dates") or []) if d)
+    out = []
+    for d in dates:
+        p = d.split("-")
+        out.append(f"{p[0]}. {int(p[1])}. {int(p[2])}." if len(p) == 3 else d)
+    return " · ".join(out)
 
 
 DEFAULT_ID = ""
@@ -481,7 +525,16 @@ def build_static(items: list[dict], meta: dict) -> dict[str, str]:
         "quick": quick_html(items_by_id),
         "quote": quote_html(default),
         "all-table": all_table_html(items),
+        "item-options": item_options_html(items),
+        "sido-options": sido_options_html(sidos),
         "stamp": stamp_text(meta),
+        "stat-dates": dates_text(meta),
+        "std-dates-list": dates_list_text(meta),
+        "adt-range": f"{ht['adt_min']} ~ {ht['adt_max']}",
+        "collected-date": ht["collected"],
+        "adt-min": ht["adt_min"],
+        "adt-max": ht["adt_max"],
+        "collected-raw": ht["collected"],
         "item-count": str(len(items)),
         "sido-count": str(len(sidos)),
         "hosp-count": f"{ht['hospitals']:,}",

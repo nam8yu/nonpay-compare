@@ -61,7 +61,7 @@ gtag('config', 'G-460PKM71KB');
     {
       "@type": "Dataset",
       "name": "도수치료 (1회) 비급여 진료비 지역·종별 통계 (2026)",
-      "description": "2026년 7월 1일 관리급여 전환 전에 건강보험심사평가원이 공개한 병원급 이상 의료기관의 도수치료 (1회) 비급여 진료비 지역(16개 시·도)·종별(상급종합·종합병원·병원) 중간값·평균·최저·최고. 항목 페이지에는 2026년 9~11월 적용일 기준 병원별 신고 가격도 표시합니다.",
+      "description": "2026년 7월 1일 관리급여 전환 전에 건강보험심사평가원이 공개한 병원급 이상 의료기관의 도수치료 (1회) 비급여 진료비 지역(16개 시·도)·종별(상급종합·종합병원·병원) 중간값·평균·최저·최고. 항목 페이지에는 신고 가격 적용일 2026-09-03~2026-11-25 기준 병원별 신고 가격도 표시합니다.",
       "creator": {
         "@type": "Organization",
         "name": "건강보험심사평가원"
@@ -242,119 +242,140 @@ gtag('config', 'G-460PKM71KB');
           <span class="hint">병원이 신고한 값 중 가장 높음</span>
         </div>
       </div>
-      <p class="ic-stamp">기준일 2026. 12. 2. · 병원급 이상 신고값 · 전국 평균 101,486원 · 최근 수정 2026. 12. 21.</p>
+      <p class="ic-stamp">통계 기준일 2026. 12. 2. · 병원급 이상 신고값 · 전국 평균 101,486원 · 최근 수정 2026. 12. 21.</p>
+      <p class="ic-dates" aria-label="세 가지 날짜 구분"><span><b>통계 기준일</b> 2026. 12. 2.<small>심평원 공개 통계 stdDate</small></span><span><b>신고 가격 적용일</b> 2026-09-03 ~ 2026-11-25<small>병원마다 다름 · 병원별 신고 가격 표</small></span><span><b>수집일</b> 2026-12-20<small>이 사이트가 원자료를 받아 반영</small></span></p>
 
       <h3>시·도별 중간값</h3>
+      <p class="ic-scope"><strong>‘신고 의료기관’ 집계 범위</strong> 병원급 이상(의원급 제외) · 해당 항목 신고가 확인된 요양기관 식별코드(<code>ykiho</code>) 기준 고유 기관 수. ‘N건’은 복수 코드를 포함한 신고 건수. 병원별 신고 가격 자료(신고 가격 적용일 2026-09-03 ~ 2026-11-25, 병원마다 다름)에서 집계.</p>
       <div class="table-wrap ic-table ic-rows">
-        <table>
-          <caption class="sr-only">도수치료 (1회) 시·도별 중간값·평균·신고 범위 (2026년 7월 1일 전 신고값)</caption>
-          <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
-          <tbody><tr class="is-national" style="--w:100">
+      <table>
+        <caption class="sr-only">도수치료 (1회) 시·도별 중간값·평균·신고 범위·신고 의료기관 수 (2026년 7월 1일 전 신고값)</caption>
+        <thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th><th scope="col" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 의료기관 수 · ‘건’은 복수 코드를 포함한 신고 건수">신고 의료기관</th></tr></thead>
+        <tbody>
+        <tr class="is-national" style="--w:100">
       <th scope="row">전국</th>
       <td class="num med"><span class="ic-bar" style="--w:100"></span><b>90,000원</b></td>
       <td class="num" data-label="평균">101,486원</td>
       <td class="num range" data-label="신고">2,000원 ~ 500,000원</td>
       <td class="num" data-label="전국 대비">기준</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 1,600곳 · 복수 코드 포함 신고 1,600건"><span class="so-n">1,600곳</span><span class="so-r">1,600건</span></span></td>
     </tr><tr style="--w:67">
       <th scope="row">서울</th>
       <td class="num med"><span class="ic-bar" style="--w:67"></span><b>100,000원</b></td>
       <td class="num" data-label="평균">122,817원</td>
       <td class="num range" data-label="신고">10,000원 ~ 500,000원</td>
       <td class="num" data-label="전국 대비">+11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 226곳 · 복수 코드 포함 신고 226건"><span class="so-n">226곳</span><span class="so-r">226건</span></span></td>
     </tr><tr style="--w:53">
       <th scope="row">부산</th>
       <td class="num med"><span class="ic-bar" style="--w:53"></span><b>80,000원</b></td>
       <td class="num" data-label="평균">94,769원</td>
       <td class="num range" data-label="신고">10,000원 ~ 400,000원</td>
       <td class="num" data-label="전국 대비">-11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 129곳 · 복수 코드 포함 신고 129건"><span class="so-n">129곳</span><span class="so-r">129건</span></span></td>
     </tr><tr style="--w:53">
       <th scope="row">대구</th>
       <td class="num med"><span class="ic-bar" style="--w:53"></span><b>80,000원</b></td>
       <td class="num" data-label="평균">85,382원</td>
       <td class="num range" data-label="신고">4,000원 ~ 342,000원</td>
       <td class="num" data-label="전국 대비">-11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 93곳 · 복수 코드 포함 신고 93건"><span class="so-n">93곳</span><span class="so-r">93건</span></span></td>
     </tr><tr style="--w:67">
       <th scope="row">인천</th>
       <td class="num med"><span class="ic-bar" style="--w:67"></span><b>100,000원</b></td>
       <td class="num" data-label="평균">107,360원</td>
       <td class="num range" data-label="신고">10,000원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">+11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 97곳 · 복수 코드 포함 신고 97건"><span class="so-n">97곳</span><span class="so-r">97건</span></span></td>
     </tr><tr style="--w:67">
       <th scope="row">대전</th>
       <td class="num med"><span class="ic-bar" style="--w:67"></span><b>100,000원</b></td>
       <td class="num" data-label="평균">124,713원</td>
       <td class="num range" data-label="신고">25,000원 ~ 400,000원</td>
       <td class="num" data-label="전국 대비">+11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 47곳 · 복수 코드 포함 신고 47건"><span class="so-n">47곳</span><span class="so-r">47건</span></span></td>
     </tr><tr style="--w:60">
       <th scope="row">울산</th>
       <td class="num med"><span class="ic-bar" style="--w:60"></span><b>90,000원</b></td>
       <td class="num" data-label="평균">102,256원</td>
       <td class="num range" data-label="신고">15,000원 ~ 240,000원</td>
       <td class="num" data-label="전국 대비">0%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 28곳 · 복수 코드 포함 신고 28건"><span class="so-n">28곳</span><span class="so-r">28건</span></span></td>
     </tr><tr style="--w:100">
       <th scope="row">세종</th>
       <td class="num med"><span class="ic-bar" style="--w:100"></span><b>150,000원</b></td>
       <td class="num" data-label="평균">143,529원</td>
       <td class="num range" data-label="신고">24,500원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">+67%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 7곳 · 복수 코드 포함 신고 7건"><span class="so-n">7곳</span><span class="so-r">7건</span></span></td>
     </tr><tr style="--w:67">
       <th scope="row">경기</th>
       <td class="num med"><span class="ic-bar" style="--w:67"></span><b>100,000원</b></td>
       <td class="num" data-label="평균">108,846원</td>
       <td class="num range" data-label="신고">4,500원 ~ 306,000원</td>
       <td class="num" data-label="전국 대비">+11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 381곳 · 복수 코드 포함 신고 381건"><span class="so-n">381곳</span><span class="so-r">381건</span></span></td>
     </tr><tr style="--w:53">
       <th scope="row">강원</th>
       <td class="num med"><span class="ic-bar" style="--w:53"></span><b>80,000원</b></td>
       <td class="num" data-label="평균">92,888원</td>
       <td class="num range" data-label="신고">15,000원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">-11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 33곳 · 복수 코드 포함 신고 33건"><span class="so-n">33곳</span><span class="so-r">33건</span></span></td>
     </tr><tr style="--w:53">
       <th scope="row">충북</th>
       <td class="num med"><span class="ic-bar" style="--w:53"></span><b>80,000원</b></td>
       <td class="num" data-label="평균">89,686원</td>
       <td class="num range" data-label="신고">10,000원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">-11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 37곳 · 복수 코드 포함 신고 37건"><span class="so-n">37곳</span><span class="so-r">37건</span></span></td>
     </tr><tr style="--w:62">
       <th scope="row">충남</th>
       <td class="num med"><span class="ic-bar" style="--w:62"></span><b>92,500원</b></td>
       <td class="num" data-label="평균">97,184원</td>
       <td class="num range" data-label="신고">5,000원 ~ 270,000원</td>
       <td class="num" data-label="전국 대비">+3%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 58곳 · 복수 코드 포함 신고 58건"><span class="so-n">58곳</span><span class="so-r">58건</span></span></td>
     </tr><tr style="--w:47">
       <th scope="row">전북</th>
       <td class="num med"><span class="ic-bar" style="--w:47"></span><b>70,000원</b></td>
       <td class="num" data-label="평균">80,915원</td>
       <td class="num range" data-label="신고">3,000원 ~ 240,000원</td>
       <td class="num" data-label="전국 대비">-22%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 64곳 · 복수 코드 포함 신고 64건"><span class="so-n">64곳</span><span class="so-r">64건</span></span></td>
     </tr><tr style="--w:53">
       <th scope="row">전남광주</th>
       <td class="num med"><span class="ic-bar" style="--w:53"></span><b>80,000원</b></td>
       <td class="num" data-label="평균">91,168원</td>
       <td class="num range" data-label="신고">10,000원 ~ 400,000원</td>
       <td class="num" data-label="전국 대비">-11%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 180곳 · 복수 코드 포함 신고 180건"><span class="so-n">180곳</span><span class="so-r">180건</span></span></td>
     </tr><tr style="--w:43">
       <th scope="row">경북</th>
       <td class="num med"><span class="ic-bar" style="--w:43"></span><b>65,000원</b></td>
       <td class="num" data-label="평균">82,161원</td>
       <td class="num range" data-label="신고">10,000원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">-28%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 68곳 · 복수 코드 포함 신고 68건"><span class="so-n">68곳</span><span class="so-r">68건</span></span></td>
     </tr><tr style="--w:47">
       <th scope="row">경남</th>
       <td class="num med"><span class="ic-bar" style="--w:47"></span><b>70,000원</b></td>
       <td class="num" data-label="평균">84,016원</td>
       <td class="num range" data-label="신고">2,000원 ~ 300,000원</td>
       <td class="num" data-label="전국 대비">-22%</td>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 141곳 · 복수 코드 포함 신고 141건"><span class="so-n">141곳</span><span class="so-r">141건</span></span></td>
     </tr><tr style="--w:40">
       <th scope="row">제주</th>
       <td class="num med"><span class="ic-bar" style="--w:40"></span><b>60,000원</b></td>
       <td class="num" data-label="평균">59,790원</td>
       <td class="num range" data-label="신고">5,000원 ~ 125,000원</td>
       <td class="num" data-label="전국 대비">-33%</td>
-    </tr></tbody>
-        </table>
-      </div>
-      <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 전환 전 값이며, 지금은 급여 기준이 적용됩니다.</p>
+      <td class="num so-cell" data-label="신고 의료기관"><span class="so" title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 11곳 · 복수 코드 포함 신고 11건"><span class="so-n">11곳</span><span class="so-r">11건</span></span></td>
+    </tr>
+        </tbody>
+      </table>
+    </div>
+      <p class="table-note">신고 자료가 없는 지역은 표에 나오지 않습니다. 전환 전 값이며, 지금은 급여 기준이 적용됩니다. 이 항목은 신고 의료기관이 3곳 이하인 지역이 없습니다. 신고 의료기관이 3곳 이하인 지역은 ‘표본 적음’으로 표시합니다(전체 622개 항목×시·도 중 80쌍 — 1곳 33쌍·2곳 26쌍·3곳 21쌍). 3곳 이하이면 중간값·평균이 소수 병원의 신고가에 그대로 좌우되어 지역 대표값으로 보기 어렵습니다. 이 수는 병원별 신고 가격 자료(수집일 2026-12-20)의 신고 시점 기준이라 통계 기준일(2026. 12. 2.)의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.</p>
 
       <h3>병원 종별 중간값</h3>
       <div class="table-wrap ic-table ic-rows ic-rows--plain">
@@ -387,8 +408,8 @@ gtag('config', 'G-460PKM71KB');
 
   <section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/dose-therapy.json" data-hp-rows="1600" data-hp-hospitals="1600" data-hp-codes="1">
   <h2 id="hosp-title">병원별 신고 가격</h2>
-  <p class="ic-sub">도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, 급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. 병원급 이상 의료기관 1,600곳이 신고한 1,600건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했으며, 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
-  <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 적용일 2026-09-03 ~ 2026-11-25 (병원마다 다름) · 자료 수집 2026-12-20</p>
+  <p class="ic-sub">도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, 급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. 병원급 이상 의료기관 1,600곳(요양기관 식별코드 ykiho 기준)이 신고한 1,600건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했으며, 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
+  <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 2026-09-03 ~ 2026-11-25 (병원마다 다름) · 수집일 2026-12-20</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
     <div class="hp-pill">
       <label for="hp-sido">시·도</label>
@@ -406,7 +427,7 @@ gtag('config', 'G-460PKM71KB');
   </div>
   <div class="hp-bar">
     <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
-    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">도수치료 (1회) 병원별 비급여 신고 가격, 적용일 2026-09-03~2026-11-25</span>순위·추천 아님</span>
+    <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">도수치료 (1회) 병원별 비급여 신고 가격, 신고 가격 적용일 2026-09-03~2026-11-25</span>순위·추천 아님</span>
   </div>
   <div class="hp-cards" id="hp-rows"><p class="hp-loading">병원별 자료를 불러오는 중…</p></div>
   <div class="hp-more-wrap">
@@ -428,7 +449,9 @@ gtag('config', 'G-460PKM71KB');
     <dl class="ic-src">
       <div><dt>급여 기준</dt><dd>2026년 7월 1일 시행 — 1회 수가 43,850원 · 본인부담률 95% · 1일 1회·주 2회·연 15회(예외 24회) · 비질환 목적은 비급여</dd></div>
       <div><dt>출처</dt><dd>보건복지부 정책뉴스(2026-07-01) · 건강보험심사평가원 「도수치료 급여기준 Q&amp;A」 · 심평원 「비급여진료비정보」</dd></div>
-      <div><dt>통계 기준일</dt><dd>2026. 12. 2. (전환 전 비급여 신고 통계)</dd></div>
+      <div><dt>통계 기준일</dt><dd>2026. 12. 2. (전환 전 비급여 신고 통계, <code>stdDate</code>)</dd></div>
+      <div><dt>신고 가격 적용일</dt><dd>2026-09-03 ~ 2026-11-25 (병원마다 다름 · 병원별 신고 가격 표의 <code>adtFrDd</code>)</dd></div>
+      <div><dt>수집일</dt><dd>2026-12-20 (원자료를 받아 이 사이트에 반영한 날)</dd></div>
       <div><dt>공식 항목명</dt><dd>이학요법료/도수치료</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
       <div><dt>계산 방식</dt><dd>심평원 공개 중간값·평균·최저·최고를 그대로 표시(전환 전 비급여 신고값)</dd></div>
