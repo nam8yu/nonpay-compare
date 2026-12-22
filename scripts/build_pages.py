@@ -3800,6 +3800,23 @@ def update_total_cost_calculator(items: list[dict]) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def update_medical_expense_credit() -> None:
+    """세액공제 계산기 화면의 '최근 수정'을 JSON-LD dateModified·sitemap lastmod 와 같은 값으로 맞춘다.
+
+    total-cost-calculator.html 의 TCC_REV 와 같은 방식으로 마커 사이만 교체한다
+    (B-02: 예전에는 화면에 2026. 12. 9. 가 고정돼 있어 dateModified 와 어긋났다).
+    """
+    path = SITE / "tools" / "medical-expense-credit.html"
+    if not path.exists():
+        raise SystemExit("tools/medical-expense-credit.html 이 없습니다.")
+    text = path.read_text(encoding="utf-8")
+    pattern = re.compile(r"(<!-- MEC_REV -->)(.*?)(<!-- /MEC_REV -->)", re.S)
+    if not pattern.search(text):
+        raise SystemExit("medical-expense-credit.html 에 MEC_REV 마커가 없습니다.")
+    text = pattern.sub(lambda m: m.group(1) + dot(REVISION) + m.group(3), text)
+    path.write_text(text, encoding="utf-8")
+
+
 def build_sitemap(items: list[dict], std: str) -> str:
     urls = [
         ("/", "1.0", "weekly"),
@@ -5699,6 +5716,7 @@ def main() -> int:
 
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
     update_total_cost_calculator(items)
+    update_medical_expense_credit()
     update_home(items)
     statutory_caps.write_client_js()
     update_home_static(items, data["meta"])
