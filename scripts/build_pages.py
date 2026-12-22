@@ -7,7 +7,7 @@
 
   site/items/{slug}.html        37개 항목 전용 페이지 (정적 HTML 표 포함)
   site/methodology.html         산출 기준
-  site/editorial-policy.html    편집·검수 원칙
+  site/editorial-policy.html    편집 원칙
   site/corrections.html         정정 요청
   site/sitemap.xml              전체 URL
   site/index.html               항목 링크 목록(마커 사이) 갱신
@@ -59,13 +59,21 @@ TRUST_PUBLISHED = "2026-12-02"
 
 OG_IMAGE = SITE_URL + "/assets/og-cover.png"
 ORG_ID = SITE_URL + "/#org"
+ORG_DESC = "건강보험심사평가원 공개 비급여 진료비 통계를 항목·지역·종별로 정리한 비의료인 운영 정보 사이트"
+EDITORIAL_URL = SITE_URL + "/editorial-policy.html"
+CORRECTIONS_URL = SITE_URL + "/corrections.html"
+LAW_CAP_URL = "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953"
+# 전역 푸터 1줄 비의료 고지(P2-01). 모든 페이지 푸터에 같은 문장이 들어간다.
+FOOT_NONMED = "이 사이트는 비의료인(개인)이 운영하며, 의료기관·의료인의 검수·감수를 받지 않았습니다."
 ORGANIZATION = {
     "@type": "Organization",
     "@id": ORG_ID,
     "name": BRAND,
     "url": SITE_URL + "/",
     "logo": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
-    "description": "건강보험심사평가원 공개 비급여 진료비 통계를 항목·지역·종별로 정리한 정보 사이트",
+    "description": ORG_DESC,
+    "publishingPrinciples": EDITORIAL_URL,
+    "correctionsPolicy": CORRECTIONS_URL,
     "contactPoint": {"@type": "ContactPoint", "contactType": "customer service", "email": EMAIL},
 }
 
@@ -1510,6 +1518,7 @@ def footer_only(prefix: str) -> str:
       </div>
     </div>
     <div class="foot-legal">
+      <p>{FOOT_NONMED}</p>
       <p>출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털(data.go.kr) 오픈API · 공공누리 제1유형(출처표시).</p>
       <p>본 사이트의 금액은 고지의 효력이 없으며, 실제 진료비는 각 의료기관의 고지가 우선합니다. 병원급 이상 의료기관만 수록되어 의원급은 표시되지 않습니다.</p>
       <p>© 2026 {BRAND}.</p>
@@ -3034,6 +3043,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 심평원이 공개한 자료이며, 공공누리 제1유형(출처표시) 조건으로 이용합니다. 사이트가 가격을 추정하거나
 새로 조사한 값은 없습니다. 코드가 여러 개인 항목의 대표값은 심평원 공개 코드별 중간값의 중앙값으로
 이 사이트가 계산하며, 추정한 가격이 아닙니다.</p>
+<p>제증명수수료 4개 항목(진단서·영문 진단서·상해진단서·채용신체검사서)은 「의료기관의 제증명수수료 항목 및 금액에 관한 기준」(보건복지부고시 제2021-34호)의 상한이 있습니다(<a href="{LAW_CAP_URL}" target="_blank" rel="noopener">고시 원문</a>).
+이 사이트는 신고 최고액이 고시 상한을 엄격히 초과(&gt;)하는 경우에만 ‘확인 필요’ 배지를 표시하며, 상한 이하라는 이유로 적법을 단정하거나 초과를 위법으로 단정하지 않습니다.</p>
 
 <h2>2. 세 가지 날짜 — 통계 기준일 · 신고 가격 적용일 · 수집일</h2>
 <p>이 사이트에는 서로 다른 날짜가 세 개 있고, 화면에서도 이름을 나눠 표시합니다.</p>
@@ -3047,6 +3058,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li><strong>수집일</strong> — 이 사이트가 심평원 원자료를 받아 반영한 날짜입니다.
   이번 판은 통계 {stats_collected or '—'}, 병원별 신고 가격 {ht.get('collected') or '—'}에 수집·반영했습니다.</li>
 </ul>
+<p><strong>반영 방식</strong> — 이 사이트는 자동으로 정기 갱신되지 않으며, 원자료 공개 상황에 맞춰 운영자가 수집 스크립트를 실행해 수동으로 반영합니다.
+공공데이터포털 화면과 첨부 활용가이드의 갱신 주기 표기가 서로 달라, 이 사이트는 특정 주기를 단정하지 않습니다.</p>
 <p>비급여 가격은 병원이 바꿀 수 있고 변경분은 다음 공개 때 반영되므로, 방문 전에 해당 병원의 고지로
 확인하는 것이 가장 정확합니다.</p>
 
@@ -3096,6 +3109,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 
 <h2>7. 포함 범위와 한계</h2>
 <ul>
+  <li><strong>비의료인 운영</strong> — 이 사이트는 의료기관·의료인이 운영하지 않으며, 의료기관·의료인의 검수·감수를 받지 않았습니다. 의원급 가격은 심평원 공식 <a href="{HIRA_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요.</li>
   <li><strong>병원급 이상만</strong> 들어 있습니다. 의원·치과의원·한의원은 원자료에 없어 표시되지 않습니다.</li>
   <li><strong>요약 수치는 통계, 병원별 표는 개별 병원의 신고값</strong>입니다. 특정 병원 견적과 직접 비교하려면 같은 조건인지 확인해야 합니다.</li>
   <li><strong>표시 금액은 고지의 효력이 없습니다.</strong> 실제 청구액은 해당 병원의 비급여 고지가 우선합니다.</li>
@@ -3110,14 +3124,32 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 병원별 목록에 공개되어 있어 41번째 항목으로 싣습니다. 검색 수요가 있어도
 자료가 없으면 임의 수치를 만들지 않는 것이 이 사이트의 원칙입니다.</p>
 
+<h2>9. 검증 방법</h2>
+<p>이 사이트는 배포 전에 두 개의 자동 검증 스크립트를 실행하고, 오류가 없을 때만 배포합니다.
+이 검증은 데이터와 표기가 서로 맞는지 확인하는 정합성 검사이며, 의료기관·의료인의 의학적 검수·감수가 아닙니다.</p>
+<ul>
+  <li><strong><code>scripts/validate_site.py</code></strong> — 모든 HTML과 사이트맵을 대상으로 금액·표 수치와 원자료·데이터의 일치, 원자료 대조, 깨진 링크, canonical·제목·설명, 구조화 데이터(JSON-LD), GA4 태그 누락, 고시 상한 표시 등을 확인합니다. 오류가 있으면 배포하지 않습니다.</li>
+  <li><strong><code>scripts/validate_data.py</code></strong> — 데이터 자체의 이상을 검사합니다. 치명 5종(<code>[data-stat]</code> 통계값 형식·범위, <code>[data-cross]</code> 데이터 소스 간 일치, <code>[data-dup]</code> 중복, <code>[data-zero]</code> 0원 신고 수, <code>[data-date]</code> 날짜)은 오류로 처리해 배포를 막고, 검수 후보 9종(<code>[rv-null-min]</code>, <code>[rv-zero]</code>, <code>[rv-cap-over]</code>, <code>[rv-range]</code>, <code>[rv-dup-name]</code>, <code>[rv-label]</code>, <code>[rv-extreme]</code>, <code>[rv-change]</code>, <code>[rv-date-order]</code>)은 배포를 막지 않고 별도로 기록해 검토합니다.</li>
+  <li><strong>문장 확인</strong> — 페이지의 문장은 운영자(비의료인)가 직접 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않습니다.</li>
+</ul>
+<p>검수 후보의 건수와 처리 결과는 수집 시점과 데이터에 따라 달라지므로 이 페이지에 고정하지 않습니다.
+이 검증은 데이터 정합성 검사이며, 진료의 적정성이나 의학적 판단을 검증하지 않습니다.</p>
+
 <p class="ic-links-inline"><a href="corrections.html">오류를 발견하셨나요? 정정 요청</a> ·
-<a href="editorial-policy.html">편집·검수 원칙</a></p>
+<a href="editorial-policy.html">편집 원칙</a></p>
 """
 
     editorial = """
+<div class="callout">
+  <span class="t">먼저 밝힙니다</span>
+  진료비 지도는 의료기관·의료인이 운영하거나 의학적으로 검수·감수한 사이트가 아닙니다. 이 사이트는 비의료인(개인)이 운영합니다.
+  이 페이지에서 ‘검수’는 데이터·표기 정합성의 자동 검증과 운영자의 문장 확인을 뜻하며, 의료기관·의료인의 의학적 검수·감수가 아닙니다.
+</div>
+
 <h2>1. 무엇을 하는 사이트인가</h2>
 <p>진료비 지도는 건강보험심사평가원이 공개한 비급여 진료비 통계를 항목·지역·종별로 다시 정리해
-보여 주는 <strong>정보 사이트</strong>입니다. 진료를 권유하거나 특정 병원을 추천·알선하지 않습니다.</p>
+보여 주는 <strong>정보 사이트</strong>입니다. 진료를 권유하거나 특정 병원을 추천·알선하지 않습니다.
+이 사이트는 비의료인(개인)이 운영하며, 의료기관이나 의료인의 검수·감수를 받지 않았습니다.</p>
 
 <h2>2. 편집 원칙</h2>
 <ul>
@@ -3129,13 +3161,15 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li><strong>없는 자료를 만들지 않습니다.</strong> API에 없는 항목은 비워 두고 그 사실을 밝힙니다.</li>
 </ul>
 
-<h2>3. 검수 절차</h2>
+<h2>3. 데이터 검수 절차(자동 검증·원자료 대조)</h2>
+<p>이 페이지에서 ‘검수’는 의료기관·의료인의 의학적 검수·감수가 아니라, 데이터와 표기가 서로 맞는지 확인하는 자동 검증과 운영자의 문장 확인을 뜻합니다.</p>
 <ol>
   <li>수집 스크립트가 API 응답을 그대로 저장하고, 기준일·코드 수·지역 수를 기록합니다.</li>
-  <li>페이지 생성기가 데이터에서 제목·설명·요약 수치·표를 만들고, 요약 수치와 표의 값이 같은지 자동 검사합니다.</li>
-  <li>배포 전 검사에서 깨진 링크, GA4 태그 누락, canonical 오류, 금액 불일치, 중복 제목을 확인합니다.</li>
-  <li>문장은 사람이 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않습니다.</li>
+  <li><code>validate_data.py</code>가 데이터 이상을 검사합니다. 치명 규칙 위반은 배포를 막고, 검수 후보 규칙 위반은 배포를 막지 않고 기록해 별도로 검토합니다.</li>
+  <li><code>validate_site.py</code>가 금액·표 수치와 데이터의 일치, 깨진 링크, GA4 태그 누락, canonical·제목 오류, 구조화 데이터, 고시 상한 표시 등을 전수 확인합니다. 오류가 있으면 배포하지 않습니다.</li>
+  <li>문장은 운영자(비의료인)가 직접 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않으며, 의료기관·의료인의 의학적 검수·감수를 받지 않습니다.</li>
 </ol>
+<p>검증 방법과 규칙의 전체 내용은 <a href="methodology.html">산출 기준</a>의 ‘검증 방법’ 절에 정리했습니다.</p>
 
 <h2>4. 특정 병원 추천·알선이 아닙니다</h2>
 <p>이 사이트에는 병원별 순위, 평점, 추천, 예약 연결이 없습니다. 의료법 제27조는 환자를 특정 의료기관에
@@ -3144,8 +3178,9 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 통해 결정할 일입니다.</p>
 
 <h2>5. 광고와 제휴</h2>
-<p>현재 특정 병원의 광고나 제휴를 받지 않습니다. 향후 디스플레이 광고를 도입하더라도 광고임을
-표시하고, 광고가 통계·순위에 영향을 주지 않도록 합니다.</p>
+<p>현재 게재 중인 광고나 특정 병원의 제휴는 없습니다. 서버·도메인 비용을 충당하기 위해 Google AdSense 승인 후
+디스플레이 광고를 게재할 수 있으며, 광고를 도입하게 되면 이 페이지와 <a href="privacy.html">개인정보처리방침</a>에 먼저 반영하고
+광고임을 표시합니다. 광고가 통계·정렬·순위에 영향을 주지 않도록 합니다.</p>
 
 <h2>6. 의학적 조언이 아닙니다</h2>
 <p>이 사이트는 검사·시술의 필요성, 백신 선택, 치료 방법을 판단하지 않습니다. 가격 정보는 참고용이며,
@@ -3153,7 +3188,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 
 <h2>7. 정정</h2>
 <p>원자료와 다른 값, 잘못된 링크, 표현 오류를 발견하면 <a href="corrections.html">정정 요청</a>으로
-알려 주세요. 확인 후 고치고, 수정 날짜를 남깁니다.</p>
+알려 주세요. 확인 후 고치고, 수정 날짜를 남깁니다. 접수 확인은 영업일 3일 이내에 1차 회신드립니다
+(반영 시점은 확인 범위·난이도에 따라 별도 안내).</p>
 
 <p class="ic-links-inline"><a href="methodology.html">산출 기준</a> ·
 <a href="corrections.html">정정 요청</a></p>
@@ -3176,18 +3212,22 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 
 <h2>처리 절차</h2>
 <ol>
-  <li>접수 후 원자료(심평원 오픈API)와 화면 값을 대조합니다.</li>
+  <li>접수 후 원자료(심평원 오픈API)와 화면 값을 대조합니다. 접수 확인은 <strong>영업일 3일 이내</strong>에
+      1차 회신드립니다(반영 시점은 확인 범위·난이도에 따라 별도 안내).</li>
   <li>표시 오류면 즉시 고치고 수정 날짜를 갱신합니다.</li>
   <li>원자료 자체가 다르면 심평원 비급여진료비정보의 해당 기준일 값을 확인해 안내드립니다.
       원자료 정정은 심평원에 문의하셔야 합니다.</li>
   <li>처리 결과를 회신합니다. 여러 건이면 한 번에 정리해 알려 드립니다.</li>
 </ol>
+<!-- CORRECTION_LOG:START -->
+<!-- P2-02: 공개 정정 이력 렌더 자리. 확인된 정정 이력만 싣으며 실제 이력은 P2-02에서 채운다(P2-01에서는 만들지 않음). -->
+<!-- CORRECTION_LOG:END -->
 
 <h2>자주 있는 문의</h2>
 <details>
   <summary>우리 동네 의원 가격이 왜 없나요?</summary>
   <p>이 사이트가 쓰는 오픈API는 병원급 이상 의료기관만 제공합니다. 의원·치과의원·한의원은 원자료에
-  없어 표시할 수 없습니다. 심평원 비급여진료비정보 웹사이트에서는 의원급까지 조회할 수 있습니다.</p>
+  없어 표시할 수 없습니다. 의원급은 심평원 공식 <a href="{HIRA_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 조회할 수 있습니다.</p>
 </details>
 <details>
   <summary>병원에서 받은 견적과 숫자가 다른데 잘못된 건가요?</summary>
@@ -3197,8 +3237,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 </details>
 <details>
   <summary>기준일이 지났는데 갱신은 언제 되나요?</summary>
-  <p>심평원 공개 주기에 맞춰 수집합니다. 화면의 기준일이 오래되었다고 느껴지면 알려 주세요.
-  다만 원자료가 갱신되기 전에는 새 값을 만들 수 없습니다.</p>
+  <p>이 사이트는 자동 정기 갱신이 아니며, 운영자가 원자료 공개 상황에 맞춰 수동으로 수집·반영합니다.
+  원자료가 갱신되기 전에는 새 값을 만들 수 없으므로, 화면의 기준일이 오래되었다고 느껴지면 알려 주세요.</p>
 </details>
 
 <p class="ic-links-inline"><a href="methodology.html">산출 기준</a> ·
@@ -3206,7 +3246,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 """
     contact = f"""
 <p>진료비 지도에 대한 문의는 운영자 이메일로 받습니다. 오류 제보, 데이터 수정 요청, 그 밖의 일반 문의를
-모두 같은 주소로 보내 주시면 확인 후 순서대로 답변드립니다.</p>
+모두 같은 주소로 보내 주시면 확인 후 답변드립니다. 운영자는 의료인이 아니며, 이 메일은 자료 문의·정정 접수 용도입니다.
+운영자와 운영 방식은 <a href="about.html">자료 소개</a>에서 확인할 수 있습니다.</p>
 
 <h2>보내실 곳</h2>
 <p>이메일 <a href="mailto:{EMAIL}">{EMAIL}</a></p>
@@ -3221,7 +3262,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
       바로 고치고 수정 날짜를 갱신합니다. 원자료 자체가 다르다고 판단되면 심평원 비급여진료비정보의
       해당 기준일 값을 확인해 안내드립니다. 원자료의 정정 자체는 심평원에 문의하셔야 합니다.</li>
   <li><strong>일반 문의</strong> — 사이트 이용, 자료 인용·출처 표기, 의견 제안, 광고·제휴 문의 등.
-      현재 특정 병원의 광고나 제휴는 받지 않습니다.</li>
+      현재 게재 중인 광고나 특정 병원의 제휴는 없으며, Google AdSense 승인 후 광고를 게재할 수 있습니다.</li>
 </ul>
 
 <h2>함께 적어 주시면 좋은 것</h2>
@@ -3234,7 +3275,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 
 <h2>처리 절차</h2>
 <ol>
-  <li>메일을 확인한 뒤 원자료(심평원 오픈API)와 화면 값을 대조합니다.</li>
+  <li>메일을 확인한 뒤 원자료(심평원 오픈API)와 화면 값을 대조합니다. 접수 확인은 <strong>영업일 3일 이내</strong>에
+      1차 회신드립니다(반영 시점은 확인 범위·난이도에 따라 별도 안내).</li>
   <li>표시 오류면 바로 고치고 수정 날짜를 갱신한 뒤, 처리 결과를 회신합니다.</li>
   <li>여러 건이면 한 번에 정리해 알려 드립니다.</li>
 </ol>
@@ -3243,7 +3285,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 <ul>
   <li>이 사이트는 진료를 권유하거나 특정 병원을 추천·알선하지 않습니다. 개별 병원의 진료나 가격 상담은
       해당 병원에 문의하세요.</li>
-  <li>의학적 판단이나 법률·세무 상담은 제공하지 않습니다.</li>
+  <li>운영자는 의료인이 아니며, 이 사이트는 의료기관·의료인의 검수·감수를 받지 않았습니다.
+      진료 상담이나 의학적 판단, 법률·세무 상담은 제공하지 않습니다.</li>
   <li>진료비 관련 제도 문의는 건강보험심사평가원(1644-2000)으로, 원자료 정정은 심평원에 문의하시면
       정확합니다.</li>
 </ul>
@@ -3261,9 +3304,9 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
             methodology, std),
         "editorial-policy": trust_page(
             "editorial-policy",
-            f"편집·검수 원칙 | {BRAND}",
-            "공공데이터만 사용하는 원칙, 수치 계산과 검수 절차, 특정 병원 추천·알선이 아니라는 점, 광고와 의학적 조언의 경계를 밝힙니다.",
-            "편집·검수 원칙",
+            f"편집 원칙 | {BRAND}",
+            "비의료인 개인 운영과 데이터 검수 절차, 공공데이터만 사용하는 원칙, 특정 병원 추천·알선이 아니라는 점, 광고와 의학적 조언의 경계를 밝힙니다.",
+            "편집 원칙",
             "진료비 지도가 무엇을 근거로 쓰고, 무엇을 하지 않는지 밝힙니다. 특정 병원을 추천하거나 알선하지 않습니다.",
             editorial, std),
         "corrections": trust_page(
@@ -3279,7 +3322,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
             f"진료비 지도 운영자에게 문의하는 방법을 안내합니다. 오류 제보, 데이터 수정 요청, 일반 문의를 이메일 {EMAIL}으로 받습니다.",
             "문의하기",
             "오류 제보, 데이터 수정 요청, 일반 문의를 받는 곳입니다. 운영자 이메일로 보내 주시면 확인 후 답변드립니다.",
-            contact, std, published=REVISION),
+            contact, std, published="2026-12-19"),
     }
 
 
@@ -3557,7 +3600,8 @@ def update_about(items: list[dict], std: str, meta: dict) -> None:
     std_txt = " · ".join(dot(d) for d in std_dates)
     about_dates = (
         '<p>\n'
-        '        원자료는 매일 갱신되며, 이 사이트의 숫자는 수집 스크립트를 실행한 시점의 스냅샷입니다.\n'
+        '        심평원이 공개하는 원자료는 갱신될 수 있으며, 이 사이트의 숫자는 운영자가 수집 스크립트를 실행해 반영한 시점의 스냅샷입니다.\n'
+        '        자동으로 정기 갱신되지 않으며, 원자료 공개 상황에 맞춰 운영자가 수동으로 반영합니다.\n'
         '        이 사이트에는 날짜가 세 개 있습니다. <strong>통계 기준일</strong>(<code>stdDate</code>)은 심평원이 공개한 '
         f'항목별 통계의 기준일로, 이번 판은 {std_txt}(항목마다 다름)입니다. 홈에는 항목별 범위를, 항목 페이지에는 그 항목의 통계 기준일을 표시합니다.\n'
         '        <strong>신고 가격 적용일</strong>(<code>adtFrDd</code>)은 ‘병원별 신고 가격’ 표의 각 병원 가격이 적용되는 '
@@ -4194,9 +4238,11 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "## 자료 기준",
         "- 출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700)",
         "- 라이선스: 공공누리 제1유형(출처표시)",
-        f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분, "
+        f"- 항목 {len(items)}개 · 시·도 {len(sidos)}개 · 종별 3구분",
         f"- 통계 기준일(stdDate): {min((it.get('standard_date') or '' for it in items), default='')}~"
         f"{max((it.get('standard_date') or '' for it in items), default='')} (항목마다 다름)",
+        "- 고시 상한: 제증명수수료 4개 항목(진단서·영문 진단서·상해진단서·채용신체검사서)은 보건복지부고시 제2021-34호의 상한이 있으며, 신고 최고액이 상한을 엄격히 초과(>)할 때만 ‘확인 필요’ 표시",
+        "- 반영 방식: 자동 정기 갱신이 아니며, 운영자가 원자료 공개 상황에 맞춰 수동으로 반영(특정 갱신 주기를 단정하지 않음)",
         f"- 병원별 신고 가격: 병원급 이상 {ht['hospitals']:,}곳 · {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드), "
         f"신고 가격 적용일 {ht['adt_min']}~{ht['adt_max']} (병원마다 다름), 시·도→시군구→병원명 가나다순·가격순 정렬 없음",
         f"- 수집일: 통계 {ht.get('stats_collected') or ''} · 병원별 신고 가격 {ht.get('collected') or ''}",
@@ -4212,10 +4258,18 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         f"- [항목별 상세 {len(items)}편]({root}#item-pages)",
         f"- [가이드 12편]({root}guides/)",
         f"- [병원 종별·지역별 가격 차이 가이드]({root}guides/hospital-type-price.html)",
-        f"- [산출 기준]({root}methodology.html)",
-        f"- [편집·검수 원칙]({root}editorial-policy.html)",
+        f"- [자료 소개(운영자 소개·고시 상한)]({root}about.html)",
+        f"- [산출 기준(검증 방법)]({root}methodology.html)",
+        f"- [편집 원칙]({root}editorial-policy.html)",
         f"- [정정 요청]({root}corrections.html)",
         f"- [문의하기]({root}contact.html)",
+        f"- [개인정보처리방침]({root}privacy.html)",
+        "",
+        "## 운영·편집 방침",
+        "- 운영: 비의료인(개인)이 운영하는 정보 사이트이며, 의료기관·의료인이 아니고 의료기관·의료인의 검수·감수를 받지 않았습니다.",
+        "- 편집 원칙: 공공데이터(건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API 15001700, 공공누리 제1유형)만 사용하고 추정치·후기를 섞지 않습니다.",
+        "- 검증: 배포 전 validate_site.py(금액·표 수치·링크·구조화 데이터·고시 상한 표시 등)와 validate_data.py(치명 5종·검수 후보 9종)를 실행합니다. 이는 의학적 검수가 아닙니다.",
+        f"- 정정: 오류는 [정정 요청]({root}corrections.html) 안내에 따라 이메일 {EMAIL}로 접수하며, 접수 확인은 영업일 3일 이내에 1차 회신합니다.",
         "",
         "## 항목별 전국 중간값(대표값)",
     ]
@@ -4372,7 +4426,12 @@ def _patch_jsonld(text: str, rel: str) -> str:
                 node["publisher"] = {"@id": ORG_ID}
                 node["author"] = {"@id": ORG_ID}
                 node["dateModified"] = REVISION
-                node.setdefault("mainEntityOfPage", {"@type": "WebPage", "@id": node.get("url") or SITE_URL + "/"})
+                # 기사(가이드)의 mainEntityOfPage 는 홈이 아니라 그 기사 자신의 URL 이어야 한다(P2-01,F-14).
+                node["mainEntityOfPage"] = {"@type": "WebPage", "@id": SITE_URL + "/" + rel}
+            elif kind == "Organization":
+                node["description"] = ORG_DESC
+                node["publishingPrinciples"] = EDITORIAL_URL
+                node["correctionsPolicy"] = CORRECTIONS_URL
             elif kind in ("WebPage", "AboutPage", "CollectionPage"):
                 node["dateModified"] = REVISION
                 if rel.startswith("items/"):
@@ -4443,11 +4502,21 @@ def finalize_pages() -> None:
         text = _ensure_footer_contact(text, rel)
         text = _patch_jsonld(text, rel)
         text = _apply_app_shell(rel, text)
-        # 가이드 본문 상단 날짜 줄에 '최근 수정'을 붙인다(JSON-LD dateModified 와 같은 값).
-        if rel.startswith("guides/") and "최근 수정" not in text:
-            text = re.sub(r'(<p class="meta-line">)([^<]*?)(</p>)',
-                          lambda m: m.group(1) + m.group(2) + " · 최근 수정 " +
-                          f"{dot(REVISION)}" + m.group(3), text, count=1)
+        # 가이드 본문 상단 날짜 줄의 '최근 수정'을 JSON-LD dateModified(REVISION)와 같게 맞춘다(P2-01,F-15).
+        # 예전에는 없을 때만 붙여서 표시(12.8~12.20)와 dateModified 가 11/12 어긋났다 — 이제는 다르면 교체한다.
+        if rel.startswith("guides/") and rel != "guides/index.html":
+            want_changed = dot(REVISION)
+
+            def _fix_guide_meta(m, _want=want_changed):
+                inner = m.group(2)
+                if "최근 수정" in inner:
+                    inner = re.sub(r"최근 수정\s*\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.",
+                                   "최근 수정 " + _want, inner, count=1)
+                else:
+                    inner = inner.rstrip() + " · 최근 수정 " + _want
+                return m.group(1) + inner + m.group(3)
+
+            text = re.sub(r'(<p class="meta-line">)([^<]*?)(</p>)', _fix_guide_meta, text, count=1)
         if text != before:
             path.write_text(text, encoding="utf-8")
 
@@ -5097,7 +5166,8 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
 
   /* ── 가이드 표 좌우 넘김 안내 ──────────────────────────── */
   function markTables() {
-    var wraps = document.querySelectorAll(".prose .table-wrap, .ic-doc .table-wrap");
+    /* P1-04 F-08: 항목 페이지 병원별 표(.ic-rows)도 넓을 때 좌우 넘김 안내를 붙인다. */
+    var wraps = document.querySelectorAll(".prose .table-wrap, .ic-doc .table-wrap, .ic-rows");
     for (var i = 0; i < wraps.length; i++) {
       var w = wraps[i];
       var t = w.querySelector("table");

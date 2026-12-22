@@ -1603,6 +1603,138 @@ def main(argv: list[str] | None = None) -> int:
     cap_stat["data"] += 1
     cap_stat["table_eq"] //= 1
 
+    # ── P2-01: 운영자 소개·편집 책임 강화(B안) 회귀 검사 (2026-12-23) ──────────
+    # 1) 금지 문구 0(전문의 검수·전문가 감수·의학적 조언을 제공·reviewedBy·편집·검수) · '매일 갱신' 잔존 0
+    # 2) 전역 푸터 비의료 고지(404 제외 전 HTML) · 정책 6페이지 필수 고지(비의료인·고시 상한·수동 반영·영업일 3일)
+    # 3) privacy.html: Cloudflare Web Analytics 비콘·CDN·이메일 난독화·sessionStorage·GA4 이벤트 기재
+    # 4) 가이드 12/12: Article.mainEntityOfPage = 자기 URL · 표시 '최근 수정' = JSON-LD dateModified
+    # 5) Organization JSON-LD: publishingPrinciples·correctionsPolicy·비의료인 설명
+    # 6) llms.txt: 종별·통계 기준일 줄 분리, 운영·편집 방침 절, about·privacy 링크
+    pol = {"html": 0, "footer": 0, "guides": 0, "org": 0, "llms": 0}
+    P201_HIRA = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000"
+    P201_LAW = "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953"
+    P201_FOOT = "이 사이트는 비의료인(개인)이 운영하며, 의료기관·의료인의 검수·감수를 받지 않았습니다."
+    P201_FORBID = ("전문의 검수", "전문가 감수", "의학적 조언을 제공", "reviewedBy", "편집·검수")
+    P201_LOGO = "static.cloudflareinsights.com/beacon.min.js"
+    all_txt = {p_.relative_to(SITE).as_posix(): p_.read_text(encoding="utf-8")
+               for p_ in sorted(SITE.rglob("*.html"))}
+    llms_tx = (SITE / "llms.txt").read_text(encoding="utf-8") if (SITE / "llms.txt").exists() else ""
+    # (1) 금지 문구·'매일 갱신' 잔존 0 — HTML·llms.txt·생성기 소스까지
+    for rel_, tx_ in list(all_txt.items()) + [("llms.txt", llms_tx)]:
+        for bad in P201_FORBID:
+            if bad in tx_:
+                errors.append(f"[p2-01-policy] {rel_}: 금지 문구 '{bad}' 잔존")
+        if "매일 갱신" in tx_:
+            errors.append(f"[p2-01-policy] {rel_}: '매일 갱신' 잔존")
+    for bad in P201_FORBID + ("매일 갱신",):
+        if bad in bp_src:
+            errors.append(f"[p2-01-policy] build_pages.py: 금지 문구 '{bad}' 잔존")
+    pol["html"] = len(all_txt)
+    # (2) 전역 푸터 비의료 고지 — 404 제외 모든 HTML 의 <footer class="site-foot"> 안
+    for rel_, tx_ in all_txt.items():
+        if rel_ == "404.html":
+            continue
+        fm_ = re.search(r'<footer class="site-foot">.*?</footer>', tx_, re.S)
+        if not fm_:
+            errors.append(f"[p2-01-policy] {rel_}: 푸터 없음")
+        elif P201_FOOT not in fm_.group(0):
+            errors.append(f"[p2-01-policy] {rel_}: 푸터에 비의료 고지 없음")
+        else:
+            pol["footer"] += 1
+    # (3) 정책 페이지 필수 문구·링크
+    P201_NEED = {
+        "about.html": ("<h2>8. 운영자 소개</h2>", "비의료인 개인", "실명은 공개하지 않습니다", "의료기관이나 의료법인이 아닙니다",
+                       "보건복지부고시 제2021-34호", P201_LAW, "영업일 3일 이내", "수동으로 반영", "자동으로 정기 갱신되지 않",
+                       "현재 게재 중인 광고", "검수·감수를 받지 않았습니다", P201_HIRA,
+                       'href="corrections.html"', 'href="methodology.html"', 'href="editorial-policy.html"'),
+        "methodology.html": ("<h2>9. 검증 방법</h2>", "보건복지부고시 제2021-34호", P201_LAW, "수동으로 반영",
+                             "자동으로 정기 갱신되지 않", "비의료인", "의학적 검수·감수가 아닙니다", "validate_site.py", "validate_data.py",
+                             "[data-stat]", "[data-cross]", "[data-dup]", "[data-zero]", "[data-date]",
+                             "[rv-null-min]", "[rv-zero]", "[rv-cap-over]", "[rv-range]", "[rv-dup-name]",
+                             "[rv-label]", "[rv-extreme]", "[rv-change]", "[rv-date-order]",
+                             "치명 5종", "검수 후보 9종", P201_HIRA),
+        "editorial-policy.html": ("<h1>편집 원칙</h1>", "먼저 밝힙니다", "의학적으로 검수·감수한 사이트가 아닙니다",
+                                  "<h2>3. 데이터 검수 절차", "validate_data.py", "validate_site.py",
+                                  "현재 게재 중인 광고", "영업일 3일 이내", "비의료인(개인)"),
+        "corrections.html": ("영업일 3일 이내", "자동 정기 갱신이 아니", "수동으로 수집·반영",
+                             "CORRECTION_LOG:START", "CORRECTION_LOG:END", "P2-02", P201_HIRA),
+        "contact.html": ("영업일 3일 이내", "운영자는 의료인이 아니며", "검수·감수를 받지 않았습니다",
+                         "현재 게재 중인 광고", 'href="about.html"', '"datePublished": "2026-12-19"'),
+        "privacy.html": ("Cloudflare Web Analytics", P201_LOGO, "Cloudflare, Inc.", "CDN", "이메일 난독화",
+                         "sessionStorage", "np_search_use", "현재 게재 중인 광고", "개정 이력",
+                         "개정 2026년 12월 23일", "2026-12-23"),
+    }
+    for rel_, frags_ in P201_NEED.items():
+        tx_ = all_txt.get(rel_, "")
+        for frag in frags_:
+            if frag not in tx_:
+                errors.append(f"[p2-01-policy] {rel_}: '{frag}' 없음")
+    # (4) 가이드 12/12 JSON-LD mainEntityOfPage = 자기 URL · 표시 '최근 수정' = dateModified
+    guide_files = sorted(p_ for p_ in (SITE / "guides").glob("*.html") if p_.name != "index.html")
+    for gp in guide_files:
+        rel_ = f"guides/{gp.name}"
+        tx_ = all_txt.get(rel_, "")
+        own = f"{SITE_URL}/{rel_}"
+        art = None
+        for blk in re.findall(r'<script type="application/ld\+json">(.*?)</script>', tx_, re.S):
+            try:
+                ld_ = json.loads(blk)
+            except json.JSONDecodeError:
+                continue
+            graph_ = ld_.get("@graph", [ld_]) if isinstance(ld_, dict) else ld_
+            for n_ in graph_:
+                if isinstance(n_, dict) and n_.get("@type") == "Article":
+                    art = n_
+        if not art:
+            errors.append(f"[p2-01-policy] {rel_}: Article JSON-LD 없음")
+            continue
+        me_ = art.get("mainEntityOfPage")
+        me_id = me_.get("@id") if isinstance(me_, dict) else me_
+        if me_id != own:
+            errors.append(f"[p2-01-policy] {rel_}: mainEntityOfPage {me_id!r} ≠ 자기 URL {own!r}")
+        dm_ = art.get("dateModified") or ""
+        parts_ = dm_.split("-")
+        want_disp = f"{parts_[0]}. {int(parts_[1])}. {int(parts_[2])}." if len(parts_) == 3 else dm_
+        mm_ = re.search(r'<p class="meta-line">([^<]*?)</p>', tx_, re.S)
+        disp_ = mm_.group(1) if mm_ else ""
+        if f"최근 수정 {want_disp}" not in disp_:
+            errors.append(f"[p2-01-policy] {rel_}: 표시 '최근 수정' ≠ dateModified {dm_} ({disp_.strip()[:80]})")
+        if me_id == own and f"최근 수정 {want_disp}" in disp_:
+            pol["guides"] += 1
+    # (5) Organization JSON-LD: publishingPrinciples·correctionsPolicy·비의료인 설명
+    for rel_, tx_ in all_txt.items():
+        blocks_ = re.findall(r'<script type="application/ld\+json">(.*?)</script>', tx_, re.S)
+        if not blocks_:
+            continue
+        found_org = False
+        for blk in blocks_:
+            try:
+                ld_ = json.loads(blk)
+            except json.JSONDecodeError:
+                continue
+            graph_ = ld_.get("@graph", [ld_]) if isinstance(ld_, dict) else ld_
+            for n_ in graph_:
+                if isinstance(n_, dict) and n_.get("@type") == "Organization" and n_.get("@id") == SITE_URL + "/#org":
+                    found_org = True
+                    if n_.get("publishingPrinciples") != SITE_URL + "/editorial-policy.html":
+                        errors.append(f"[p2-01-policy] {rel_}: Organization.publishingPrinciples 없음/불일치")
+                    if n_.get("correctionsPolicy") != SITE_URL + "/corrections.html":
+                        errors.append(f"[p2-01-policy] {rel_}: Organization.correctionsPolicy 없음/불일치")
+                    if "비의료인" not in (n_.get("description") or ""):
+                        errors.append(f"[p2-01-policy] {rel_}: Organization.description 에 비의료인 운영 없음")
+        if found_org:
+            pol["org"] += 1
+        else:
+            errors.append(f"[p2-01-policy] {rel_}: Organization(#org) 없음")
+    # (6) llms.txt: 줄 분리 포맷·운영·편집 방침 절·about·privacy 링크
+    if re.search(r"종별 3구분,\s*-\s*통계 기준일", llms_tx):
+        errors.append("[p2-01-policy] llms.txt: '종별 3구분' 줄과 '통계 기준일' 줄이 붙어 있음")
+    for frag in ("## 운영·편집 방침", "비의료인(개인)", "제2021-34호", "수동으로 반영", "validate_site.py",
+                 "validate_data.py", "about.html", "privacy.html", "영업일 3일 이내", "편집 원칙"):
+        if frag not in llms_tx:
+            errors.append(f"[p2-01-policy] llms.txt: '{frag}' 없음")
+    pol["llms"] += 1
+
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
     _p0 = _vd.run_checks(
@@ -1637,6 +1769,8 @@ def main(argv: list[str] | None = None) -> int:
           f"계산기 {p04['calc']} · 가이드 {p04['guide']} · 지역범위 {p04['range']} · 조사 {p04['josa']}")
     print(f"P0-03 대표값 표기 검사: 복수 코드 {p03_stat['var']}개 · 단일 코드 {p03_stat['single']}개 · "
           f"라벨 통과 {p03_stat['label']}/{p03_stat['var']} · 홈 대표값 배지 {badge_n}개 · llms.txt 대표값 표기 확인")
+    print(f"P2-01 정책 검사: HTML {pol['html']}쪽 · 푸터 비의료 고지 {pol['footer']}쪽 · "
+          f"가이드 mainEntityOfPage·수정일 {pol['guides']}/{len(guide_files)} · Organization {pol['org']}쪽 · llms {pol['llms']}")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
