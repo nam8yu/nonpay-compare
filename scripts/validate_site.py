@@ -549,6 +549,80 @@ def main(argv: list[str] | None = None) -> int:
             errors.append("[p1-01-home-order] index.html: .scope 가 #compare 섹션 안에 있음")
 
 
+    # ── P1-03: 의원급 제외 안내·심평원 공식 조회 링크 회귀 규칙 (2026-12-23) ─────────
+    # 1) 항목 41쪽 #hosp 안: '의원급' 제외 안내 + 심평원 비급여 진료비용 정보(병·의원으로 조회하기) 링크
+    # 2) 진료비 확인 서비스 URL(rb/npay … HIRAA070003000001)을 '병·의원으로 조회하기' 라벨로 연결 금지
+    #    (data-np-route="verify" 진료비 확인 링크는 라벨이 달라 대상 아님)
+    # 3) 홈 #compare 안: 의원급 제외 안내 + 심평원 조회 링크
+    # 4) 예방접종 가이드(vaccine-cost)·종별 가이드(hospital-type-price) 본문(footer 앞): 병원급 한정 + 조회 링크
+    # 5) P3 2쪽(dental-implant·mri-lumbar) #check 안: 인라인 의원급 제외 안내 + 조회 링크
+    # 6) site/assets/ui.js: 검색 0건 안내 VERIFY_URL = 비급여 진료비용 정보 화면
+    P103_LOOKUP = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000"
+    P103_VERIFY = "https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001"
+    p103_bad = re.compile(rf'href="{re.escape(P103_VERIFY)}"[^>]*>[^<]*병·의원으로 조회하기')
+    P103_P3 = ("dental-implant", "mri-lumbar")
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        hm = re.search(r'<section[^>]*\bid="hosp"[^>]*>.*?</section>', text, re.S)
+        if not hm:
+            errors.append(f"[p1-03-scope] items/{slug}.html: #hosp 섹션 없음")
+        else:
+            seg = hm.group(0)
+            if "의원급" not in seg:
+                errors.append(f"[p1-03-scope] items/{slug}.html: #hosp 에 의원급 제외 안내 없음")
+            if f'href="{P103_LOOKUP}"' not in seg:
+                errors.append(f"[p1-03-scope] items/{slug}.html: #hosp 에 심평원 병·의원 조회 링크 없음")
+        if slug in P103_P3:
+            cm = re.search(r'<section[^>]*\bid="check"[^>]*>.*?</section>', text, re.S)
+            if not cm:
+                errors.append(f"[p1-03-scope] items/{slug}.html: #check 섹션 없음")
+            else:
+                cseg = cm.group(0)
+                if "동네 의원·치과의원·한의원은 이 통계에 없습니다" not in cseg:
+                    errors.append(f"[p1-03-scope] items/{slug}.html: #check 안에 의원급 제외 인라인 안내 없음")
+                if f'href="{P103_LOOKUP}"' not in cseg:
+                    errors.append(f"[p1-03-scope] items/{slug}.html: #check 안에 심평원 병·의원 조회 링크 없음")
+        if p103_bad.search(text):
+            errors.append(f"[p1-03-scope] items/{slug}.html: 진료비 확인 URL 에 '병·의원으로 조회하기' 라벨")
+    cmp_m = re.search(r'<section[^>]*\bid="compare"[^>]*>.*?</section>', home, re.S)
+    if not cmp_m:
+        errors.append("[p1-03-scope] index.html: #compare 섹션 없음")
+    else:
+        if "의원" not in cmp_m.group(0):
+            errors.append("[p1-03-scope] index.html: #compare 안에 의원급 제외 안내 없음")
+        if f'href="{P103_LOOKUP}"' not in cmp_m.group(0):
+            errors.append("[p1-03-scope] index.html: #compare 안에 심평원 병·의원 조회 링크 없음")
+    for rel in ("guides/vaccine-cost.html", "guides/hospital-type-price.html"):
+        p = SITE / rel
+        if not p.exists():
+            continue
+        tx = p.read_text(encoding="utf-8")
+        body = tx.split("<footer", 1)[0]
+        if "병원급" not in body:
+            errors.append(f"[p1-03-scope] {rel}: 본문에 병원급 이상 한정 문구 없음")
+        if f'href="{P103_LOOKUP}"' not in body:
+            errors.append(f"[p1-03-scope] {rel}: 본문에 심평원 병·의원 조회 링크 없음")
+        if p103_bad.search(tx):
+            errors.append(f"[p1-03-scope] {rel}: 진료비 확인 URL 에 '병·의원으로 조회하기' 라벨")
+    for p_ in sorted(SITE.rglob("*.html")):
+        rel_ = p_.relative_to(SITE).as_posix()
+        if rel_.startswith("items/") or rel_ in ("guides/vaccine-cost.html", "guides/hospital-type-price.html"):
+            continue  # 위 items·guides 루프에서 검사
+        if p103_bad.search(p_.read_text(encoding="utf-8")):
+            errors.append(f"[p1-03-scope] {rel_}: 진료비 확인 URL 에 '병·의원으로 조회하기' 라벨")
+    ui_path_ = SITE / "assets" / "ui.js"
+    if ui_path_.exists():
+        ui_tx = ui_path_.read_text(encoding="utf-8")
+        if f'VERIFY_URL = "{P103_LOOKUP}"' not in ui_tx:
+            errors.append("[p1-03-scope] assets/ui.js: 검색 0건 안내 VERIFY_URL 이 비급여 진료비용 정보 화면이 아님")
+        if P103_VERIFY in ui_tx:
+            errors.append("[p1-03-scope] assets/ui.js: 진료비 확인 URL(rb/npay) 잔존")
+
+
     # ── P2: 지역별 신고 의료기관 수·표본 적음·세 가지 날짜·복수 코드 기준 (2026-12-21) ──
     SMALL_MAX = 3
 

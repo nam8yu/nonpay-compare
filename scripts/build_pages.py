@@ -1522,6 +1522,10 @@ def footer(prefix: str) -> str:
     return footer_only(prefix) + "\n</body>\n</html>\n"
 
 
+NP_SCOPE_INLINE = ('<p class="ic-disclaimer">동네 의원·치과의원·한의원은 이 통계에 없습니다. 의원급 가격은 심평원 '
+                                  f'<a href="{HIRA_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요.</p>')
+
+
 def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
     """단일 코드 항목의 '안내받은 금액' 비교 (지역 선택 포함).
 
@@ -1533,9 +1537,9 @@ def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
                         for r in (item.get("by_sido") or []))
     after = (f"""
   <{'div' if p3 else 'section'} class="{'ic-aftercheck' if p3 else 'wrap ic-aftercheck'}">
-    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
-    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </{'div' if p3 else 'section'}>""" if with_hira else "")
+    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며(의원·치과의원·한의원 제외), 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원 ‘병·의원으로 조회하기’<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
+  </{'div' if p3 else 'section'}>""" if with_hira else ("\n  " + NP_SCOPE_INLINE if p3 else ""))
     htag = "h3" if p3 else "h2"
     cap_meta = statutory_caps.by_slug(item.get("slug") or item["id"])
     cap_ref = ("\n        " + statutory_caps.compare_cap_line_html(cap_meta)) if cap_meta else ""
@@ -1578,9 +1582,9 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
     obj = kind + josa_을를(kind)
     after = (f"""
   <{'div' if p3 else 'section'} class="{'ic-aftercheck' if p3 else 'wrap ic-aftercheck'}">
-    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며, 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
-    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
-  </{'div' if p3 else 'section'}>""" if with_hira else "")
+    <p class="ic-disclaimer">이 비교는 심평원에 신고된 <strong>병원급 이상</strong> 통계와의 비교이며(의원·치과의원·한의원 제외), 실제 청구액이나 가격의 적정성을 판단하지 않습니다.</p>
+    <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원 ‘병·의원으로 조회하기’<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
+  </{'div' if p3 else 'section'}>""" if with_hira else ("\n  " + NP_SCOPE_INLINE if p3 else ""))
     opts = "".join(
         f'<option value="{n}">{esc(v["name"])} — 전국 중간값 {won(v["median"])}</option>'
         for n, v in enumerate(variants)
@@ -1725,7 +1729,7 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
 # 하나만 fetch 해 표를 그리고(assets/hosp.js), 서버는 표 틀·안내문·숫자를 정적으로 담는다.
 # 순위·추천·최저가 강조·가격순 정렬은 넣지 않는다. 정렬은 시·도 → 시군구 → 병원명 가나다순.
 HOSP_DIR = SITE / "data" / "hosp"
-HOSP_VERIFY_URL = NP_VERIFY_URL          # 심평원 공식 '병·의원으로 조회하기'
+HOSP_VERIFY_URL = HIRA_URL               # 심평원 공식 '병·의원으로 조회하기' = 비급여 진료비용 정보 화면
 HOSP_CAUTION = "실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다."
 
 
@@ -3978,7 +3982,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <h3>4) 총액에 무엇이 포함되는지</h3>
       <p>공개 통계의 금액은 병원이 신고한 가격일 뿐, 조영제·진정제·판독료·재료비·마취비·부가세·입원료·식대가 포함됐는지는 항목마다 다릅니다. ‘조영제와 판독료가 포함된 금액인지’, ‘이 금액이 언제부터 적용되는지’를 상담 때 확인하세요.</p>
       <h3>5) 의원급 가격은 심평원에서 확인</h3>
-      <p>이 사이트의 통계와 병원별 신고 가격 표에는 병원급 이상 의료기관만 담깁니다. 동네 의원·치과의원·한의원의 가격은 심평원이 2026년 9월 3일부터 공개하는 비급여 진료비용 정보에서 <a href="{NP_VERIFY_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>로 확인할 수 있습니다(전체 74,449개 기관, 753개 항목 공개).</p>
+      <p>이 사이트의 통계와 병원별 신고 가격 표에는 병원급 이상 의료기관만 담깁니다. 동네 의원·치과의원·한의원의 가격은 심평원이 2026년 9월 3일부터 공개하는 비급여 진료비용 정보에서 <a href="{NP_PRICE_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>로 확인할 수 있습니다(전체 74,449개 기관, 753개 항목 공개).</p>
       <h3>6) 내가 볼 병원은 항목 페이지의 병원별 표에서</h3>
       <p><a href="../index.html#compare">가격 비교 화면</a>에서 항목과 지역·종별 중간값을 본 뒤, 항목 페이지 아래의 ‘병원별 신고 가격’ 표(예: <a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격</a>)에서 시·도, 종별, 세부 항목, 병원명으로 신고 가격과 병원 고지 링크를 확인할 수 있습니다. 정렬은 가나다순이며 순위·추천이 아닙니다. 신고 후 가격이 바뀔 수 있으므로 방문 전에 그 병원의 비급여 고지로 한 번 더 확인하세요.</p>"""
     return extra
