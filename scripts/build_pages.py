@@ -555,16 +555,23 @@ def np_link(route: str, href: str, label: str, external: bool = False) -> str:
     return f'<a data-np-route="{route}" href="{esc(href)}"{attrs}>{esc(shown)}</a>'
 
 
-def np_next_markup(row: dict, p3: bool = False) -> str:
-    """견적 비교 위젯 아래 '다음 행동' 2패널(진료 전 첫 패널 펼침 · 결제 후 접힘)."""
+def np_next_markup(row: dict, p3: bool = False, hira_id: bool = False) -> str:
+    """견적 비교 위젯 아래 '다음 행동' 2패널(진료 전 첫 패널 펼침 · 결제 후 접힘).
+
+    hira_id=True 면 가격 조회 링크에 id="ic-hira" 를 붙여 outbound_hira(GA4) 가 바인딩되게 한다.
+    P3 시범 페이지(p3=True)는 #check 안 인라인 안내 링크(NP_SCOPE_INLINE)가 id 를 가지므로 False.
+    """
     slug = row["slug"]
     flags = row["actions"]
 
     def guide_link(route: str, label: str) -> str:
         return np_link(route, f"../guides/{NP_GUIDE[route]}#{NP_ANCHOR[route]}", label)
 
-    def ext_link(route: str, href: str, label: str) -> str:
-        return np_link(route, href, label, True)
+    def ext_link(route: str, href: str, label: str, el_id: str = "") -> str:
+        a = np_link(route, href, label, True)
+        if el_id:
+            a = a.replace("<a ", f'<a id="{el_id}" ', 1)
+        return a
 
     pre = [f'<section class="{"np-next p3-next" if p3 else "wrap np-next"}" aria-label="비용 확인 방법">',
            '<details data-np-panel="before" open><summary>비용을 문의할 때</summary>',
@@ -574,7 +581,7 @@ def np_next_markup(row: dict, p3: bool = False) -> str:
     pre.append("</details>")
     if "P" in flags:
         pre.append('<p>이 통계에는 의원급이 빠져 있습니다. 공개 대상 병·의원은 심평원에서 조회할 수 있습니다.</p>')
-        pre.append(ext_link("price", NP_PRICE_URL, "병·의원 공개 가격 조회"))
+        pre.append(ext_link("price", NP_PRICE_URL, "병·의원 공개 가격 조회", "ic-hira" if hira_id else ""))
     if "G" in flags or "I" in flags:
         pre.append('<details data-np-panel="paid"><summary>이미 결제했다면</summary>')
         pre.append('<p>최종 영수증과 세부내역서에서 항목명과 부담 구분을 확인하세요.</p>')
@@ -628,8 +635,8 @@ NP_NEXT_SCRIPT = """<script>
       send("np_step_click", "np_route", route);
     }
   });
-  var initial = document.querySelectorAll(".np-next details[data-np-panel][open]");
-  for (var i = 0; i < initial.length; i++) opened(initial[i]);
+  /* A8(P3-01): 처음부터 열려 있는 before 패널은 페이지 로드만으로 보내지 않는다.
+     사용자가 실제로 패널을 여는 toggle 동작이 있을 때만 np_step_open 이 발화한다. */
 })();
 </script>"""
 
@@ -1077,7 +1084,7 @@ P3_SCRIPT = r"""<script>
   if (copyBtn) {
     copyBtn.addEventListener("click", function () {
       var text = listText();
-      var done = function () { toast("체크리스트를 복사했습니다"); };
+      var done = function () { toast("체크리스트를 복사했습니다"); if (typeof window.gtag === "function") window.gtag("event", "np_checklist_copy"); };
       var fallback = function () {
         if (legacyCopy(text)) done();
         else toast("복사하지 못했습니다. 목록을 직접 선택해 복사해 주세요.");
@@ -1543,7 +1550,7 @@ def footer(prefix: str) -> str:
 
 
 NP_SCOPE_INLINE = ('<p class="ic-disclaimer">동네 의원·치과의원·한의원은 이 통계에 없습니다. 의원급 가격은 심평원 '
-                                  f'<a href="{HIRA_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요.</p>')
+                                  f'<a id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요.</p>')
 
 
 def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
@@ -2344,7 +2351,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     p3 = slug in P3_PILOT_SLUGS
     cap_meta = statutory_caps.by_slug(slug)
     cap_reg = statutory_caps.regulation() if cap_meta else None
-    next_html = np_next_markup(row, p3=p3) if is_pilot else ""
+    next_html = np_next_markup(row, p3=p3, hira_id=(not p3)) if is_pilot else ""
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
     hosp_data = load_hosp(slug)
     hosp_html = hosp_section(item, hosp_data, p3_step="②" if p3 else None)
@@ -4884,7 +4891,9 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
    통합 검색(항목·지역·의료기관·항목+지역) · 카테고리 칩 · 섹션 탭 · 가이드 표 안내.
    · 항목(41)·지역(16) 색인은 내장, 병원 색인은 검색창 포커스·입력 시 1회 지연 로드.
    · 검색어·병원명은 서버·URL·GA4 로 보내지 않는다(조건 연결은 sessionStorage 1회 전달).
-   · GA4 는 np_search_use · np_search_click · np_search_empty 3종, 파라미터는 enum 만. */
+   · GA4 는 np_search_use · np_search_click · np_search_empty · np_guide_click 4종, 파라미터는 enum 만.
+   · np_search_click 은 페이지 이동으로 유실되지 않게 sessionStorage handoff 의 enum(result_type)만
+     넘겨 목적 페이지 로드 뒤 1회 전송한다(검색어·병원명은 GA4 로 보내지 않는다). */
 (function () {
   "use strict";
 
@@ -5309,21 +5318,27 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       }
       flushUse();
       if (desc.kind === "region") {
-        trackEvt("np_search_click", { result_type: "region", source: "header" });
-        close();
+        /* 홈에서 고른 지역은 같은 페이지에서 바로 반영·전송한다. 다른 페이지에서 고르면 홈으로
+           이동하므로 enum result_type 만 handoff 로 넘겨 도착 페이지(app.js)에서 1회 전송한다. */
         if (base === "" && window.NP && typeof window.NP.applyRegion === "function" &&
-            window.NP.applyRegion(desc.name)) return;
-        storeHandoff({ sido: desc.name });
+            window.NP.applyRegion(desc.name)) {
+          trackEvt("np_search_click", { result_type: "region", source: "header" });
+          close();
+          return;
+        }
+        storeHandoff({ sido: desc.name, result_type: "region" });
+        close();
         location.href = (base || "./") + "#compare";
         return;
       }
       var payload, href;
       if (desc.kind === "item") {
-        trackEvt("np_search_click", { result_type: desc.region ? "combo" : "item", source: "header" });
-        payload = desc.region ? { slug: desc.slug, sido: desc.region } : { slug: desc.slug };
+        /* 이동 직전에 gtag 를 부르면 배치 전송 전에 페이지가 바뀌어 유실된다(P3-01 A2).
+           목적 페이지가 handoff 를 읽은 뒤 np_search_click 을 1회 보낸다. 검색어 값은 싣지 않는다. */
+        payload = desc.region ? { slug: desc.slug, sido: desc.region, result_type: "combo" }
+                              : { slug: desc.slug, result_type: "item" };
       } else if (desc.kind === "hitem") {
-        trackEvt("np_search_click", { result_type: "hospital", source: "header" });
-        payload = { slug: desc.slug, sido: desc.sido, q: desc.q };
+        payload = { slug: desc.slug, sido: desc.sido, q: desc.q, result_type: "hospital" };
       } else {
         return;
       }
@@ -5400,6 +5415,39 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
   /* ── 카테고리 칩 ───────────────────────────────────────── */
   var chips = document.querySelectorAll(".cat-chip");
   var isHome = !!document.getElementById("item-pages");
+
+  /* ── 관련 가이드 이동 (np_guide_click) ─────────────────
+     가이드 링크를 누르면 곧바로 페이지가 바뀌어 gtag 배치 전송 전에 이벤트가 유실된다.
+     클릭 위치(place enum)만 sessionStorage handoff 에 남기고, 도착한 가이드 페이지에서 1회 전송한다.
+     가이드 경로·제목·검색어는 전송하지 않는다. */
+  var GUIDE_HANDOFF_KEY = "np_guide_handoff";
+  var GUIDE_PLACES = { item_p3_card: 1, item_rel: 1, home_card: 1 };
+  function gaTrack(name, params) {
+    if (typeof window.gtag === "function") window.gtag("event", name, params || {});
+  }
+  try {
+    var guideRaw = sessionStorage.getItem(GUIDE_HANDOFF_KEY);
+    if (guideRaw) {
+      sessionStorage.removeItem(GUIDE_HANDOFF_KEY);
+      var guideH = JSON.parse(guideRaw);
+      if (guideH && guideH.v === 1 && typeof guideH.t === "number" &&
+          new Date().getTime() - guideH.t <= 120000 && has(GUIDE_PLACES, guideH.place)) {
+        gaTrack("np_guide_click", { place: guideH.place });
+      }
+    }
+  } catch (e) {}
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="guides/"]') : null;
+    if (!a) return;
+    var place = "";
+    if (a.classList.contains("p3-calc-card")) place = "item_p3_card";
+    else if (a.classList.contains("ic-rel-link")) place = "item_rel";
+    else if (isHome && (a.classList.contains("guide-card") || a.classList.contains("guide-alt") || a.classList.contains("card"))) place = "home_card";
+    if (!place) return;
+    try {
+      sessionStorage.setItem(GUIDE_HANDOFF_KEY, JSON.stringify({ v: 1, t: new Date().getTime(), place: place }));
+    } catch (err) {}
+  });
   function filterCat(cat) {
     if (!isHome) return;
     for (var i = 0; i < chips.length; i++) {

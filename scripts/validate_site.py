@@ -2058,6 +2058,266 @@ def main(argv: list[str] | None = None) -> int:
     p203["review"] = int(dv["review"]["total"])
     p203["edition"] = dq_calc["dates"]["collected"]
 
+    # ── P3-01: GA4 이용 행동 최소 수정(A안) 회귀 규칙 (2026-12-23) ──────────────
+    # 1) 이벤트 이름 화이트리스트: site/ 의 gtag("event","…")·track("…")·trackEvt("…")·gaTrack("…")·send("…")
+    #    이벤트 이름이 승인 15종 밖이면 error. (총비용 계산기의 track("mri"|"implant"|"hair") 는 도구 enum 이라 제외)
+    # 2) 파라미터 키 화이트리스트: 이벤트 인자 객체의 키는 enum 키 8종뿐. 금지 키(keyword·amount 등)와
+    #    입력값(.value·dataset·getAttribute·textContent)에서 오는 값이 인자에 들어가면 error.
+    # 3) outbound_hira 정합: 리스너가 있는 항목 페이지 40쪽 모두 id="ic-hira" 가 정확히 1개(심평원 npay 링크).
+    # 4) np_step_open: 로드 시 자동 발화(초기 opened 호출) 잔존 금지 — toggle 리스너만.
+    # 5) np_checklist_copy: #p3-copy 가 있는 3쪽에 호출 존재.
+    # 6) np_guide_click: ui.js 에 place enum 3종·handoff 소비·전송 존재, 항목 페이지가 ui.js 를 불러옴.
+    # 7) np_hospital_filter·np_hospital_more: hosp.js 에 존재, 인자에 병원명 입력값(qInput.value) 없음.
+    # 8) np_search_click: ui.js handoff(result_type enum) 저장 + hosp.js·app.js 수신 전송(이동 직전 전송 제거).
+    # 9) privacy.html §3 <code> 이벤트 목록 == 승인 15종, 자동 page_view·scroll 안내, 개정 이력 2026-12-23 갱신.
+    GA_EVENTS_15 = (
+        "quote_compare_start", "quote_compare_result", "outbound_hira", "tool_calc_complete",
+        "hospital_list_filter", "result_copy", "np_search_use", "np_search_click", "np_search_empty",
+        "np_step_open", "np_step_click", "np_hospital_filter", "np_hospital_more",
+        "np_checklist_copy", "np_guide_click",
+    )
+    GA_EVENTS_15_SET = set(GA_EVENTS_15)
+    GA_PARAM_KEYS = {"result_type", "source", "tool", "np_panel", "np_route", "control", "facet", "place"}
+    GA_FORBIDDEN_KEYS = {"keyword", "amount", "q", "query", "hospital", "hp_name", "item", "sido",
+                         "price", "value", "text", "url", "href", "name"}
+    p301 = {"events": set(), "calls": 0, "ic_hira": 0, "checklist": 0, "privacy": 0, "privacy_extra": []}
+
+    def _ga_call_close(text: str, start: int) -> int:
+        """start 는 호출의 '(' 다음 위치. 따옴표를 건너뛰며 짝 맞는 ')' 위치를 찾는다(없으면 -1)."""
+        depth, i, qch = 1, start, ""
+        while i < len(text):
+            c = text[i]
+            if qch:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == qch:
+                    qch = ""
+            elif c in ("\"", "'"):
+                qch = c
+            elif c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    return i
+            i += 1
+        return -1
+
+    def _ga_arg_check(arg: str, rel: str, ev: str):
+        """이벤트 인자 문자열을 검사한다 — 객체 리터럴 키·금지 키·입력값 패턴."""
+        a = arg.strip()
+        if not a:
+            return
+        if a[0] in ("\"", "'"):
+            # send("이벤트", "키", 값) 형태
+            km = re.match(r"[\"']([A-Za-z_][A-Za-z0-9_]*)[\"']", a)
+            key = km.group(1) if km else ""
+            if key and key not in GA_PARAM_KEYS:
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 파라미터 키 '{key}' 가 화이트리스트 밖")
+            rest = a[km.end():] if km else a
+            if re.search(r"\.value\b|\bdataset\b|\bgetAttribute\b|\btextContent\b", rest):
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 파라미터 값이 입력값(화면에서 읽은 값)에서 옴")
+            return
+        if not a.startswith("{"):
+            errors.append(f"[p3-01-ga4] {rel}: {ev} 이벤트 인자가 객체 리터럴이 아님 — 값 직접 전송 금지")
+            return
+        # 짝 맞는 '}' 까지의 객체 본문
+        depth, i, qch = 1, 1, ""
+        while i < len(a) and depth:
+            c = a[i]
+            if qch:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == qch:
+                    qch = ""
+            elif c in ("\"", "'"):
+                qch = c
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            i += 1
+        body = a[1:i - 1] if depth == 0 else a[1:]
+        if re.search(r"\.value\b|\bdataset\b|\bgetAttribute\b|\btextContent\b|\blocation\.", body):
+            errors.append(f"[p3-01-ga4] {rel}: {ev} 파라미터에 입력값(입력창·dataset·화면 텍스트) 패턴이 들어감")
+        # 최상위 쉼표로 나눠 키:값 검사
+        parts, cur, dep2, q2 = [], "", 0, ""
+        for c in body:
+            if q2:
+                cur += c
+                if c == q2:
+                    q2 = ""
+                continue
+            if c in ("\"", "'"):
+                q2 = c
+                cur += c
+            elif c in "{[(":
+                dep2 += 1
+                cur += c
+            elif c in "}]) ":
+                if c in "}])":
+                    dep2 -= 1
+                cur += c
+            elif c == "," and dep2 == 0:
+                parts.append(cur)
+                cur = ""
+            else:
+                cur += c
+        if cur.strip():
+            parts.append(cur)
+        for part in parts:
+            if not part.strip():
+                continue
+            if ":" not in part:
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 파라미터 항목 형식 오류 '{part.strip()[:40]}'")
+                continue
+            k = part.split(":", 1)[0].strip()
+            if k.startswith("["):
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 계산된 키'{k}' 사용 — 리터럴 enum 키만 허용")
+            elif k in GA_FORBIDDEN_KEYS:
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 금지 파라미터 '{k}'")
+            elif k not in GA_PARAM_KEYS:
+                errors.append(f"[p3-01-ga4] {rel}: {ev} 파라미터 키 '{k}' 가 화이트리스트 밖")
+
+    def _ga_scan_text(text: str, rel: str):
+        ga_pats = [
+            re.compile(r"(?:window\.)?gtag\(\s*[\"']event[\"']\s*,\s*[\"']([a-z][a-z0-9_]*)[\"']"),
+            re.compile(r"(?:^|[^\w$.])(?:track|trackEvt|gaTrack)\(\s*[\"']([a-z][a-z0-9_]*)[\"']"),
+            re.compile(r"(?:^|[^\w$.])send\(\s*[\"']([a-z][a-z0-9_]*)[\"']"),
+        ]
+        for pat in ga_pats:
+            for m in pat.finditer(text):
+                name = m.group(1)
+                if rel == "tools/total-cost-calculator.html" and name in ("mri", "implant", "hair"):
+                    continue
+                p301["events"].add(name)
+                p301["calls"] += 1
+                if name not in GA_EVENTS_15_SET:
+                    errors.append(f"[p3-01-ga4] {rel}: 승인 목록 밖 이벤트 이름 '{name}'")
+                close_ = _ga_call_close(text, m.end())
+                rest_ = text[m.end():close_] if close_ > 0 else ""
+                rest_ = rest_.strip()
+                if rest_.startswith(","):
+                    _ga_arg_check(rest_[1:], rel, name)
+
+    # site/ HTML + assets JS 전수 스캔
+    for rel_, t_ in all_txt.items():
+        _ga_scan_text(t_, rel_)
+    js_txt_301: dict[str, str] = {}
+    for jp in sorted((SITE / "assets").glob("*.js")):
+        js_txt_301[jp.name] = jp.read_text(encoding="utf-8")
+        _ga_scan_text(js_txt_301[jp.name], jp.relative_to(SITE).as_posix())
+    missing_ev = sorted(GA_EVENTS_15_SET - p301["events"])
+    if missing_ev:
+        errors.append(f"[p3-01-ga4] 승인 이벤트인데 코드에서 찾지 못함: {missing_ev}")
+    if len(p301["events"] & GA_EVENTS_15_SET) != 15:
+        errors.append(f"[p3-01-ga4] 실제 이벤트 종류 {len(p301['events'] & GA_EVENTS_15_SET)}종 ≠ 15종")
+
+    # 3) outbound_hira ↔ id="ic-hira" 40쪽 정합
+    item_pages = sorted((SITE / "items").glob("*.html"))
+    hira_pages: list[str] = []
+    ic_hira_anchor = re.compile(r"<a\b[^>]*\bid=\"ic-hira\"[^>]*\bhref=\"https://www\.hira\.or\.kr/npay/", re.S)
+    for ip in item_pages:
+        tx_ = ip.read_text(encoding="utf-8")
+        has_listener = ('track("outbound_hira")' in tx_) or ("track('outbound_hira')" in tx_)
+        n_ic = tx_.count('id="ic-hira"')
+        if has_listener:
+            if n_ic != 1:
+                errors.append(f"[p3-01-ga4] items/{ip.name}: outbound_hira 리스너는 있으나 id=\"ic-hira\" 가 {n_ic}개")
+            elif not ic_hira_anchor.search(tx_):
+                errors.append(f"[p3-01-ga4] items/{ip.name}: id=\"ic-hira\" 가 심평원 npay 링크가 아님")
+            else:
+                hira_pages.append(ip.name)
+        elif n_ic:
+            errors.append(f"[p3-01-ga4] items/{ip.name}: outbound_hira 리스너 없이 id=\"ic-hira\" 존재")
+    p301["ic_hira"] = len(hira_pages)
+    if len(hira_pages) != 40:
+        errors.append(f"[p3-01-ga4] outbound_hira 바인딩 항목 페이지 {len(hira_pages)}쪽 ≠ 40쪽")
+
+    # 4) np_step_open 로드 시 자동 발화 제거 + toggle 리스너 유지
+    for rel_, t_ in all_txt.items():
+        if 'send("np_step_open", "np_panel"' in t_:
+            if "details[data-np-panel][open]" in t_:
+                errors.append(f"[p3-01-ga4] {rel_}: np_step_open 로드 시 자동 발화 코드 잔존")
+            if 'addEventListener("toggle"' not in t_ or '.np-next details[data-np-panel]' not in t_:
+                errors.append(f"[p3-01-ga4] {rel_}: np_step_open toggle 리스너 없음")
+
+    # 5) np_checklist_copy — #p3-copy 3쪽
+    for ip in item_pages:
+        tx_ = ip.read_text(encoding="utf-8")
+        if 'id="p3-copy"' in tx_:
+            if "np_checklist_copy" not in tx_:
+                errors.append(f"[p3-01-ga4] items/{ip.name}: #p3-copy 는 있으나 np_checklist_copy 호출 없음")
+            else:
+                p301["checklist"] += 1
+    if p301["checklist"] != 3:
+        errors.append(f"[p3-01-ga4] np_checklist_copy 항목 페이지 {p301['checklist']}쪽 ≠ 3쪽")
+
+    # 6) np_guide_click — ui.js place enum 3종·handoff + 항목 페이지 ui.js 로드
+    ui_tx_301 = js_txt_301.get("ui.js", "")
+    for tok_ in ("np_guide_click", "np_guide_handoff", "item_p3_card", "item_rel", "home_card"):
+        if tok_ not in ui_tx_301:
+            errors.append(f"[p3-01-ga4] assets/ui.js: '{tok_}' 없음")
+    for ip in item_pages:
+        if 'assets/ui.js' not in ip.read_text(encoding="utf-8"):
+            errors.append(f"[p3-01-ga4] items/{ip.name}: assets/ui.js 로드 없음(np_guide_click 불가)")
+
+    # 7) np_hospital_filter·np_hospital_more — hosp.js
+    hsp_tx_301 = js_txt_301.get("hosp.js", "")
+    if "np_hospital_filter" not in hsp_tx_301:
+        errors.append("[p3-01-ga4] assets/hosp.js: np_hospital_filter 없음")
+    if "np_hospital_more" not in hsp_tx_301:
+        errors.append("[p3-01-ga4] assets/hosp.js: np_hospital_more 없음")
+    for facet_ in ("sido", "cl", "code", "name", "reset"):
+        if f'facet: "{facet_}"' not in hsp_tx_301:
+            errors.append(f"[p3-01-ga4] assets/hosp.js: np_hospital_filter facet '{facet_}' 없음")
+    for m_ in re.finditer(r'trackEvt\(\s*["\']np_hospital_filter["\'][^)]*\)', hsp_tx_301):
+        seg_ = m_.group(0)
+        if "qInput" in seg_ or ".value" in seg_:
+            errors.append(f"[p3-01-ga4] assets/hosp.js: np_hospital_filter 인자에 병원명 입력값 포함 '{seg_[:80]}'")
+
+    # 8) np_search_click — 이동 직전 전송 제거 + handoff(result_type enum) 수신 전송
+    for tok_ in ('result_type: "combo"', 'result_type: "item"', 'result_type: "hospital"',
+                 'result_type: "region"'):
+        if tok_ not in ui_tx_301:
+            errors.append(f"[p3-01-ga4] assets/ui.js: np_search_click handoff enum '{tok_}' 없음")
+    if 'trackEvt("np_search_click", { result_type: desc.region' in ui_tx_301:
+        errors.append("[p3-01-ga4] assets/ui.js: np_search_click 이동 직전 전송 코드가 남음")
+    app_tx_301 = js_txt_301.get("app.js", "")
+    if 'track("np_search_click", { result_type: "region", source: "header" })' not in app_tx_301 or 'handed.result_type === "region"' not in app_tx_301:
+        errors.append("[p3-01-ga4] assets/app.js: 지역 검색 handoff np_search_click 수신 전송 없음")
+    if 'trackEvt("np_search_click", { result_type: handed.result_type, source: "header" })' not in hsp_tx_301:
+        errors.append("[p3-01-ga4] assets/hosp.js: 검색 click handoff np_search_click 수신 전송 없음")
+
+    # 9) privacy.html §3 이벤트 목록 100% 일치 + 자동 이벤트 안내 + 개정 이력
+    priv_tx_301 = all_txt.get("privacy.html", "")
+    m3_301 = re.search(r"<h2>3\.[^<]*</h2>(.*?)<h2>4\.", priv_tx_301, re.S)
+    if not m3_301:
+        errors.append("[p3-01-ga4] privacy.html: §3 구간을 찾지 못함")
+    else:
+        s3_301 = m3_301.group(1)
+        codes_301 = set(re.findall(r"<code>([a-z][a-z0-9_]+)</code>", s3_301))
+        ev_codes = {c for c in codes_301 if "_" in c}
+        p301["privacy"] = len(ev_codes & GA_EVENTS_15_SET)
+        miss_priv = sorted(GA_EVENTS_15_SET - ev_codes)
+        extra_priv = sorted(ev_codes - GA_EVENTS_15_SET)
+        if miss_priv:
+            errors.append(f"[p3-01-ga4] privacy.html §3: 실제 이벤트가 목록에 없음 {miss_priv}")
+        if extra_priv:
+            errors.append(f"[p3-01-ga4] privacy.html §3: 승인 15종 밖 이벤트 <code> 존재 {extra_priv}")
+        if "page_view" not in s3_301 or "scroll" not in s3_301:
+            errors.append("[p3-01-ga4] privacy.html §3: 자동 page_view·scroll 안내 없음")
+        p301["privacy_extra"] = extra_priv
+    rev_m = re.search(r'<tr><td style="white-space:nowrap">2026-12-23</td><td>(.*?)</td></tr>', priv_tx_301, re.S)
+    if not rev_m:
+        errors.append("[p3-01-ga4] privacy.html: 개정 이력 2026-12-23 행 없음")
+    else:
+        rv_ = rev_m.group(1)
+        if "15종" not in rv_ or "page_view" not in rv_:
+            errors.append("[p3-01-ga4] privacy.html: 개정 이력 2026-12-23 행에 15종·page_view 갱신 없음")
+
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
     _p0 = _vd.run_checks(
@@ -2098,6 +2358,8 @@ def main(argv: list[str] | None = None) -> int:
           f"수정 완료 {p202['done']}건 · 기간 {p202['oldest']}~{p202['newest']} · 날짜 역순 OK")
     print(f"P2-03 데이터 품질 정보 검사: {p203['cards']}항목 · 수집일 {p203['edition']} · data-dq {p203['keys']}키 · "
           f"치명 0 · 검수 후보 {p203['review']}(비차단) · 한계 {p203['limits']}항목 · 렌더=계산 일치")
+    print(f"P3-01 GA4 검사: 이벤트 {len(p301['events'] & GA_EVENTS_15_SET)}/15종 · 호출 {p301['calls']} · "
+          f"ic-hira {p301['ic_hira']}/40쪽 · 체크리스트 복사 {p301['checklist']}/3쪽 · privacy §3 {p301['privacy']}/15종")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")

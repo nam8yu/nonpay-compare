@@ -39,6 +39,13 @@
   var capBadgeTitle = section.getAttribute("data-hp-badge-title") || "";
 
   var fmt = new Intl.NumberFormat("ko-KR");
+
+  /* GA4 (P3-01 A3/A2) — 파라미터는 enum 값만 보낸다. 병원명 검색어(qInput.value)는 보내지 않는다. */
+  function trackEvt(name, params) {
+    if (typeof window.gtag !== "function") return;
+    if (params) window.gtag("event", name, params);
+    else window.gtag("event", name);
+  }
   var D = null;
   var multi = false;
   var matched = [];
@@ -271,6 +278,11 @@
     }
     // 통합 검색에서 온 조건을 한 번만 적용한다(지역: 시·도 필터, 병원: 병원명 필터).
     var handed = takeHandoff(typeof D.slug === "string" ? D.slug : "");
+    /* P3-01 A2: 검색 결과 클릭으로 넘어온 경우, 이동 직전에 보내지 못한 np_search_click 을
+       도착 페이지에서 1회 보낸다. 담는 값은 enum result_type 뿐이다(검색어·병원명 없음). */
+    if (handed && (handed.result_type === "item" || handed.result_type === "combo" || handed.result_type === "hospital")) {
+      trackEvt("np_search_click", { result_type: handed.result_type, source: "header" });
+    }
     var applied = [], missed = [];
     if (handed) {
       if (typeof handed.sido === "string" && sidoSel) {
@@ -308,14 +320,18 @@
     }
   }
 
-  if (sidoSel) sidoSel.addEventListener("change", function () { render(true); });
-  if (clSel) clSel.addEventListener("change", function () { render(true); });
-  if (codeSel) codeSel.addEventListener("change", function () { render(true); });
+  if (sidoSel) sidoSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "sido" }); render(true); });
+  if (clSel) clSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "cl" }); render(true); });
+  if (codeSel) codeSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "code" }); render(true); });
   if (qInput) {
     qInput.addEventListener("input", function () {
       exactQ = null;   // 직접 고쳐 입력하면 부분 일치 검색으로 돌아간다
       clearTimeout(timer);
-      timer = setTimeout(function () { render(true); }, 120);
+      timer = setTimeout(function () {
+        render(true);
+        /* 입력한 병원명 값은 보내지 않고, '병원명 필터를 썼다'는 enum(facet)만 보낸다. */
+        trackEvt("np_hospital_filter", { facet: "name" });
+      }, 120);
     });
     // 검색어가 주소나 폼으로 나가지 않게 한다(Enter 무시).
     qInput.addEventListener("keydown", function (e) {
@@ -331,9 +347,13 @@
       if (qInput) qInput.value = "";
       exactQ = null;
       render(true);
+      trackEvt("np_hospital_filter", { facet: "reset" });
     });
   }
-  moreBtn.addEventListener("click", function () { render(false); });
+  moreBtn.addEventListener("click", function () {
+    trackEvt("np_hospital_more");
+    render(false);
+  });
 
   if (typeof window.fetch !== "function") {
     fail();

@@ -35,8 +35,11 @@
   function isConverted(it) { return !!(it && has(CONVERTED, it.id) && CONVERTED[it.id]); }
 
   // GA4 이벤트 — 진료 항목명·입력 금액은 파라미터로 보내지 않는다.
-  function track(name) {
-    if (typeof window.gtag === "function") window.gtag("event", name);
+  // params 는 enum 값만 가진 객체여야 한다(P3-01: hospital_list_filter 의 control 등).
+  function track(name, params) {
+    if (typeof window.gtag !== "function") return;
+    if (params) window.gtag("event", name, params);
+    else window.gtag("event", name);
   }
   var quoteStarted = false, quoteTimer = null;
 
@@ -318,6 +321,11 @@
       state.sido = handed.sido;
       state.handoff = true;   // 검색에서 온 지역 조건은 주소에 남기지 않는다
     }
+    /* P3-01 A2: 다른 페이지에서 지역 검색 결과를 눌러 넘어온 경우, 이동 직전에 보내지 못한(유실된)
+       np_search_click 을 도착 페이지에서 1회 보낸다. 담는 값은 enum result_type 뿐이다. */
+    if (handed && handed.result_type === "region") {
+      track("np_search_click", { result_type: "region", source: "header" });
+    }
   }
 
   function writeUrl() {
@@ -407,27 +415,27 @@
       state.quote = null;
       state.variant = null;
       if (el.quote) el.quote.value = "";
-      track("hospital_list_filter");
+      track("hospital_list_filter", { control: "item" });
       render();
       scrollToCompare();
     });
     el.sido && el.sido.addEventListener("change", function () {
       state.sido = el.sido.value;
       state.handoff = false;
-      track("hospital_list_filter");
+      track("hospital_list_filter", { control: "sido" });
       render();
     });
     el.quick && el.quick.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-item]");
-      if (b) pickItem(b.getAttribute("data-item"));
+      if (b) pickItem(b.getAttribute("data-item"), "quick");
     });
     el.table && el.table.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-item]");
-      if (b) pickItem(b.getAttribute("data-item"));
+      if (b) pickItem(b.getAttribute("data-item"), "table");
     });
     el.detail && el.detail.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-item]");
-      if (b) pickItem(b.getAttribute("data-item"));
+      if (b) pickItem(b.getAttribute("data-item"), "related");
     });
     el.region && el.region.addEventListener("click", function (e) {
       var row = e.target.closest("[data-sido]");
@@ -436,7 +444,7 @@
       state.sido = state.sido === s ? "" : s;
       state.handoff = false;
       if (el.sido) el.sido.value = state.sido;
-      track("hospital_list_filter");
+      track("hospital_list_filter", { control: "region" });
       render();
     });
     el.regionToggle && el.regionToggle.addEventListener("click", function () {
@@ -495,13 +503,17 @@
     });
   }
 
-  function pickItem(id) {
+  function pickItem(id, control) {
     if (!has(items, id)) return;
     state.item = id;
     state.quote = null;
     state.variant = null;
     if (el.item) el.item.value = id;
     if (el.quote) el.quote.value = "";
+    /* A6: 퀵버튼·전체 항목 표·같은 분류 항목에서 고른 경로도 hospital_list_filter 로 센다.
+       항목명·지역명 값은 파라미터로 보내지 않는다(control enum 만). */
+    var okControl = control === "quick" || control === "table" || control === "related";
+    if (okControl) track("hospital_list_filter", { control: control });
     render();
     scrollToCompare();
   }

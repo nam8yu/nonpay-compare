@@ -2,7 +2,9 @@
    통합 검색(항목·지역·의료기관·항목+지역) · 카테고리 칩 · 섹션 탭 · 가이드 표 안내.
    · 항목(41)·지역(16) 색인은 내장, 병원 색인은 검색창 포커스·입력 시 1회 지연 로드.
    · 검색어·병원명은 서버·URL·GA4 로 보내지 않는다(조건 연결은 sessionStorage 1회 전달).
-   · GA4 는 np_search_use · np_search_click · np_search_empty 3종, 파라미터는 enum 만. */
+   · GA4 는 np_search_use · np_search_click · np_search_empty · np_guide_click 4종, 파라미터는 enum 만.
+   · np_search_click 은 페이지 이동으로 유실되지 않게 sessionStorage handoff 의 enum(result_type)만
+     넘겨 목적 페이지 로드 뒤 1회 전송한다(검색어·병원명은 GA4 로 보내지 않는다). */
 (function () {
   "use strict";
 
@@ -427,21 +429,27 @@
       }
       flushUse();
       if (desc.kind === "region") {
-        trackEvt("np_search_click", { result_type: "region", source: "header" });
-        close();
+        /* 홈에서 고른 지역은 같은 페이지에서 바로 반영·전송한다. 다른 페이지에서 고르면 홈으로
+           이동하므로 enum result_type 만 handoff 로 넘겨 도착 페이지(app.js)에서 1회 전송한다. */
         if (base === "" && window.NP && typeof window.NP.applyRegion === "function" &&
-            window.NP.applyRegion(desc.name)) return;
-        storeHandoff({ sido: desc.name });
+            window.NP.applyRegion(desc.name)) {
+          trackEvt("np_search_click", { result_type: "region", source: "header" });
+          close();
+          return;
+        }
+        storeHandoff({ sido: desc.name, result_type: "region" });
+        close();
         location.href = (base || "./") + "#compare";
         return;
       }
       var payload, href;
       if (desc.kind === "item") {
-        trackEvt("np_search_click", { result_type: desc.region ? "combo" : "item", source: "header" });
-        payload = desc.region ? { slug: desc.slug, sido: desc.region } : { slug: desc.slug };
+        /* 이동 직전에 gtag 를 부르면 배치 전송 전에 페이지가 바뀌어 유실된다(P3-01 A2).
+           목적 페이지가 handoff 를 읽은 뒤 np_search_click 을 1회 보낸다. 검색어 값은 싣지 않는다. */
+        payload = desc.region ? { slug: desc.slug, sido: desc.region, result_type: "combo" }
+                              : { slug: desc.slug, result_type: "item" };
       } else if (desc.kind === "hitem") {
-        trackEvt("np_search_click", { result_type: "hospital", source: "header" });
-        payload = { slug: desc.slug, sido: desc.sido, q: desc.q };
+        payload = { slug: desc.slug, sido: desc.sido, q: desc.q, result_type: "hospital" };
       } else {
         return;
       }
@@ -518,6 +526,39 @@
   /* ── 카테고리 칩 ───────────────────────────────────────── */
   var chips = document.querySelectorAll(".cat-chip");
   var isHome = !!document.getElementById("item-pages");
+
+  /* ── 관련 가이드 이동 (np_guide_click) ─────────────────
+     가이드 링크를 누르면 곧바로 페이지가 바뀌어 gtag 배치 전송 전에 이벤트가 유실된다.
+     클릭 위치(place enum)만 sessionStorage handoff 에 남기고, 도착한 가이드 페이지에서 1회 전송한다.
+     가이드 경로·제목·검색어는 전송하지 않는다. */
+  var GUIDE_HANDOFF_KEY = "np_guide_handoff";
+  var GUIDE_PLACES = { item_p3_card: 1, item_rel: 1, home_card: 1 };
+  function gaTrack(name, params) {
+    if (typeof window.gtag === "function") window.gtag("event", name, params || {});
+  }
+  try {
+    var guideRaw = sessionStorage.getItem(GUIDE_HANDOFF_KEY);
+    if (guideRaw) {
+      sessionStorage.removeItem(GUIDE_HANDOFF_KEY);
+      var guideH = JSON.parse(guideRaw);
+      if (guideH && guideH.v === 1 && typeof guideH.t === "number" &&
+          new Date().getTime() - guideH.t <= 120000 && has(GUIDE_PLACES, guideH.place)) {
+        gaTrack("np_guide_click", { place: guideH.place });
+      }
+    }
+  } catch (e) {}
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="guides/"]') : null;
+    if (!a) return;
+    var place = "";
+    if (a.classList.contains("p3-calc-card")) place = "item_p3_card";
+    else if (a.classList.contains("ic-rel-link")) place = "item_rel";
+    else if (isHome && (a.classList.contains("guide-card") || a.classList.contains("guide-alt") || a.classList.contains("card"))) place = "home_card";
+    if (!place) return;
+    try {
+      sessionStorage.setItem(GUIDE_HANDOFF_KEY, JSON.stringify({ v: 1, t: new Date().getTime(), place: place }));
+    } catch (err) {}
+  });
   function filterCat(cat) {
     if (!isHome) return;
     for (var i = 0; i < chips.length; i++) {

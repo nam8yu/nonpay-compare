@@ -501,8 +501,8 @@ gtag('config', 'G-460PKM71KB');
       send("np_step_click", "np_route", route);
     }
   });
-  var initial = document.querySelectorAll(".np-next details[data-np-panel][open]");
-  for (var i = 0; i < initial.length; i++) opened(initial[i]);
+  /* A8(P3-01): 처음부터 열려 있는 before 패널은 페이지 로드만으로 보내지 않는다.
+     사용자가 실제로 패널을 여는 toggle 동작이 있을 때만 np_step_open 이 발화한다. */
 })();
 </script>
 <footer class="site-foot">

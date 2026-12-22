@@ -940,7 +940,7 @@ gtag('config', 'G-460PKM71KB');
   if (copyBtn) {
     copyBtn.addEventListener("click", function () {
       var text = listText();
-      var done = function () { toast("체크리스트를 복사했습니다"); };
+      var done = function () { toast("체크리스트를 복사했습니다"); if (typeof window.gtag === "function") window.gtag("event", "np_checklist_copy"); };
       var fallback = function () {
         if (legacyCopy(text)) done();
         else toast("복사하지 못했습니다. 목록을 직접 선택해 복사해 주세요.");
