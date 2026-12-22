@@ -181,18 +181,6 @@ gtag('config', 'G-460PKM71KB');
         같은 MRI도 지역과 병원 규모에 따라 수십만 원 차이가 납니다.
         항목과 지역을 고르면 <strong>시·도 중간값</strong>(코드가 여러 개인 항목은 대표값)과 내 가격의 위치를 바로 보여 드립니다.
       </p>
-      <p class="hero-meta">
-        <span>비급여 <b id="item-count"><!-- HOME_STATIC:item-count -->41<!-- /HOME_STATIC:item-count --></b>개 항목</span>
-        <span>시·도 <b id="sido-count"><!-- HOME_STATIC:sido-count -->16<!-- /HOME_STATIC:sido-count --></b>개</span>
-        <span>의료기관 <b id="hosp-count" title="요양기관 식별코드(ykiho) 기준"><!-- HOME_STATIC:hosp-count -->4,079<!-- /HOME_STATIC:hosp-count --></b>곳</span>
-        <span>신고 자료 <b id="row-count"><!-- HOME_STATIC:row-count -->44,144<!-- /HOME_STATIC:row-count --></b>건</span>
-      </p>
-      <p class="hero-note">의료기관 수는 <strong>요양기관 식별코드(ykiho) 기준</strong>이며, 병원급 이상 의료기관이 신고한 자료입니다. <a href="about.html">자료 소개</a> · <a href="methodology.html">세 가지 날짜와 산출 기준</a></p>
-      <p class="hero-dates" aria-label="세 가지 날짜 구분">
-        <span><b>통계 기준일</b> <span id="std-dates"><!-- HOME_STATIC:stat-dates -->2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stat-dates --></span> <small>항목마다 다름 · 심평원 stdDate</small></span>
-        <span><b>신고 가격 적용일</b> <span id="adt-range"><!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range --></span> <small>병원마다 다름 · 병원별 표 adtFrDd</small></span>
-        <span><b>수집일</b> <span id="collected-date"><!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date --></span> <small>원자료 반영일</small></span>
-      </p>
       <span id="home-hospitals" hidden><!-- HOME_STATIC:hospitals -->4079<!-- /HOME_STATIC:hospitals --></span>
       <span id="home-rows" hidden><!-- HOME_STATIC:rows -->44144<!-- /HOME_STATIC:rows --></span>
       <span id="home-adt-min" hidden><!-- HOME_STATIC:adt-min -->2026-09-03<!-- /HOME_STATIC:adt-min --></span>
@@ -200,20 +188,6 @@ gtag('config', 'G-460PKM71KB');
       <span id="home-collected" hidden><!-- HOME_STATIC:collected-raw -->2026-12-20<!-- /HOME_STATIC:collected-raw --></span>
     </div>
   </section>
-
-  <nav class="quicklinks" aria-label="주요 기능 바로가기">
-    <div class="wrap">
-      <div class="ql-grid">
-        <a class="ql" id="ql-search" href="#site-q">통합 검색</a>
-        <a class="ql" id="ql-hosp" href="items/mri-lumbar.html#hosp">병원별 신고 가격 조회<span class="ql-sub" id="ql-hosp-item" aria-hidden="true">MRI (허리·요천추)</span></a>
-        <a class="ql" href="#compare">지역별 진료비 비교</a>
-        <a class="ql" href="tools/total-cost-calculator.html">총비용 계산기</a>
-        <a class="ql" href="tools/medical-expense-credit.html">의료비 세액공제 계산기</a>
-        <a class="ql" href="#item-pages">주요 비급여 항목</a>
-        <a class="ql" href="guides/">진료비 이용 가이드</a>
-      </div>
-    </div>
-  </nav>
 
   <section class="wrap" id="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" class="sec-title">비급여 항목 비교</h2>
@@ -228,17 +202,11 @@ gtag('config', 'G-460PKM71KB');
           <label for="sido">시·도</label>
           <select id="sido" class="control"><!-- HOME_STATIC:sido-options --><option value="">전국</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="경기">경기</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남광주">전남광주</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option><!-- /HOME_STATIC:sido-options --></select>
         </div>
-        <div class="field field--wide">
-          <label id="quick-label">많이 찾는 항목</label>
-          <div class="quick" id="quick" role="group" aria-labelledby="quick-label"><!-- HOME_STATIC:quick --><button type="button" data-item="dose" aria-pressed="false">도수치료 (1회)</button><button type="button" data-item="mri_spine" aria-pressed="true">MRI (허리·요천추)</button><button type="button" data-item="us_abdomen" aria-pressed="false">복부 초음파 (상복부)</button><button type="button" data-item="implant" aria-pressed="false">임플란트 (1치아)</button><button type="button" data-item="endo_sedation" aria-pressed="false">수면 위내시경 (진정관리료)</button><button type="button" data-item="room_1p" aria-pressed="false">상급병실료 차액 (1인실·1일)</button><button type="button" data-item="shingles" aria-pressed="false">대상포진 예방접종 (1회)</button><button type="button" data-item="cert_diagnosis" aria-pressed="false">진단서 (일반)</button><!-- /HOME_STATIC:quick --></div>
-        </div>
       </div>
       <p class="panel-foot">
         항목과 지역을 고르면 아래 숫자가 바로 바뀝니다. 조건은 주소창에 남아 링크로 공유할 수 있습니다.
       </p>
     </div>
-
-    <div class="summary" id="summary" aria-live="polite"><!-- HOME_STATIC:summary --><div class="stat"><span class="s-label">전국 중간값</span><span class="s-value">480,000원</span><span class="hint">병원급 이상 신고값의 중간</span></div><div class="stat"><span class="s-label">시·도 중간값</span><span class="s-value">16개 지역</span><span class="hint">지역을 고르면 전국과 비교</span></div><div class="stat"><span class="s-label">전국 평균</span><span class="s-value">500,396원</span><span class="hint">평균은 비싼 병원 쪽으로 끌립니다</span></div><div class="stat"><span class="s-label">종별 격차</span><span class="s-value">1.8배</span><span class="hint">상급종합 ↔ 병원</span></div><!-- /HOME_STATIC:summary --></div>
 
     <div class="block block--check">
       <div class="check-left">
@@ -257,6 +225,8 @@ gtag('config', 'G-460PKM71KB');
       </div>
       <div id="quote-result" class="quote-result" aria-live="polite"><!-- HOME_STATIC:quote --><p class="q-lead">MRI (허리·요천추)의 전국 중간값은 <strong>480,000원</strong>입니다. 안내받은 금액을 넣으면 전국 신고 최저 120,000원~전국 신고 최고 995,000원 범위에서 어디쯤인지 전국 중간값 기준으로 표시해 드립니다.</p><div class="q-presets"><button type="button" data-quote="480000">전국 중간값 480,000원</button><button type="button" data-quote="500396">전국 평균 500,396원</button><button type="button" data-quote="995000">전국 최고가 995,000원</button></div><div class="q-gauge" aria-hidden="true"><div class="q-track"><span class="q-zone" style="width:41.1%"></span><span class="q-zone q-zone--high" style="left:41.1%"></span><span class="q-med" style="left:41.1%"></span><span class="q-avg" style="left:43.5%"></span></div><div class="q-scale"><span>전국 신고 최저 <b>120,000원</b></span><span>전국 신고 최고 <b>995,000원</b></span></div><div class="q-legend"><span><i class="lg-med"></i>전국 중간값 480,000원</span><span><i class="lg-avg"></i>전국 평균 500,396원</span></div></div><!-- /HOME_STATIC:quote --></div>
     </div>
+
+    <div class="summary" id="summary" aria-live="polite"><!-- HOME_STATIC:summary --><div class="stat"><span class="s-label">전국 중간값</span><span class="s-value">480,000원</span><span class="hint">병원급 이상 신고값의 중간</span></div><div class="stat"><span class="s-label">시·도 중간값</span><span class="s-value">16개 지역</span><span class="hint">지역을 고르면 전국과 비교</span></div><div class="stat"><span class="s-label">전국 평균</span><span class="s-value">500,396원</span><span class="hint">평균은 비싼 병원 쪽으로 끌립니다</span></div><div class="stat"><span class="s-label">종별 격차</span><span class="s-value">1.8배</span><span class="hint">상급종합 ↔ 병원</span></div><!-- /HOME_STATIC:summary --></div>
 
     <div class="compare-grid">
       <div class="block block--region">
@@ -279,19 +249,51 @@ gtag('config', 'G-460PKM71KB');
       </div>
     </div>
 
-    <div class="block block--detail" id="item-detail"><!-- HOME_STATIC:detail --><div class="detail-grid"><div class="detail-main"><div class="detail-title"><h3>MRI (허리·요천추)</h3><span>영상검사 · 1회 기준</span></div><dl class="kv"><dt>심평원 항목명</dt><dd>자기공명영상진단료(MRI-기본검사)/척추-요천추/일반</dd><dt>통계 기준일</dt><dd>2026. 12. 2.</dd><dt>통계 코드</dt><dd class="code">HE1110000</dd></dl><p class="detail-note">허리 디스크·협착을 볼 때 가장 많이 찍는 검사입니다. 조영제 사용 여부와 병원 규모에 따라 금액이 크게 벌어집니다.</p><div class="related"><span class="related-label">같은 분류 다른 항목</span><div class="quick"><button type="button" data-item="mri_brain">MRI (뇌)</button><button type="button" data-item="mri_neck">MRI (목·경추)</button><button type="button" data-item="us_abdomen">복부 초음파 (상복부)</button><button type="button" data-item="us_thyroid">갑상선 초음파</button><button type="button" data-item="us_breast">유방 초음파 (일반)</button><button type="button" data-item="mri_shoulder">MRI (어깨·견관절)</button><button type="button" data-item="mri_knee">MRI (무릎·슬관절)</button><button type="button" data-item="mra_brain">MRA (뇌혈관)</button><button type="button" data-item="us_breast_detail">유방 정밀초음파</button></div></div></div><aside class="detail-guide"><span class="kicker">이 항목 더 알아보기</span><a class="guide-card" href="guides/mri-cost-guide.html"><span class="g-title">MRI 비용, 무엇이 가격을 가르나</span><span class="g-desc">부위·조영제·종별에 따른 차이와 2026년 지역별 중간값.</span><span class="g-more">가이드 읽기 →</span></a><a class="guide-alt" href="guides/insurance-claim.html"><span>실손보험 청구</span><b>서류와 기한 →</b></a></aside></div><!-- /HOME_STATIC:detail --></div>
+        <div class="field field--wide block--quick">
+          <label id="quick-label">많이 찾는 항목</label>
+          <div class="quick" id="quick" role="group" aria-labelledby="quick-label"><!-- HOME_STATIC:quick --><button type="button" data-item="dose" aria-pressed="false">도수치료 (1회)</button><button type="button" data-item="mri_spine" aria-pressed="true">MRI (허리·요천추)</button><button type="button" data-item="us_abdomen" aria-pressed="false">복부 초음파 (상복부)</button><button type="button" data-item="implant" aria-pressed="false">임플란트 (1치아)</button><button type="button" data-item="endo_sedation" aria-pressed="false">수면 위내시경 (진정관리료)</button><button type="button" data-item="room_1p" aria-pressed="false">상급병실료 차액 (1인실·1일)</button><button type="button" data-item="shingles" aria-pressed="false">대상포진 예방접종 (1회)</button><button type="button" data-item="cert_diagnosis" aria-pressed="false">진단서 (일반)</button><!-- /HOME_STATIC:quick --></div>
+        </div>
 
-    <div class="scope">
-      <strong>이 자료에 대해 알아두실 점</strong>
-      <ul>
-        <li>병원급 이상 의료기관이 신고한 값의 <strong>중간값·평균</strong>입니다. 항목 페이지 아래 ‘병원별 신고 가격’ 표에서 병원별 신고 금액(신고 가격 적용일 <!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range -->, 병원마다 다름)도 볼 수 있습니다.</li>
-        <li>코드가 여러 개인 9개 항목은 코드별 중간값의 중앙값(대표값)을 쓰고 통합 평균은 표시하지 않습니다. 전국 최저·최고는 코드별 신고값 전체의 최저·최고입니다.</li>
-        <li>동네 의원·치과의원·한의원은 원자료에 없습니다. 병원급 통계로 지역 시세를 가늠하는 용도입니다.</li>
-        <li>전국 신고 최저·최고는 전국에서 신고된 값 가운데 가장 낮은 값과 높은 값이라, 특수한 조건의 금액이 섞여 있을 수 있습니다.</li>
-        <li>재료비·마취비·검사비·부가세 포함 여부는 병원마다 다릅니다. 상담할 때 포함 범위를 확인하세요.</li>
-        <li>도수치료는 2026년 7월 1일부터 관리급여로 전환되어, 전환 전 비급여 통계만 참고자료로 표시합니다.</li>
-        <li>표시 금액은 고지의 효력이 없습니다. <strong>실제 금액은 해당 병원 고지가 우선</strong>합니다.</li>
-      </ul>
+    <div class="block block--detail" id="item-detail"><!-- HOME_STATIC:detail --><div class="detail-grid"><div class="detail-main"><div class="detail-title"><h3>MRI (허리·요천추)</h3><span>영상검사 · 1회 기준</span></div><dl class="kv"><dt>심평원 항목명</dt><dd>자기공명영상진단료(MRI-기본검사)/척추-요천추/일반</dd><dt>통계 기준일</dt><dd>2026. 12. 2.</dd><dt>통계 코드</dt><dd class="code">HE1110000</dd></dl><p class="detail-note">허리 디스크·협착을 볼 때 가장 많이 찍는 검사입니다. 조영제 사용 여부와 병원 규모에 따라 금액이 크게 벌어집니다.</p><div class="related"><span class="related-label">같은 분류 다른 항목</span><div class="quick"><button type="button" data-item="mri_brain">MRI (뇌)</button><button type="button" data-item="mri_neck">MRI (목·경추)</button><button type="button" data-item="us_abdomen">복부 초음파 (상복부)</button><button type="button" data-item="us_thyroid">갑상선 초음파</button><button type="button" data-item="us_breast">유방 초음파 (일반)</button><button type="button" data-item="mri_shoulder">MRI (어깨·견관절)</button><button type="button" data-item="mri_knee">MRI (무릎·슬관절)</button><button type="button" data-item="mra_brain">MRA (뇌혈관)</button><button type="button" data-item="us_breast_detail">유방 정밀초음파</button></div></div></div><aside class="detail-guide"><span class="kicker">이 항목 더 알아보기</span><a class="guide-card" href="guides/mri-cost-guide.html"><span class="g-title">MRI 비용, 무엇이 가격을 가르나</span><span class="g-desc">부위·조영제·종별에 따른 차이와 2026년 지역별 중간값.</span><span class="g-more">가이드 읽기 →</span></a><a class="guide-alt" href="guides/insurance-claim.html"><span>실손보험 청구</span><b>서류와 기한 →</b></a></aside></div><!-- /HOME_STATIC:detail --></div>
+  </section>
+
+  <nav class="quicklinks" aria-label="주요 기능 바로가기">
+    <div class="wrap">
+      <div class="ql-grid">
+        <a class="ql" id="ql-search" href="#site-q">통합 검색</a>
+        <a class="ql" id="ql-hosp" href="items/mri-lumbar.html#hosp">병원별 신고 가격 조회<span class="ql-sub" id="ql-hosp-item" aria-hidden="true">MRI (허리·요천추)</span></a>
+        <a class="ql" href="#compare">지역별 진료비 비교</a>
+        <a class="ql" href="tools/total-cost-calculator.html">총비용 계산기</a>
+        <a class="ql" href="tools/medical-expense-credit.html">의료비 세액공제 계산기</a>
+        <a class="ql" href="#item-pages">주요 비급여 항목</a>
+        <a class="ql" href="guides/">진료비 이용 가이드</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="section" aria-labelledby="tcc-band-title">
+    <div class="wrap">
+      <div class="tx-band">
+        <div>
+          <span class="kicker">총비용 계산기</span>
+          <h2 id="tcc-band-title">MRI·임플란트·모발이식, 총액으로 보기</h2>
+          <p>부위·재료·개수를 고르면 심평원 신고 중간값으로 예상 총비용을 계산합니다. 조영제·뼈이식처럼 공개 데이터에 없는 항목은 병원 견적을 더하고, 모발이식은 안내받은 견적 항목을 합산합니다.</p>
+        </div>
+        <a class="tx-band-cta" href="tools/total-cost-calculator.html">총비용 계산기 <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="tx-band-title">
+    <div class="wrap">
+      <div class="tx-band">
+        <div>
+          <span class="kicker">12월 연말정산</span>
+          <h2 id="tx-band-title">낸 병원비, 세금에서 얼마나 돌려받을까</h2>
+          <p>총급여의 3% 문턱과 700만 원 한도, 실손보험금 차감까지 반영해 예상 세액공제액을 바로 계산합니다. 올해 쓴 비급여 진료비도 공제 대상입니다.</p>
+        </div>
+        <a class="tx-band-cta" href="tools/medical-expense-credit.html">의료비 세액공제 계산기 <span aria-hidden="true">→</span></a>
+      </div>
     </div>
   </section>
 
@@ -299,6 +301,18 @@ gtag('config', 'G-460PKM71KB');
     <div class="wrap">
       <h2 id="read-title">숫자를 읽는 세 가지 규칙</h2>
       <p class="sub">같은 항목이라도 기준을 어디에 두느냐에 따라 판단이 달라집니다.</p>
+      <p class="hero-meta">
+        <span>비급여 <b id="item-count"><!-- HOME_STATIC:item-count -->41<!-- /HOME_STATIC:item-count --></b>개 항목</span>
+        <span>시·도 <b id="sido-count"><!-- HOME_STATIC:sido-count -->16<!-- /HOME_STATIC:sido-count --></b>개</span>
+        <span>의료기관 <b id="hosp-count" title="요양기관 식별코드(ykiho) 기준"><!-- HOME_STATIC:hosp-count -->4,079<!-- /HOME_STATIC:hosp-count --></b>곳</span>
+        <span>신고 자료 <b id="row-count"><!-- HOME_STATIC:row-count -->44,144<!-- /HOME_STATIC:row-count --></b>건</span>
+      </p>
+      <p class="hero-note">의료기관 수는 <strong>요양기관 식별코드(ykiho) 기준</strong>이며, 병원급 이상 의료기관이 신고한 자료입니다. <a href="about.html">자료 소개</a> · <a href="methodology.html">세 가지 날짜와 산출 기준</a></p>
+      <p class="hero-dates" aria-label="세 가지 날짜 구분">
+        <span><b>통계 기준일</b> <span id="std-dates"><!-- HOME_STATIC:stat-dates -->2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stat-dates --></span> <small>항목마다 다름 · 심평원 stdDate</small></span>
+        <span><b>신고 가격 적용일</b> <span id="adt-range"><!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range --></span> <small>병원마다 다름 · 병원별 표 adtFrDd</small></span>
+        <span><b>수집일</b> <span id="collected-date"><!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date --></span> <small>원자료 반영일</small></span>
+      </p>
 
       <div class="note">
         <h3>01 · 중간값</h3>
@@ -319,31 +333,17 @@ gtag('config', 'G-460PKM71KB');
           <strong>수집일</strong>은 이 사이트가 원자료를 받아 반영한 날로 <!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date -->입니다.
           비급여 가격은 수시로 바뀌고 병원이 가격을 바꾸면 다음 공개 때 반영되므로, 방문 전에 병원 홈페이지의 ‘비급여 고지’나 원무과에 한 번 더 확인하는 것이 가장 정확합니다.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="tx-band-title">
-    <div class="wrap">
-      <div class="tx-band">
-        <div>
-          <span class="kicker">12월 연말정산</span>
-          <h2 id="tx-band-title">낸 병원비, 세금에서 얼마나 돌려받을까</h2>
-          <p>총급여의 3% 문턱과 700만 원 한도, 실손보험금 차감까지 반영해 예상 세액공제액을 바로 계산합니다. 올해 쓴 비급여 진료비도 공제 대상입니다.</p>
-        </div>
-        <a class="tx-band-cta" href="tools/medical-expense-credit.html">의료비 세액공제 계산기 <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="tcc-band-title">
-    <div class="wrap">
-      <div class="tx-band">
-        <div>
-          <span class="kicker">총비용 계산기</span>
-          <h2 id="tcc-band-title">MRI·임플란트·모발이식, 총액으로 보기</h2>
-          <p>부위·재료·개수를 고르면 심평원 신고 중간값으로 예상 총비용을 계산합니다. 조영제·뼈이식처럼 공개 데이터에 없는 항목은 병원 견적을 더하고, 모발이식은 안내받은 견적 항목을 합산합니다.</p>
-        </div>
-        <a class="tx-band-cta" href="tools/total-cost-calculator.html">총비용 계산기 <span aria-hidden="true">→</span></a>
+      <div class="scope">
+        <strong>이 자료에 대해 알아두실 점</strong>
+        <ul>
+          <li>병원급 이상 의료기관이 신고한 값의 <strong>중간값·평균</strong>입니다. 항목 페이지 아래 ‘병원별 신고 가격’ 표에서 병원별 신고 금액(신고 가격 적용일 <!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range -->, 병원마다 다름)도 볼 수 있습니다.</li>
+          <li>코드가 여러 개인 9개 항목은 코드별 중간값의 중앙값(대표값)을 쓰고 통합 평균은 표시하지 않습니다. 전국 최저·최고는 코드별 신고값 전체의 최저·최고입니다.</li>
+          <li>동네 의원·치과의원·한의원은 원자료에 없습니다. 병원급 통계로 지역 시세를 가늠하는 용도입니다.</li>
+          <li>전국 신고 최저·최고는 전국에서 신고된 값 가운데 가장 낮은 값과 높은 값이라, 특수한 조건의 금액이 섞여 있을 수 있습니다.</li>
+          <li>재료비·마취비·검사비·부가세 포함 여부는 병원마다 다릅니다. 상담할 때 포함 범위를 확인하세요.</li>
+          <li>도수치료는 2026년 7월 1일부터 관리급여로 전환되어, 전환 전 비급여 통계만 참고자료로 표시합니다.</li>
+          <li>표시 금액은 고지의 효력이 없습니다. <strong>실제 금액은 해당 병원 고지가 우선</strong>합니다.</li>
+        </ul>
       </div>
     </div>
   </section>
