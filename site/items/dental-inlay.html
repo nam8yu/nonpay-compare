@@ -227,7 +227,7 @@ gtag('config', 'G-460PKM71KB');
             <td class="num" data-label="평균">311,130원</td>
             <td class="num range" data-label="신고">100,000원 ~ 672,000원</td></tr><tr><th scope="row">도재-세라믹</th><td class="num med">350,000원</td>
             <td class="num" data-label="평균">360,075원</td>
-            <td class="num range" data-label="신고">168,000원 ~ 684,000원</td></tr><tr><th scope="row">CAM 세라믹</th><td class="num med">350,000원</td>
+            <td class="num range" data-label="신고">168,000원 ~ 684,000원</td></tr><tr><th scope="row">도재-CAD/CAM 세라믹</th><td class="num med">350,000원</td>
             <td class="num" data-label="평균">360,077원</td>
             <td class="num range" data-label="신고">168,000원 ~ 800,000원</td></tr><tr><th scope="row">금</th><td class="num med">455,515원</td>
             <td class="num" data-label="평균">491,573원</td>
@@ -246,7 +246,7 @@ gtag('config', 'G-460PKM71KB');
         <div class="ic-fields">
           <div class="field">
             <label for="icv-variant">재료 선택 (필수)</label>
-            <select id="icv-variant" class="control"><option value="">— 재료를 선택하세요 —</option><option value="0">레진 — 전국 중간값 300,000원</option><option value="1">도재-세라믹 — 전국 중간값 350,000원</option><option value="2">CAM 세라믹 — 전국 중간값 350,000원</option><option value="3">금 — 전국 중간값 455,515원</option></select>
+            <select id="icv-variant" class="control"><option value="">— 재료를 선택하세요 —</option><option value="0">레진 — 전국 중간값 300,000원</option><option value="1">도재-세라믹 — 전국 중간값 350,000원</option><option value="2">도재-CAD/CAM 세라믹 — 전국 중간값 350,000원</option><option value="3">금 — 전국 중간값 455,515원</option></select>
           </div>
           <div class="field">
             <label for="icv-amount">병원에서 안내받은 금액</label>
@@ -610,7 +610,7 @@ gtag('config', 'G-460PKM71KB');
 </script>
 <script>
 (function () {
-  var D = {"name": "인레이 (재료별)", "unit": "1개", "variants": [{"name": "레진", "median": 300000, "min": 100000, "max": 672000}, {"name": "도재-세라믹", "median": 350000, "min": 168000, "max": 684000}, {"name": "CAM 세라믹", "median": 350000, "min": 168000, "max": 800000}, {"name": "금", "median": 455515, "min": 150000, "max": 1200000}]};
+  var D = {"name": "인레이 (재료별)", "unit": "1개", "variants": [{"name": "레진", "median": 300000, "min": 100000, "max": 672000}, {"name": "도재-세라믹", "median": 350000, "min": 168000, "max": 684000}, {"name": "도재-CAD/CAM 세라믹", "median": 350000, "min": 168000, "max": 800000}, {"name": "금", "median": 455515, "min": 150000, "max": 1200000}]};
   var sel = document.getElementById("icv-variant");
   var amount = document.getElementById("icv-amount");
   var out = document.getElementById("icv-result");

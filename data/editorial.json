@@ -400,7 +400,7 @@
     "same_basis": false
   },
   "cataract-multifocal": {
-    "label": "조절성 인공수정체 (1개)",
+    "label": "조절성 인공수정체 (다초점·난시교정 등)",
     "unit": "1개",
     "codes": 80,
     "group": "c",

@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import re
@@ -69,7 +70,16 @@ def expected_canonical(rel: str) -> str:
     return SITE_URL + "/" + rel
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="nonpaycheck.com 배포 전 전수 검사")
+    ap.add_argument("--no-review", action="store_true", help="P0-02 검수 후보 CSV/JSON 을 쓰지 않는다")
+    ap.add_argument("--review-out", default="", help="검수 후보 CSV 경로 (기본: ../work/nonpay-p0-02-review-YYYY-MM-DD.csv)")
+    ap.add_argument("--review-json", default="", help="검수 후보 JSON 경로 (기본: CSV 와 같은 이름의 .json)")
+    ap.add_argument("--prev", action="append", default=None, help="[rv-change] 비교할 과거 스냅샷(nonpay.json 형식) — 여러 번 지정 가능")
+    ap.add_argument("--raw", default="", help="원자료 경로 (기본: ../work/hira-hosp-collected.json)")
+    ap.add_argument("--today", default="", help="미래 날짜 기준일 (YYYY-MM-DD, 기본: 오늘 KST)")
+    opts = ap.parse_args(argv)
+
     pages = sorted(p for p in SITE.rglob("*.html"))
     rels = {resolve(p) for p in pages}
     titles: dict[str, str] = {}
@@ -1053,11 +1063,38 @@ def main() -> int:
     cap_stat["data"] += 1
     cap_stat["table_eq"] //= 1
 
+    # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
+    import validate_data as _vd
+    _p0 = _vd.run_checks(
+        ROOT, data=DATA, manifest=manifest,
+        today=(opts.today or None), prev=opts.prev, raw_path=(opts.raw or None),
+    )
+    errors.extend(_p0["errors"])
+    warnings.extend(_p0["warnings"])
+    _p0_review = _p0["review"]
+    _p0_sum = _p0["summary"]
+    _p0_csv = _p0_json = None
+    if not opts.no_review:
+        _p0_csv = Path(opts.review_out) if opts.review_out else (
+            ROOT.parent / "work" / f"nonpay-p0-02-review-{_p0_sum['date']}.csv")
+        _p0_json = Path(opts.review_json) if opts.review_json else _p0_csv.with_suffix(".json")
+        _vd.write_review(_p0_review, _p0_sum, _p0_csv, _p0_json)
+
     print(f"검사 대상 HTML {len(pages)}개 · 사이트맵 URL {len(locs)}개")
     print(f"병원별 표 JSON {len(hosp_files)}개 · 행 {total_rows:,}개(manifest {mt.get('rows', 0):,})")
     print(f"P0-01 고시 상한 검사: 메타 {cap_stat['meta']} · 항목 페이지 {cap_stat['html']} · "
           f"표 행 {cap_stat['table_rows']}(==cap {cap_stat['table_eq']}) · 홈 표 행 {cap_stat['home_rows']} · "
           f"병원 카드 초과 {cap_stat['hosp_cards']} · JS {cap_stat['js']} · 데이터 {cap_stat['data']}")
+    _fr = _p0_sum["fatal"]["by_rule"]
+    print(f"P0-02 데이터 검사: 치명 {len(_p0['errors'])}건 "
+          f"([data-stat] {_fr.get('data-stat', 0)} · [data-cross] {_fr.get('data-cross', 0)} · "
+          f"[data-dup] {_fr.get('data-dup', 0)} · [data-zero] {_fr.get('data-zero', 0)} · "
+          f"[data-date] {_fr.get('data-date', 0)}) · 통계 블록 {_p0_sum['checked']['stat_blocks']} · "
+          f"병원별 행 {_p0_sum['checked']['hosp_rows']:,}")
+    print(f"P0-02 검수 후보 {len(_p0_review)}건 (치명 0) — " +
+          " · ".join(f"{k} {v}" for k, v in _p0_sum["review"]["by_rule"].items()))
+    if _p0_csv:
+        print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
     for e in errors:
         print("  ✗", e)
