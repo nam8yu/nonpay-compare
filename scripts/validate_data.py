@@ -23,7 +23,9 @@ P0-02 데이터 정합성 자동 검증 (치명 · 배포 차단) + 검수 후�
 원자료(/workspace/work/hira-hosp-collected.json)는 없으면 원자료 의존 검사만 건너뛴다(치명 아님).
 --prev 를 주면 [rv-change] 가 그 스냅샷(nonpay.json 형식)만 비교한다. 없으면 아래 스냅샷을
 자동으로 찾아 비교한다: data/nonpay_prev.json · nonpay_new.json · nonpay_add.json ·
-work/nonpay.json.backup-*.json(현재값과 비교), work/clcd_live_*.json+work/sido_live_*.json(재조회).
+data/recheck_*.json(P2-03: 12-20 재조회 경량 파생 스냅샷 — 저장소 안에서 재현).
+저장소 안 재조회 스냅샷이 없을 때만 work/clcd_live_*.json+work/sido_live_*.json(재조회)과
+work/nonpay.json.backup-*.json(현재값과 비교)을 찾는다.
 """
 
 from __future__ import annotations
@@ -666,6 +668,37 @@ def _load_live_snapshots(work: Path):
     return out
 
 
+def _load_repo_recheck(root: Path):
+    """저장소에 커밋된 12-20 재조회 경량 스냅샷(data/recheck_*.json)을 최신 날짜로 읽는다.
+
+    work/ 의 원본(clcd_live_YYYYMMDD.json + sido_live_YYYYMMDD.json)에서 [rv-change] 와
+    최저 null 근거가 쓰는 필드만 추린 파생 파일이다. 저장소만으로 같은 검수 후보 수가 재현된다.
+    """
+    ddir = root / "data"
+    if not ddir.is_dir():
+        return None
+    for f in reversed(sorted(ddir.glob("recheck_*.json"))):
+        obj = _read_json(f)
+        if not isinstance(obj, dict) or obj.get("schema") != 1:
+            continue
+        if not isinstance(obj.get("cl"), dict) or not isinstance(obj.get("sd"), dict):
+            continue
+        date = str(obj.get("date") or "").strip()
+        std_raw = str(obj.get("std_date") or "").replace("-", "")
+        return {
+            "date": date,
+            "cl": obj["cl"],
+            "sd": obj["sd"],
+            # 원본 스냅샷 파일 이름을 그대로 쓴다(근거 문구·출처 표기가 예전과 같아지도록).
+            "cl_name": f"clcd_live_{std_raw or date.replace('-', '')}.json",
+            "sd_name": f"sido_live_{std_raw or date.replace('-', '')}.json",
+            "std_date": std_raw,
+            "source_path": f"data/{f.name}",
+            "repo": True,
+        }
+    return None
+
+
 def _live_min_evidence(it: dict, key: str, live) -> str:
     if not live:
         return ""
@@ -1134,6 +1167,14 @@ def _load_hosp(root: Path, items: list[dict], errors: list[str]) -> dict:
     return out
 
 
+def _src_label(p: Path, root: Path) -> str:
+    """스냅샷 출처 표기 — 저장소 안이면 상대 경로, 밖이면 work/<이름>."""
+    try:
+        return p.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return "work/" + p.name
+
+
 def run_checks(root=Path(__file__).resolve().parent.parent, *, data=None, manifest=None,
                today: str | None = None, prev: list | None = None, raw_path=None) -> dict:
     root = Path(root)
@@ -1176,13 +1217,16 @@ def run_checks(root=Path(__file__).resolve().parent.parent, *, data=None, manife
     # ── 검수 후보 (비차단) ──
     review: list[dict] = []
     item_tuple_yk, tuple_yk = _build_yk_maps(items, hosp, raw)
-    live = _load_live_snapshots(work) if not prev else None
+    # P2-03: 저장소 안 data/recheck_*.json 을 먼저 쓴다. 없을 때만 work/ 원본 스냅샷으로 넘어간다.
+    repo_live = None if prev else _load_repo_recheck(root)
+    live = repo_live if repo_live is not None else (_load_live_snapshots(work) if not prev else None)
+    backup_snaps = sorted(work.glob("nonpay.json.backup-*.json")) if (work.is_dir() and repo_live is None) else []
     auto_sources = {
         "nonpay": [p for p in ([
             root / "data" / "nonpay_prev.json",
             root / "data" / "nonpay_new.json",
             root / "data" / "nonpay_add.json",
-        ] + (sorted(work.glob("nonpay.json.backup-*.json")) if work.is_dir() else [])) if p.exists()],
+        ] + backup_snaps) if p.exists()],
         "live": live,
     }
     _collect_null_min(items, review, today, live)
@@ -1228,8 +1272,10 @@ def run_checks(root=Path(__file__).resolve().parent.parent, *, data=None, manife
             "cap_over_rows": by_rule.get("rv-cap-over", 0),
         },
         "sources": {
-            "nonpay_snapshots": [str(p) for p in prev] if prev else [str(p) for p in auto_sources["nonpay"]],
+            "nonpay_snapshots": [_src_label(Path(p), root) for p in prev] if prev else
+                                 [_src_label(p, root) for p in auto_sources["nonpay"]],
             "live_snapshot": (f"{live['cl_name']} + {live['sd_name']} ({live['date']})" if live and not prev else None),
+            "live_snapshot_path": (live.get("source_path") if live and not prev else None),
         },
     }
     return {"errors": errors, "warnings": warnings, "review": review, "summary": summary}

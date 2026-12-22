@@ -3077,6 +3077,197 @@ def render_correction_log() -> str:
 </section>'''
 
 
+def render_quality_html(report: dict) -> str:
+    """P2-03 — methodology.html §10 ‘데이터 품질 정보’ 자동 렌더 (정적 HTML · 표 0 · 스크립트 0).
+
+    모든 수치는 data-dq="키" 로 표시한다. validate_site [p2-03-quality] 가 같은 report 로
+    재계산한 dq_values 와 1:1 대조한다.
+    """
+    import quality_report as qr
+
+    dq = qr.dq_values(report)
+    raw_ok = bool(report["inputs"].get("raw_cross_checked"))
+    std_rows = report["dates"]["std_counts"]
+
+    def v(key: str) -> str:
+        return f'<span data-dq="{key}">{esc(dq[key])}</span>'
+
+    std_parts = []
+    for date in std_rows:
+        part = f'{date} {v(f"std_count_{date}")}개 항목'
+        if date == report["dates"]["std_max"]:
+            part += f'({v("std_max_items")})'
+        std_parts.append(part)
+    std_parts_html = " · ".join(std_parts)
+
+    if raw_ok:
+        raw_html = ("심평원 병원별 목록 원자료와 코드 집합·공식명·중복을 대조했습니다 "
+                    "(<code>[data-cross]</code>·<code>[data-dup]</code>).")
+    else:
+        raw_html = ("원자료 대조는 이 빌드에서 실행하지 않았습니다(원자료 파일이 없는 환경). "
+                    "데이터 소스 간 대조만 수행했습니다.")
+
+    limits = [
+        ("no-raw-1202-1207",
+         f'통계 응답 {v("std_prev_dates")} 원응답 스냅샷이 없어 원 응답 자체는 재확인하지 못했습니다'
+         '(가공 스냅샷과 12-20 재조회로 간접 확인).'),
+        ("no-hosp-before-1219",
+         '12-19 이전 병원별 목록 스냅샷이 없어 그 이전 병원별 가격 이력은 검증하지 못했습니다.'),
+        ("no-clinic",
+         '의원급 가격은 원자료에 없어 검증 대상이 아닙니다.'),
+        ("no-site-visit",
+         f'개별 병원 고지·현장 대조, 병원 홈페이지 {v("urls")}개 주소의 실제 접속 여부는 확인하지 않았습니다(주소 형식만 확인).'),
+        ("no-individual-review",
+         f'검수 후보 {v("review_total")}건의 개별 진위는 확인하지 않았습니다.'),
+        ("no-recollect-over-threshold",
+         f'임계 초과 변동 {v("change_over_threshold")}건의 재수집·심평원 확인은 하지 않았습니다.'),
+        ("partial-live-compare",
+         '12-20 재조회 비교는 전국(코드별) 중간값과 시·도 수치만 포함하며 종별·평균·병원별 변동은 비교하지 않았습니다.'),
+        ("provisional-thresholds",
+         f'극단값 기준(중간값×{v("extreme_factor")})과 변동 기준(±{v("change_pct")}% 또는 ±{v("change_abs")}원)은 잠정 기준입니다.'),
+        ("small-sample-rule range-only",
+         f'표본 적음 기준({v("small_sample_max")}곳 이하)은 통계적 유의성 검정이 아닌 운영 기준이며, '
+         '병원별 자료는 신고 최저~최고 범위만 제공됩니다(개별 단가·가중치 없음).'),
+        ("unverified-54",
+         '자료 소개(about.html)의 ‘병원별 가격 공개 54개 항목’ 수치는 이번 빌드에서 원 API를 다시 조회해 확인하지 않았습니다.'),
+        ("stddate-definition",
+         '통계 응답의 stdDate 공식 정의는 문서로 확인하지 않았습니다'
+         '(12-20 재조회의 코드별 stdDate가 모두 20261220이어서 응답 시점 성격으로 추정).'),
+        ("no-medical-review",
+         '의료기관·의료인의 의학적 검수·감수는 받지 않았습니다.'),
+    ]
+    limits_html = "\n".join(f'      <li data-limit="{ids}">{text}</li>' for ids, text in limits)
+
+    tiles = f'''  <div class="dq-summary" role="list" aria-label="데이터 품질 요약">
+    <div class="dq-tile" role="listitem">
+      <p class="dq-tile-k">최신 데이터 수집일</p>
+      <p class="dq-tile-v">{v("collected")}</p>
+      <p class="dq-tile-s">통계 기준일 {v("std_min_dot")} ~ {v("std_max_dot")}</p>
+    </div>
+    <div class="dq-tile" role="listitem">
+      <p class="dq-tile-k">전체 항목 · 코드</p>
+      <p class="dq-tile-v">{v("items")}개 · {v("codes")}개</p>
+      <p class="dq-tile-s">단일 {v("single_code_items")}항목 · 복수 {v("multi_code_items")}항목</p>
+    </div>
+    <div class="dq-tile" role="listitem">
+      <p class="dq-tile-k">병원별 신고 데이터</p>
+      <p class="dq-tile-v">{v("hosp_rows")}건</p>
+      <p class="dq-tile-s">고유 의료기관 {v("hospitals_global")}곳</p>
+    </div>
+    <div class="dq-tile" role="listitem">
+      <p class="dq-tile-k">자동 검증 결과</p>
+      <p class="dq-tile-v">치명 {v("fatal_errors")}건</p>
+      <p class="dq-tile-s">검수 후보 {v("review_total")}건 · 비차단</p>
+    </div>
+  </div>'''
+
+    cards = f'''  <div class="dq-grid">
+    <article class="dq-card" aria-labelledby="dq-h-1">
+      <h3 id="dq-h-1"><span class="dq-n" aria-hidden="true">1</span>최신 데이터 수집일</h3>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>최신 수집·반영일</dt><dd><strong>{v("collected")}</strong> (통계 원자료·병원별 신고 가격 모두)</dd></div>
+        <div class="dq-row"><dt>통계 기준일</dt><dd>항목마다 다름 — {std_parts_html}</dd></div>
+        <div class="dq-row"><dt>기준일 범위</dt><dd>{v("std_min")} ~ {v("std_max")}</dd></div>
+        <div class="dq-row"><dt>신고 가격 적용일</dt><dd>{v("adt_min")} ~ {v("adt_max")} (병원·항목마다 다름, {v("adt_distinct")}개 날짜)</dd></div>
+        <div class="dq-row"><dt>수집 내역</dt><dd>통계 응답({v("std_dates_list")})을 {v("collected")} 이번 판으로 통합 반영 · 병원별 신고 가격 {v("collected")} 수집 완료</dd></div>
+        <div class="dq-row"><dt>반영 방식</dt><dd>자동 정기 갱신 아님 — 운영자가 원자료 공개 상황에 맞춰 수동으로 반영</dd></div>
+      </dl>
+    </article>
+
+    <article class="dq-card" aria-labelledby="dq-h-2">
+      <h3 id="dq-h-2"><span class="dq-n" aria-hidden="true">2</span>전체 항목 및 코드 수</h3>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>전체 항목</dt><dd><strong>{v("items")}</strong>개 ({v("categories_count")}개 분류)</dd></div>
+        <div class="dq-row"><dt>전체 코드</dt><dd><strong>{v("codes")}</strong>개 — 단일 코드 {v("single_code_items")}개 항목({v("single_codes")}개 코드) · 복수 코드 {v("multi_code_items")}개 항목({v("multi_codes")}개 코드)</dd></div>
+        <div class="dq-row"><dt>통계 값 묶음</dt><dd>{v("stat_blocks")}개 — 전국 {v("stat_blocks_national")} · 시·도 {v("stat_blocks_sido")} · 종별 {v("stat_blocks_cl")} · 코드별 {v("stat_blocks_variant")}</dd></div>
+        <div class="dq-row"><dt>복수 코드 항목</dt><dd>{v("multi_list")}</dd></div>
+      </dl>
+    </article>
+
+    <article class="dq-card" aria-labelledby="dq-h-3">
+      <h3 id="dq-h-3"><span class="dq-n" aria-hidden="true">3</span>수집 데이터 건수</h3>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>병원별 신고 행</dt><dd><strong>{v("hosp_rows")}</strong>건 (항목별 파일 {v("hosp_files")}개)</dd></div>
+        <div class="dq-row"><dt>고유 의료기관</dt><dd>{v("hospitals_global")}곳 — 요양기관 식별코드(ykiho) 기준, 병원급 이상 (항목별 기관 합계 {v("hospitals_per_item")})</dd></div>
+        <div class="dq-row"><dt>항목×시·도 조합</dt><dd>{v("sido_pairs")}쌍 — 신고 기관 {v("small_sample_max")}곳 이하 ‘표본 적음’ {v("small_pairs")}쌍(1곳 {v("small_1")} · 2곳 {v("small_2")} · 3곳 {v("small_3")})</dd></div>
+        <div class="dq-row"><dt>병원 홈페이지 링크</dt><dd>{v("urls")}건 (http/https 형식 확인)</dd></div>
+        <div class="dq-row"><dt>0원 신고</dt><dd>{v("zero_rows")}건 (금액 대신 ‘병원 확인 필요’로 표시, 행 유지)</dd></div>
+      </dl>
+    </article>
+
+    <article class="dq-card" aria-labelledby="dq-h-4">
+      <h3 id="dq-h-4"><span class="dq-n" aria-hidden="true">4</span>중복 및 금액 검증 결과</h3>
+      <p class="dq-lead">데이터와 표기는 배포 전 자동 검증기로 전수 검사했습니다. <strong>배포를 막는 치명 오류 {v("fatal_errors")}건</strong>입니다.</p>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>치명 5종</dt><dd>[data-stat] {v("fatal_data-stat")} · [data-cross] {v("fatal_data-cross")} · [data-dup] {v("fatal_data-dup")} · [data-zero] {v("fatal_data-zero")} · [data-date] {v("fatal_data-date")}</dd></div>
+        <div class="dq-row"><dt>중복 검사</dt><dd>[data-dup] — 병원별 행 (병원, 코드) 중복 · 항목 간 코드 중복 · 원자료 (요양기관, 코드) 중복 · 한 기관의 병원명 2개 이상을 전수 검사합니다.</dd></div>
+        <div class="dq-row"><dt>금액 범위 검사</dt><dd>통계 {v("stat_blocks")}개 묶음 — 최저 ≤ 중간값 ≤ 최고 · 평균이 최저~최고 안 · 음수 없음: [data-stat] {v("fatal_data-stat")}건</dd></div>
+        <div class="dq-row"><dt>원자료 대조</dt><dd>{raw_html}</dd></div>
+        <div class="dq-row"><dt>사이트 검사</dt><dd>HTML {v("html_pages")}쪽 · 사이트맵 {v("sitemap_urls")}개 URL · 병원별 JSON {v("hosp_files")}개(행 {v("hosp_rows")}건) 대조 — 오류 {v("site_errors")}건 · 경고 {v("site_warnings")}건</dd></div>
+        <div class="dq-row"><dt>검수 후보 9종</dt><dd><strong>{v("review_total")}건</strong> — 배포를 막지 않고 기록해 검토하는 항목이며, <strong>오류로 확정한 것이 아닙니다</strong>.<br>
+          [rv-null-min] {v("review_rv-null-min")} · [rv-zero] {v("review_rv-zero")} · [rv-cap-over] {v("review_rv-cap-over")} · [rv-range] {v("review_rv-range")} · [rv-dup-name] {v("review_rv-dup-name")} · [rv-label] {v("review_rv-label")} · [rv-extreme] {v("review_rv-extreme")} · [rv-change] {v("review_rv-change")}(임계 초과 {v("change_over_threshold")}) · [rv-date-order] {v("review_rv-date-order")}</dd></div>
+      </dl>
+      <details class="dq-detail">
+        <summary>검수 후보 유형별 내역 보기</summary>
+        <ul>
+          <li>통계 최저 null {v("bytype_nullmin")} — 원천 0원 신고: {v("null_min_list")} → 화면 ‘–’</li>
+          <li>0원 신고 {v("bytype_zero")} — {v("zero_list")}</li>
+          <li>고시 상한 초과 {v("bytype_cap")} — {v("cap_over_list")}</li>
+          <li>범위 밖 {v("bytype_range")} — 원자료 범위가 통계 밖 {v("range_raw_outside")} · 통계 중간값이 원자료 범위 밖 {v("range_median_outside")}</li>
+          <li>동일 이름·지역·종별 다른 ykiho {v("bytype_dupname")} — {v("dup_name_text")}</li>
+          <li>극단값 {v("bytype_extreme")} — {v("extreme_list")}</li>
+          <li>이전 수집분 대비 변동 {v("bytype_change")} — {v("change_prev_dates")} {v("change_prev")} · {v("change_live_date")} 재조회 {v("change_live")} (임계 초과 {v("change_over_threshold")}: {v("change_over_text")})</li>
+          <li>표시 라벨 불일치 {v("review_rv-label")} · 적용일 &gt; 기준일 {v("review_rv-date-order")}</li>
+        </ul>
+      </details>
+    </article>
+
+    <article class="dq-card" aria-labelledby="dq-h-5">
+      <h3 id="dq-h-5"><span class="dq-n" aria-hidden="true">5</span>이상값 처리 원칙</h3>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>기본 원칙</dt><dd>요약 카드와 병원별 표의 최저·최고는 병원이 신고한 값 그대로입니다. <strong>이상치를 임의로 제거·보정하지 않습니다.</strong> 이벤트 가격·특수 장비·재료·다른 범위의 검사가 섞일 수 있어 최저·최고만으로 판단하는 것을 권하지 않습니다.</dd></div>
+        <div class="dq-row"><dt>0원 신고</dt><dd>{v("zero_rows")}건 — 무료를 뜻하지 않을 수 있어 금액 대신 ‘병원 확인 필요’로 표시. 행은 지우지 않음</dd></div>
+        <div class="dq-row"><dt>통계 최저 null</dt><dd>{v("review_rv-null-min")}개 묶음 — 원천 0원 신고가 값 없음으로 처리됨 → 화면 ‘–’·‘최저 미공개’</dd></div>
+        <div class="dq-row"><dt>고시 상한 초과</dt><dd>{v("review_rv-cap-over")}행 — 신고 최고액이 상한을 엄격히 초과(&gt;)할 때만 ‘확인 필요’ 배지. 상한 이하 적법·초과 위법 단정 안 함</dd></div>
+        <div class="dq-row"><dt>표본 적음</dt><dd>신고 기관 {v("small_sample_max")}곳 이하 {v("small_pairs")}쌍({v("sido_pairs")}쌍 중) — ‘표본 적음’ 표시</dd></div>
+        <div class="dq-row"><dt>과거 가격</dt><dd>2015~2016년 병원별 자료는 현재 가격으로 오해될 수 있어 미수록</dd></div>
+        <div class="dq-row"><dt>검수 후보</dt><dd>극단값·범위 밖·동명 기관·변동 등 {v("review_total")}건은 탐지·기록만 하며 자동 삭제·합산·보정하지 않습니다. 개별 건의 진위는 병원 고지·심평원 확인 없이 판단하지 않습니다.</dd></div>
+        <div class="dq-row"><dt>잠정 기준</dt><dd>극단값 기준 중간값×{v("extreme_factor")} · 변동 기준 ±{v("change_pct")}% 또는 ±{v("change_abs")}원은 <strong>잠정 기준</strong>이며 최종 승인 전입니다.</dd></div>
+      </dl>
+    </article>
+
+    <article class="dq-card" aria-labelledby="dq-h-6">
+      <h3 id="dq-h-6"><span class="dq-n" aria-hidden="true">6</span>원자료의 제공 범위 및 제한</h3>
+      <dl class="dq-rows">
+        <div class="dq-row"><dt>출처·라이선스</dt><dd>건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700), 공공누리 제1유형(출처표시)</dd></div>
+        <div class="dq-row"><dt>제공 범위</dt><dd>병원급 이상 의료기관만(의원·치과의원·한의원 없음). 자료 소개에 적은 ‘병원별 가격 공개 54개 항목’ 가운데 2015~2016년 자료를 뺀 {v("items")}개 항목·{v("codes")}개 코드(54개 항목 수치는 이번 빌드에서 원 API로 다시 확인하지 않음)</dd></div>
+        <div class="dq-row"><dt>제공 형태</dt><dd>병원별 행은 신고 최저~최고 범위(minPrc~maxPrc)와 신고 가격 적용일만 있으며 개별 단가·가중치는 없음</dd></div>
+        <div class="dq-row"><dt>담기지 않은 값</dt><dd>할인·패키지가 적용된 실제 청구액, 선택항목·추가 비용, 식대·간병비 등 비급여 외 비용. 오픈API에 없는 항목(CT·틀니·백내장 수술 행위 등)은 싣지 않음</dd></div>
+        <div class="dq-row"><dt>제한</dt><dd>표시 금액은 고지의 효력이 없으며 실제 청구액은 해당 병원의 비급여 고지가 우선. 통계 응답과 병원별 목록은 수집 시점·모집단이 달라 범위가 다를 수 있음(검수 후보 {v("review_rv-range")}건). 지역 구분은 2026년 행정구역 기준(광주·전남 ‘전남광주’ 통합)</dd></div>
+      </dl>
+    </article>
+  </div>'''
+
+    return f'''<!-- DATA_QUALITY:START -->
+<section class="dq" id="data-quality" aria-labelledby="dq-title">
+  <h2 id="dq-title">10. 데이터 품질 정보</h2>
+  <p class="dq-intro">이 절의 수치는 빌드할 때 <code>data/nonpay.json</code>·병원별 신고 가격 자료·<code>scripts/validate_data.py</code> 결과에서 자동으로 계산합니다. 최신 수집·반영일 <strong>{v("collected")}</strong> 데이터 판을 {v("validation_run_date")}에 자동 검증한 결과이며, 데이터가 바뀌면 다시 계산됩니다. 이는 데이터·표기의 정합성 검사이고 의료기관·의료인의 의학적 검수·감수가 아닙니다.</p>
+
+{tiles}
+
+{cards}
+
+  <div class="dq-limits" role="note" aria-labelledby="dq-limits-title">
+    <h3 id="dq-limits-title">확인하지 못한 검증(한계)</h3>
+    <ul>
+{limits_html}
+    </ul>
+  </div>
+  <p class="dq-foot">이 결과는 데이터 판(수집·반영일 {v("collected")})에 대해 자동 검증기로 산출했으며, 자료 소개(<a href="about.html">about.html</a>)의 포함 범위와 한계도 함께 확인하세요.</p>
+</section>
+<!-- DATA_QUALITY:END -->'''
+
+
 def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, updated: str,
                published: str = TRUST_PUBLISHED) -> str:
     url = f"{SITE_URL}/{slug}.html"
@@ -3106,7 +3297,13 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
 """ + footer("")
 
 
-def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]:
+def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None = None) -> dict[str, str]:
+    if qrep is None:
+        import quality_report as _qr
+        qrep = _qr.build_quality_report(ROOT, today=REVISION)
+    import quality_report as _qr2
+    dq_vals = _qr2.dq_values(qrep)
+    dq_html = render_quality_html(qrep)
     ht = hosp_totals()
     ss = small_sample_stats(items)
     bn = ss.get("by_n") or {}
@@ -3154,7 +3351,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li><strong>신고 가격 적용일</strong>(<code>adtFrDd</code>) — ‘병원별 신고 가격’ 표에서 각 병원 가격이 적용되는 시작일입니다.
   통계 기준일과 다른 필드이며, 항목과 병원에 따라 {ht['adt_min']}~{ht['adt_max']} 사이의 값이 붙어 있습니다(병원마다 다름).</li>
   <li><strong>수집일</strong> — 이 사이트가 심평원 원자료를 받아 반영한 날짜입니다.
-  이번 판은 통계 {stats_collected or '—'}, 병원별 신고 가격 {ht.get('collected') or '—'}에 수집·반영했습니다.</li>
+  이번 판의 최신 수집·반영일은 <strong>{qrep['dates']['collected']}</strong>입니다 — 통계 {stats_collected or '—'} 판, 병원별 신고 가격 {ht.get('collected') or '—'} 수집 완료.
+  통계는 {std_sentence}으로 항목별로 받았고, 병원별 신고 가격은 2026-12-19과 2026-12-20에 나눠 받아 {ht.get('collected') or '—'}에 완료했습니다.</li>
 </ul>
 <p><strong>반영 방식</strong> — 이 사이트는 자동으로 정기 갱신되지 않으며, 원자료 공개 상황에 맞춰 운영자가 수집 스크립트를 실행해 수동으로 반영합니다.
 공공데이터포털 화면과 첨부 활용가이드의 갱신 주기 표기가 서로 달라, 이 사이트는 특정 주기를 단정하지 않습니다.</p>
@@ -3186,8 +3384,8 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 판단하는 것은 권하지 않습니다.</p>
 
 <h2>6. 병원별 신고 가격 표</h2>
-<p>2026년 12월 19일부터 {ht['items']}개 항목 페이지에 <strong>병원별 신고 가격</strong> 표를 함께 싣습니다
-(2026년 12월 20일 조절성 인공수정체 항목 추가).
+<p>2026년 12월 19일부터 40개 항목 페이지에 <strong>병원별 신고 가격</strong> 표를 싣기 시작했고,
+2026년 12월 20일 조절성 인공수정체 항목을 더해 지금은 {ht['items']}개 항목 페이지에 싣습니다.
 같은 오픈API의 항목별 병원 목록(<code>getNonPaymentItemHospList2</code>)에서 받은 자료로, 병원급 이상 의료기관
 {ht['hospitals']:,}곳이 심평원에 신고한 {ht['rows']:,}건({ht['items']}개 항목·{ht['codes']}개 코드)입니다.
 병원별 <code>minPrc</code>~<code>maxPrc</code> 금액과 신고 가격 적용일(<code>adtFrDd</code>, {ht['adt_min']}~{ht['adt_max']}, 병원·항목마다 다름)을
@@ -3219,7 +3417,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 <h2>8. 확인되지 않은 정보는 싣지 않습니다</h2>
 <p>오픈API에 없는 항목(예: CT, 틀니, 백내장 수술 행위)은 페이지를 만들지 않았습니다. 백내장 수술에 쓰는
 비급여 치료재료인 조절성 인공수정체는 심평원 비급여 분류 ‘치료재료/조절성 인공수정체’ 코드가 통계와
-병원별 목록에 공개되어 있어 41번째 항목으로 싣습니다. 검색 수요가 있어도
+병원별 목록에 공개되어 있어 {len(items)}번째 항목으로 싣습니다. 검색 수요가 있어도
 자료가 없으면 임의 수치를 만들지 않는 것이 이 사이트의 원칙입니다.</p>
 
 <h2>9. 검증 방법</h2>
@@ -3230,8 +3428,10 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li><strong><code>scripts/validate_data.py</code></strong> — 데이터 자체의 이상을 검사합니다. 치명 5종(<code>[data-stat]</code> 통계값 형식·범위, <code>[data-cross]</code> 데이터 소스 간 일치, <code>[data-dup]</code> 중복, <code>[data-zero]</code> 0원 신고 수, <code>[data-date]</code> 날짜)은 오류로 처리해 배포를 막고, 검수 후보 9종(<code>[rv-null-min]</code>, <code>[rv-zero]</code>, <code>[rv-cap-over]</code>, <code>[rv-range]</code>, <code>[rv-dup-name]</code>, <code>[rv-label]</code>, <code>[rv-extreme]</code>, <code>[rv-change]</code>, <code>[rv-date-order]</code>)은 배포를 막지 않고 별도로 기록해 검토합니다.</li>
   <li><strong>문장 확인</strong> — 페이지의 문장은 운영자(비의료인)가 직접 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않습니다.</li>
 </ul>
-<p>검수 후보의 건수와 처리 결과는 수집 시점과 데이터에 따라 달라지므로 이 페이지에 고정하지 않습니다.
-이 검증은 데이터 정합성 검사이며, 진료의 적정성이나 의학적 판단을 검증하지 않습니다.</p>
+<p>이 검증은 데이터 정합성 검사이며, 진료의 적정성이나 의학적 판단을 검증하지 않습니다.
+이번 판의 자동 검증 결과(치명 오류·검수 후보 건수, 유형별 내역, 확인하지 못한 검증)는 아래 ‘10. 데이터 품질 정보’ 절에 빌드할 때마다 다시 계산해 싣습니다.</p>
+
+{dq_html}
 
 <p class="ic-links-inline"><a href="corrections.html">오류를 발견하셨나요? 정정 요청</a> ·
 <a href="editorial-policy.html">편집 원칙</a></p>
@@ -3267,7 +3467,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li><code>validate_site.py</code>가 금액·표 수치와 데이터의 일치, 깨진 링크, GA4 태그 누락, canonical·제목 오류, 구조화 데이터, 고시 상한 표시 등을 전수 확인합니다. 오류가 있으면 배포하지 않습니다.</li>
   <li>문장은 운영자(비의료인)가 직접 읽어 사실과 표현을 확인합니다. 확인되지 않은 추정은 넣지 않으며, 의료기관·의료인의 의학적 검수·감수를 받지 않습니다.</li>
 </ol>
-<p>검증 방법과 규칙의 전체 내용은 <a href="methodology.html">산출 기준</a>의 ‘검증 방법’ 절에 정리했습니다.</p>
+<p>검증 방법과 규칙의 전체 내용은 <a href="methodology.html">산출 기준</a>의 ‘검증 방법’ 절에, 이번 판의 수집·검증 수치(최신 수집·반영일 <span data-dq="collected">__DQ_COLLECTED__</span> · 치명 <span data-dq="fatal_errors">__DQ_FATAL__</span>건 · 검수 후보 <span data-dq="review_total">__DQ_REVIEW__</span>건, 비차단)는 <a href="methodology.html#data-quality">데이터 품질 정보</a> 절에 정리했습니다.</p>
 
 <h2>4. 특정 병원 추천·알선이 아닙니다</h2>
 <p>이 사이트에는 병원별 순위, 평점, 추천, 예약 연결이 없습니다. 의료법 제27조는 환자를 특정 의료기관에
@@ -3293,6 +3493,10 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 <a href="corrections.html">정정 요청</a></p>
 """
 
+    editorial = (editorial
+                 .replace("__DQ_COLLECTED__", esc(dq_vals["collected"]))
+                 .replace("__DQ_FATAL__", esc(dq_vals["fatal_errors"]))
+                 .replace("__DQ_REVIEW__", esc(dq_vals["review_total"])))
     log_html = render_correction_log()
     corrections = f"""
 <p>이 사이트의 숫자는 공공데이터에서 자동으로 계산되지만, 표시 과정에서 오류가 생길 수 있습니다.
@@ -3697,6 +3901,7 @@ def update_about(items: list[dict], std: str, meta: dict) -> None:
     # 세 가지 날짜(통계 기준일·신고 가격 적용일·수집일) — 모두 데이터에서 계산해 마커 사이에 넣는다.
     std_dates = sorted({it.get("standard_date") for it in items if it.get("standard_date")})
     std_txt = " · ".join(dot(d) for d in std_dates)
+    collected = max([x for x in (meta.get("generated_date"), ht.get("collected")) if x] or [""])
     about_dates = (
         '<p>\n'
         '        심평원이 공개하는 원자료는 갱신될 수 있으며, 이 사이트의 숫자는 운영자가 수집 스크립트를 실행해 반영한 시점의 스냅샷입니다.\n'
@@ -3705,8 +3910,9 @@ def update_about(items: list[dict], std: str, meta: dict) -> None:
         f'항목별 통계의 기준일로, 이번 판은 {std_txt}(항목마다 다름)입니다. 홈에는 항목별 범위를, 항목 페이지에는 그 항목의 통계 기준일을 표시합니다.\n'
         '        <strong>신고 가격 적용일</strong>(<code>adtFrDd</code>)은 ‘병원별 신고 가격’ 표의 각 병원 가격이 적용되는 '
         f"시작일입니다({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름).\n"
-        '        <strong>수집일</strong>은 이 사이트가 원자료를 받아 반영한 날짜입니다'
-        f"(통계 {meta.get('generated_date') or '—'}, 병원별 신고 가격 {ht.get('collected') or '—'}).\n"
+        '        <strong>수집일</strong>은 이 사이트가 원자료를 받아 반영한 날짜로, 최신 수집·반영일은 '
+        f"{collected}(통계 {meta.get('generated_date') or '—'} 판 · 병원별 신고 가격 {ht.get('collected') or '—'} 수집 완료)입니다. "
+        f'통계는 {std_txt} 응답(항목마다 다름)을 {collected} 판으로 통합 반영했고, 병원별 신고 가격은 2026-12-19과 2026-12-20에 나눠 받았습니다.\n'
         '        비급여 가격은 병원이 바꾸면 다음 공개 때 반영되므로, 방문 전에 병원 고지로 한 번 더 확인하시길 권합니다.\n'
         '      </p>'
     )
@@ -4321,11 +4527,18 @@ def update_hospital_type_price(items: list[dict], sidos: list[str], std: str) ->
 
 
 # ── llms.txt (GEO 보조 파일) ──────────────────────────────────────────
-def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
+def write_llms_txt(items: list[dict], sidos: list[str], std: str, qrep: dict | None = None) -> None:
     """llms.txt — H1·요약·마크다운 링크 형식을 지킨다(링크 없는 파일은 Lighthouse 감사에서 걸린다)."""
     root = SITE_URL + "/"
     ht = hosp_totals()
     ht["stats_collected"] = stats_collected_date()
+    dq_line = ""
+    if qrep is not None:
+        import quality_report as _qr
+        _dq = _qr.dq_values(qrep)
+        dq_line = (f"- 데이터 품질({_dq['collected']} 판): 최신 수집·반영일 {_dq['collected']} · 항목 {_dq['items']}개·코드 {_dq['codes']}개 · "
+                   f"병원별 신고 {_dq['hosp_rows']}건({_dq['hospitals_global']}곳) · 자동 검증 치명 {_dq['fatal_errors']}건 · "
+                   f"검수 후보 {_dq['review_total']}건(비차단) · 상세는 {root}methodology.html#data-quality")
     lines = [
         "# 진료비 지도 (nonpaycheck.com)",
         "",
@@ -4368,6 +4581,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
         "- 운영: 비의료인(개인)이 운영하는 정보 사이트이며, 의료기관·의료인이 아니고 의료기관·의료인의 검수·감수를 받지 않았습니다.",
         "- 편집 원칙: 공공데이터(건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API 15001700, 공공누리 제1유형)만 사용하고 추정치·후기를 섞지 않습니다.",
         "- 검증: 배포 전 validate_site.py(금액·표 수치·링크·구조화 데이터·고시 상한 표시 등)와 validate_data.py(치명 5종·검수 후보 9종)를 실행합니다. 이는 의학적 검수가 아닙니다.",
+        dq_line,
         f"- 정정: 오류는 [정정 요청]({root}corrections.html) 안내에 따라 이메일 {EMAIL}로 접수하며, 접수 확인은 영업일 3일 이내에 1차 회신합니다.",
         "",
         "## 항목별 전국 중간값(대표값)",
@@ -5432,6 +5646,9 @@ def main() -> int:
     for slug, html_text in trust.items():
         (SITE / f"{slug}.html").write_text(html_text, encoding="utf-8")
 
+    import quality_report
+    qrep = quality_report.write_quality_report(ROOT, today=REVISION)
+
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
     update_total_cost_calculator(items)
     update_home(items)
@@ -5439,7 +5656,7 @@ def main() -> int:
     update_home_static(items, data["meta"])
     update_about(items, std, data["meta"])
     update_hospital_type_price(items, sidos, std)
-    write_llms_txt(items, sidos, std)
+    write_llms_txt(items, sidos, std, qrep)
     write_search_index(items)
     write_ui_js(items, sidos)
     update_footers()

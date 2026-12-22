@@ -84,7 +84,8 @@ def main() -> int:
         for rel, ver in versions.items():
             name = re.escape(Path(rel).name)
             new = Path(hashed_rel(rel, ver)).name
-            out = re.sub(rf'{name}(\?v=[^"\']*)?', new, out)
+            # 뒤에 글자·숫자가 붙으면(예: 안내 문구 속 ‘nonpay.json’) 바꾸지 않는다 — 자산 파일명만 해시로 바꾼다.
+            out = re.sub(rf'{name}(?![A-Za-z0-9])(\?v=[^"\']*)?', new, out)
         if out != text:
             html.write_text(out, encoding="utf-8")
 

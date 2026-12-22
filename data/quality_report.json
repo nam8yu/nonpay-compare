@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "data_edition": "2026-12-20",
+  "validation_run_date": "2026-12-23",
+  "inputs": {
+    "nonpay_sha256": "03ab4d279213ba3f9bcb46025766dbbd18819fdcbd889bc299d66d631afe8542",
+    "manifest_sha256": "92460af4829572a47365b818bfcd63d1093e1da3705ea57a0dac717b2b13758d",
+    "hosp_files": 41,
+    "snapshots": [
+      "data/nonpay_prev.json",
+      "data/nonpay_new.json",
+      "data/nonpay_add.json",
+      "data/recheck_20261220.json"
+    ],
+    "live_snapshot": "data/recheck_20261220.json",
+    "raw_cross_checked": true
+  },
+  "dates": {
+    "collected": "2026-12-20",
+    "std_counts": {
+      "2026-12-02": 20,
+      "2026-12-07": 20,
+      "2026-12-20": 1
+    },
+    "std_min": "2026-12-02",
+    "std_max": "2026-12-20",
+    "std_max_items": [
+      "조절성 인공수정체 (다초점·난시교정 등)"
+    ],
+    "adt_min": "2026-09-03",
+    "adt_max": "2026-11-30",
+    "adt_distinct": 56
+  },
+  "counts": {
+    "items": 41,
+    "codes": 168,
+    "categories": 10,
+    "single_code_items": 32,
+    "single_codes": 32,
+    "multi_code_items": 9,
+    "multi_codes": 136,
+    "stat_blocks": {
+      "total": 913,
+      "national": 41,
+      "sido": 622,
+      "cl": 114,
+      "variant": 136
+    },
+    "sido_pairs": 622,
+    "small_pairs": 80,
+    "small_by_n": {
+      "1": 33,
+      "2": 26,
+      "3": 21
+    },
+    "hosp_files": 41,
+    "hosp_rows": 44144,
+    "hospitals_global": 4079,
+    "hospitals_per_item": 38014,
+    "urls": 31844,
+    "zero_rows": 4
+  },
+  "validation": {
+    "site": {
+      "errors": 0,
+      "warnings": 0,
+      "html_pages": 64,
+      "sitemap_urls": 63
+    },
+    "data": {
+      "fatal": {
+        "errors": 0,
+        "by_rule": {
+          "data-stat": 0,
+          "data-cross": 0,
+          "data-dup": 0,
+          "data-zero": 0,
+          "data-date": 0
+        }
+      },
+      "review": {
+        "total": 289,
+        "by_rule": {
+          "rv-null-min": 8,
+          "rv-zero": 4,
+          "rv-cap-over": 61,
+          "rv-range": 16,
+          "rv-dup-name": 10,
+          "rv-label": 0,
+          "rv-extreme": 180,
+          "rv-change": 10,
+          "rv-date-order": 0
+        },
+        "by_type": {
+          "0원 신고 가격": 4,
+          "2026-12-20 재조회 대비 변동": 5,
+          "고시 상한 초과(확인 필요 표시 대상)": 61,
+          "극단값(시도 통계)": 124,
+          "극단값(종별 통계)": 28,
+          "극단값(코드 통계)": 7,
+          "극단값(항목 전국통계)": 21,
+          "동일 이름·지역·종별 다른 ykiho(중복 표시 가능)": 10,
+          "원자료 범위가 통계 최저·최고 범위 밖": 15,
+          "이전 수집분 대비 변동(2026-12-02 → 2026-12-07)": 5,
+          "통계 중간값이 원자료 범위 밖": 1,
+          "통계 최저 null(원천 0원 신고)": 8
+        },
+        "change_over_threshold": 2,
+        "change_total": 10
+      },
+      "checked": {
+        "stat_blocks": 913,
+        "hosp_rows": 44144,
+        "raw_loaded": true,
+        "zero_rows": 4,
+        "cap_over_rows": 61
+      }
+    }
+  },
+  "breakdowns": {
+    "multi_code_list": [
+      [
+        "임플란트 (1치아)",
+        7
+      ],
+      [
+        "대상포진 예방접종 (1회)",
+        3
+      ],
+      [
+        "독감(인플루엔자) 예방접종 (1회)",
+        14
+      ],
+      [
+        "폐렴구균 예방접종 (1회)",
+        4
+      ],
+      [
+        "드림렌즈 (각막교정렌즈)",
+        11
+      ],
+      [
+        "A형간염 예방접종 (1회)",
+        9
+      ],
+      [
+        "수두 예방접종 (1회)",
+        4
+      ],
+      [
+        "인레이 (재료별)",
+        4
+      ],
+      [
+        "조절성 인공수정체 (다초점·난시교정 등)",
+        80
+      ]
+    ],
+    "cap_over_by_item": {
+      "채용신체검사서 (일반)": 41,
+      "영문 진단서": 12,
+      "상해진단서 (3주 이상)": 6,
+      "진단서 (일반)": 2
+    },
+    "null_min_by_item": {
+      "진단서 (일반)": 4,
+      "상급병실료 차액 (3인실·1일)": 2,
+      "약침술 (경혈)": 2
+    },
+    "zero_by_item": {
+      "진단서 (일반)": 2,
+      "상급병실료 차액 (3인실·1일)": 1,
+      "약침술 (경혈)": 1
+    },
+    "range_raw_outside": 15,
+    "range_median_outside": 1,
+    "extreme_by_scope": {
+      "시·도": 124,
+      "종별": 28,
+      "항목 전국": 21,
+      "코드별": 7
+    },
+    "dup_name_groups": [
+      {
+        "name": "서울제일병원",
+        "ykiho": 2,
+        "items": 10
+      }
+    ],
+    "change_prev": 5,
+    "change_live": 5,
+    "change_over_rows": [
+      {
+        "item": "약침술 (경혈)",
+        "region": "제주",
+        "field": "median",
+        "from": 15000,
+        "to": 10000,
+        "pct": -33.33
+      },
+      {
+        "item": "약침술 (경혈)",
+        "region": "제주",
+        "field": "max",
+        "from": 20000,
+        "to": 10000,
+        "pct": -50.0
+      }
+    ],
+    "thresholds": {
+      "extreme_factor": 5,
+      "change_pct": 20.0,
+      "change_abs": 10000,
+      "small_sample_max": 3,
+      "provisional": true
+    }
+  },
+  "limitations": [
+    "no-raw-1202-1207",
+    "no-hosp-before-1219",
+    "no-clinic",
+    "no-site-visit",
+    "no-individual-review",
+    "no-recollect-over-threshold",
+    "no-medical-review",
+    "partial-live-compare",
+    "unverified-54",
+    "provisional-thresholds",
+    "small-sample-rule",
+    "range-only",
+    "stddate-definition"
+  ]
+}

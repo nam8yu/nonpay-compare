@@ -1666,7 +1666,8 @@ def main(argv: list[str] | None = None) -> int:
                              "[data-stat]", "[data-cross]", "[data-dup]", "[data-zero]", "[data-date]",
                              "[rv-null-min]", "[rv-zero]", "[rv-cap-over]", "[rv-range]", "[rv-dup-name]",
                              "[rv-label]", "[rv-extreme]", "[rv-change]", "[rv-date-order]",
-                             "치명 5종", "검수 후보 9종", P201_HIRA),
+                             "치명 5종", "검수 후보 9종", P201_HIRA,
+                             'id="data-quality"', "10. 데이터 품질 정보", "확인하지 못한 검증"),
         "editorial-policy.html": ("<h1>편집 원칙</h1>", "먼저 밝힙니다", "의학적으로 검수·감수한 사이트가 아닙니다",
                                   "<h2>3. 데이터 검수 절차", "validate_data.py", "validate_site.py",
                                   "현재 게재 중인 광고", "영업일 3일 이내", "비의료인(개인)"),
@@ -1900,6 +1901,163 @@ def main(argv: list[str] | None = None) -> int:
                 p202["oldest"], p202["newest"] = ds_[0], ds_[-1]
                 p202["done"] = sum(1 for e_ in entries_ if e_.get("status") == "수정 완료")
 
+    # ── P2-03: 데이터 품질 정보(data/quality_report.json 단일 원천 · methodology.html #data-quality 렌더) ──
+    # 1) 마커 쌍 1개·#data-quality·‘10. 데이터 품질 정보’·6대 항목 카드 순서·<table> 0·<script> 0
+    # 2) 재계산 report == data/quality_report.json · HTML data-dq 키 텍스트 == dq_values (3자 일치)
+    # 3) 정직성 문구·금지 표현 0·한계 id 매핑·원자료 대조 플래그 일치·스냅샷 결정론·editorial 링크·llms 1줄
+    import quality_report as _qr
+    p203 = {"cards": 0, "keys": 0, "limits": 0, "review": 0, "edition": ""}
+    DQ_START = "<!-- DATA_QUALITY:START -->"
+    DQ_END = "<!-- DATA_QUALITY:END -->"
+    meth_tx = all_txt.get("methodology.html", "")
+    ed_tx = all_txt.get("editorial-policy.html", "")
+    dq_region = ""
+    if meth_tx.count(DQ_START) != 1 or meth_tx.count(DQ_END) != 1:
+        errors.append("[p2-03-quality] methodology.html: DATA_QUALITY 마커가 정확히 한 쌍이 아님")
+    else:
+        dm_s = meth_tx.find(DQ_START)
+        dm_e = meth_tx.find(DQ_END)
+        if not (0 <= dm_s < dm_e):
+            errors.append("[p2-03-quality] methodology.html: DATA_QUALITY:START/END 순서 오류")
+        else:
+            dq_region = meth_tx[dm_s + len(DQ_START):dm_e]
+    if 'id="data-quality"' not in dq_region:
+        errors.append("[p2-03-quality] methodology.html: #data-quality 섹션 없음")
+    if '<h2 id="dq-title">10. 데이터 품질 정보</h2>' not in dq_region:
+        errors.append("[p2-03-quality] methodology.html: ‘10. 데이터 품질 정보’ 제목 없음")
+    if "<table" in dq_region.lower():
+        errors.append("[p2-03-quality] methodology.html: 마커 안에 <table> 사용")
+    if "<script" in dq_region.lower():
+        errors.append("[p2-03-quality] methodology.html: 마커 안에 <script> 사용")
+    for bad_ in ("None", "undefined", "TODO", "???", "미확인"):
+        if bad_ in dq_region:
+            errors.append(f"[p2-03-quality] methodology.html: 마커 안 금지 문자열 '{bad_}'")
+    for bad_ in ("검수 완료", "검증 완료", "이상 없음", "문제 없음", "모두 확인", "오류 없음",
+                 "데이터 무결성 보장", "고정하지 않습니다"):
+        if bad_ in dq_region:
+            errors.append(f"[p2-03-quality] methodology.html: 마커 안 금지 표현 '{bad_}'")
+    if "고정하지 않습니다" in meth_tx:
+        errors.append("[p2-03-quality] methodology.html: 기존 충돌 문구('고정하지 않습니다') 잔존")
+    DQ_CARDS = ["최신 데이터 수집일", "전체 항목 및 코드 수", "수집 데이터 건수",
+                "중복 및 금액 검증 결과", "이상값 처리 원칙", "원자료의 제공 범위 및 제한"]
+    card_heads: list[str] = []
+    for m_ in re.finditer(r'<article class="dq-card"[^>]*>\s*<h3[^>]*>(.*?)</h3>', dq_region, re.S):
+        t_ = re.sub(r"<[^>]+>", "", m_.group(1))
+        t_ = re.sub(r"^\s*\d+\s*", "", t_).strip()
+        card_heads.append(t_)
+    p203["cards"] = len(card_heads)
+    if card_heads != DQ_CARDS:
+        errors.append(f"[p2-03-quality] methodology.html: 6대 항목 카드 제목/순서 불일치 {card_heads}")
+    ids_m = re.findall(r'\sid="([^"]+)"', meth_tx)
+    dup_m = sorted({i for i in ids_m if ids_m.count(i) > 1})
+    if dup_m:
+        errors.append(f"[p2-03-quality] methodology.html: 중복 id {dup_m}")
+
+    dm_iso = re.search(r'"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"', meth_tx)
+    rev_iso = dm_iso.group(1) if dm_iso else datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+    dq_calc = _qr.build_quality_report(ROOT, today=rev_iso)
+    dq_file = _qr.load_report(ROOT)
+    if dq_file is None:
+        errors.append("[p2-03-quality] data/quality_report.json 없음")
+    else:
+        if dq_file.get("schema") != 1:
+            errors.append(f"[p2-03-quality] data/quality_report.json: schema {dq_file.get('schema')!r} ≠ 1")
+        diffs_ = _qr.diff_reports(dq_calc, dq_file)
+        if diffs_:
+            errors.append(f"[p2-03-quality] data/quality_report.json ≠ 재계산 ({len(diffs_)}건) 예 {diffs_[:3]}")
+    dq_vals = _qr.dq_values(dq_calc)
+    dq_seen: dict[str, int] = {}
+    for m_ in re.finditer(r'data-dq="([^"]+)"[^>]*>([^<]*)<', dq_region):
+        key_, val_ = m_.group(1), html.unescape(m_.group(2)).strip()
+        dq_seen[key_] = dq_seen.get(key_, 0) + 1
+        if key_ not in dq_vals:
+            errors.append(f"[p2-03-quality] methodology.html: report 에 없는 data-dq 키 '{key_}'")
+        elif val_ != dq_vals[key_]:
+            errors.append(f"[p2-03-quality] methodology.html: data-dq '{key_}' 렌더 {val_!r} ≠ report {dq_vals[key_]!r}")
+    missing_ = sorted(set(dq_vals) - set(dq_seen))
+    if missing_:
+        errors.append(f"[p2-03-quality] methodology.html: data-dq 누락 키 {missing_[:8]}")
+    p203["keys"] = len(dq_seen)
+    ed_seen = 0
+    for m_ in re.finditer(r'data-dq="([^"]+)"[^>]*>([^<]*)<', ed_tx):
+        key_, val_ = m_.group(1), html.unescape(m_.group(2)).strip()
+        ed_seen += 1
+        if key_ not in dq_vals:
+            errors.append(f"[p2-03-quality] editorial-policy.html: report 에 없는 data-dq 키 '{key_}'")
+        elif val_ != dq_vals[key_]:
+            errors.append(f"[p2-03-quality] editorial-policy.html: data-dq '{key_}' 렌더 {val_!r} ≠ report {dq_vals[key_]!r}")
+    if 'href="methodology.html#data-quality"' not in ed_tx:
+        errors.append("[p2-03-quality] editorial-policy.html: methodology.html#data-quality 링크 없음")
+    if ed_seen < 3:
+        errors.append(f"[p2-03-quality] editorial-policy.html: data-dq 표시 {ed_seen}개 (<3)")
+
+    DQ_NEED = ("검수 후보", "비차단", "오류로 확정한 것이 아닙니다",
+               "개별 건의 진위는 병원 고지·심평원 확인 없이 판단하지 않습니다",
+               "확인하지 못한 검증", "의학적 검수·감수가 아닙니다", "임의로 제거·보정하지 않습니다",
+               "원응답 스냅샷이 없어", "12-19 이전", "의원급", "실제 접속 여부는 확인하지 않았습니다", "잠정 기준")
+    for frag_ in DQ_NEED:
+        if frag_ not in dq_region:
+            errors.append(f"[p2-03-quality] methodology.html: 정직성 문구 '{frag_}' 없음")
+    raw_ok = bool(dq_calc["inputs"].get("raw_cross_checked"))
+    if raw_ok:
+        if "원자료 대조" not in dq_region or "원자료 대조는 이 빌드에서 실행하지 않았" in dq_region:
+            errors.append("[p2-03-quality] methodology.html: raw_cross_checked=true 표기 불일치")
+    else:
+        if ("원자료 대조는 이 빌드에서 실행하지 않았" not in dq_region
+                or "코드 집합·공식명·중복을 대조했습니다" in dq_region):
+            errors.append("[p2-03-quality] methodology.html: raw_cross_checked=false 표기 불일치")
+
+    lim_attrs: set[str] = set()
+    for m_ in re.finditer(r'data-limit="([^"]+)"', dq_region):
+        lim_attrs.update(m_.group(1).split())
+    lms_ = dq_calc.get("limitations") or []
+    if len(lms_) < 8:
+        errors.append(f"[p2-03-quality] limitations {len(lms_)}개 (<8)")
+    miss_lim = [x for x in lms_ if x not in lim_attrs]
+    if miss_lim:
+        errors.append(f"[p2-03-quality] methodology.html: 한계 매핑 누락 {miss_lim}")
+    p203["limits"] = len(lim_attrs)
+
+    dv = dq_calc["validation"]["data"]
+    ds = dq_calc["validation"]["site"]
+    if dv["fatal"]["errors"] != 0 or any(dv["fatal"]["by_rule"].get(k_, 0) != 0 for k_ in _qr.FATAL_KEYS):
+        errors.append(f"[p2-03-quality] 치명 오류 ≠ 0 ({dv['fatal']})")
+    if ds["errors"] != 0 or ds["warnings"] != 0:
+        errors.append("[p2-03-quality] site 검사 불변식 오류/경고 0 불일치")
+    if ds["html_pages"] != len(pages):
+        errors.append(f"[p2-03-quality] html_pages {ds['html_pages']} ≠ 실제 {len(pages)}")
+    if ds["sitemap_urls"] != len(locs):
+        errors.append(f"[p2-03-quality] sitemap_urls {ds['sitemap_urls']} ≠ 실제 {len(locs)}")
+    snaps_ = dq_calc["inputs"].get("snapshots") or []
+    for sp_ in snaps_:
+        if sp_.startswith("/") or ".." in sp_ or sp_.startswith("work/"):
+            errors.append(f"[p2-03-quality] inputs.snapshots 경로 이상 {sp_!r}")
+        elif not (ROOT / sp_).exists():
+            errors.append(f"[p2-03-quality] inputs.snapshots 파일 없음 {sp_}")
+    if dq_calc["breakdowns"]["change_live"] > 0:
+        if "data/recheck_20261220.json" not in snaps_ or not (ROOT / "data" / "recheck_20261220.json").exists():
+            errors.append("[p2-03-quality] 12-20 재조회 변동이 있으나 data/recheck_20261220.json 스냅샷이 inputs/저장소에 없음")
+    if "methodology.html#data-quality" not in llms_tx:
+        errors.append("[p2-03-quality] llms.txt: methodology.html#data-quality 링크 없음")
+    if f"검수 후보 {dq_vals['review_total']}건(비차단)" not in llms_tx:
+        errors.append("[p2-03-quality] llms.txt: 데이터 품질 요약 줄 없음")
+    if "데이터 품질(" not in llms_tx or f"치명 {dq_vals['fatal_errors']}건" not in llms_tx:
+        errors.append("[p2-03-quality] llms.txt: 데이터 품질 수치 불일치")
+    about_tx = all_txt.get("about.html", "")
+    for frag_ in ("2026년 12월 19일부터 40개 항목", "2026년 12월 20일 조절성 인공수정체", "원 API로 다시 확인하지 않았"):
+        if frag_ not in about_tx:
+            errors.append(f"[p2-03-quality] about.html: '{frag_}' 없음")
+    if "12월 19일부터는" in about_tx:
+        errors.append("[p2-03-quality] about.html: 옛 '12월 19일부터는' 문구 잔존")
+    for frag_ in ("최신 수집·반영일", "2026-12-19과 2026-12-20에 나눠 받아",
+                  "2026년 12월 19일부터 40개 항목 페이지"):
+        if frag_ not in meth_tx:
+            errors.append(f"[p2-03-quality] methodology.html: '{frag_}' 없음")
+    if "12월 19일부터 41개 항목" in meth_tx:
+        errors.append("[p2-03-quality] methodology.html: 옛 '12월 19일부터 41개 항목' 문구 잔존")
+    p203["review"] = int(dv["review"]["total"])
+    p203["edition"] = dq_calc["dates"]["collected"]
+
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
     _p0 = _vd.run_checks(
@@ -1938,6 +2096,8 @@ def main(argv: list[str] | None = None) -> int:
           f"가이드 mainEntityOfPage·수정일 {pol['guides']}/{len(guide_files)} · Organization {pol['org']}쪽 · llms {pol['llms']}")
     print(f"P2-02 공개 정정 이력 검사: JSON {p202['entries']}건 · 렌더 {p202['rendered']}건 · "
           f"수정 완료 {p202['done']}건 · 기간 {p202['oldest']}~{p202['newest']} · 날짜 역순 OK")
+    print(f"P2-03 데이터 품질 정보 검사: {p203['cards']}항목 · 수집일 {p203['edition']} · data-dq {p203['keys']}키 · "
+          f"치명 0 · 검수 후보 {p203['review']}(비차단) · 한계 {p203['limits']}항목 · 렌더=계산 일치")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
