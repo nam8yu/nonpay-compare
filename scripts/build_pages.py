@@ -63,6 +63,17 @@ ORG_DESC = "건강보험심사평가원 공개 비급여 진료비 통계를 항
 EDITORIAL_URL = SITE_URL + "/editorial-policy.html"
 CORRECTIONS_URL = SITE_URL + "/corrections.html"
 LAW_CAP_URL = "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953"
+# P2-02 — 공개 정정 이력의 단일 원천(루트 data/. site/data 로 복사하지 않아 docs 미러에 노출되지 않는다).
+CORRECTIONS_PATH = ROOT / "data" / "corrections.json"
+CL_BADGE = {
+    "수정 완료": "cl-badge--done",
+    "확인 중": "cl-badge--checking",
+    "반영 예정": "cl-badge--planned",
+    "유지(원자료 그대로)": "cl-badge--kept",
+}
+CL_STATUS_ORDER = ["수정 완료", "확인 중", "반영 예정", "유지(원자료 그대로)"]
+CL_CATEGORIES = ["링크", "명칭·데이터 표시", "고시·사실", "사실", "통계", "표시 오류",
+                 "메타·구조화 데이터", "개인정보 고지", "표현", "표기"]
 # 전역 푸터 1줄 비의료 고지(P2-01). 모든 페이지 푸터에 같은 문장이 들어간다.
 FOOT_NONMED = "이 사이트는 비의료인(개인)이 운영하며, 의료기관·의료인의 검수·감수를 받지 않았습니다."
 ORGANIZATION = {
@@ -2979,6 +2990,93 @@ def build_faqs(item: dict) -> list[tuple[str, str]]:
 
 
 # ── 신뢰 페이지 ──────────────────────────────────────────────────────────
+def _cl_dot(iso: str) -> str:
+    """2026-12-23 → 2026. 12. 23."""
+    y, m, d = iso.split("-")
+    return f"{y}. {int(m)}. {int(d)}."
+
+
+def render_correction_log() -> str:
+    """P2-02 — data/corrections.json(단일 원천)으로 공개 정정 이력 카드형 <dl>을 만든다.
+
+    - 표(<table>)·스크립트 없음, 정적 HTML 만.
+    - 최근 배포순(date desc, deploy_at desc, id asc)으로 정렬한다.
+    - 수정 전/후는 항상 세로 스택 + 텍스트 라벨(‘수정 전’/‘수정 후’) 병기.
+    """
+    data = json.loads(CORRECTIONS_PATH.read_text(encoding="utf-8"))
+    statuses = data["statuses"]
+    entries = sorted(data["entries"], key=lambda e: e["id"])
+    entries.sort(key=lambda e: (e["date"], e["deploy_at"]), reverse=True)
+
+    legend = []
+    for st in CL_STATUS_ORDER:
+        legend.append(
+            f'      <div class="cl-legend-row"><dt><span class="cl-badge {CL_BADGE[st]}">{esc(st)}</span></dt>'
+            f'<dd>{esc(statuses.get(st, ""))}</dd></div>')
+
+    cards = []
+    for e in entries:
+        eid = esc(e["id"])
+        anchor = f"cl-{eid}"
+        date_dot = esc(_cl_dot(e["date"]))
+        hhmm = esc(e["deploy_at"][11:16])
+        badge = CL_BADGE.get(e["status"], "cl-badge--kept")
+
+        pg = []
+        for p in e["pages"]:
+            lab = esc(p["label"])
+            if p.get("href"):
+                pg.append(f'<a href="{esc(p["href"])}">{lab}</a>')
+            else:
+                pg.append(f'<span class="cl-plain">{lab}</span>')
+        pages_html = ' <span class="cl-sep" aria-hidden="true">·</span> '.join(pg)
+
+        ev = []
+        for s in e["evidence"]:
+            ext = s["href"].startswith(("http://", "https://"))
+            attrs = ' target="_blank" rel="noopener noreferrer"' if ext else ""
+            ev.append(f'<a href="{esc(s["href"])}"{attrs}>{esc(s["label"])}</a>')
+        ev_html = ' <span class="cl-sep" aria-hidden="true">·</span> '.join(ev)
+        src_html = (f'<span class="cl-src">커밋 <code>{esc(e["commit"][:7])}</code> · '
+                    f'배포 run <span class="cl-num">{int(e["deploy_run"])}</span> · '
+                    f'배포 {date_dot} {hhmm} KST</span>')
+
+        cards.append(f'''    <li>
+      <article class="cl-item" id="{anchor}" aria-labelledby="{anchor}-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="{esc(e["date"])}">{date_dot}</time>
+          <span class="cl-badge {badge}">{esc(e["status"])}</span>
+          <span class="cl-cat">{esc(e["category"])}</span>
+        </header>
+        <h3 class="cl-title" id="{anchor}-title">{esc(e["title"])}</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="{esc(e["date"])}">{date_dot}</time> <span class="cl-sub">(배포 {hhmm} KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages">{pages_html}</dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">{esc(e["before"])}</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">{esc(e["after"])}</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>{esc(e["reason"])}</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence">{ev_html}<br>{src_html}</dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge {badge}">{esc(e["status"])}</span></dd></div>
+        </dl>
+      </article>
+    </li>''')
+
+    nl = "\n"
+    return f'''<section class="cl-log" id="correction-log" aria-labelledby="correction-log-title">
+  <h2 id="correction-log-title">공개 정정 이력</h2>
+  <p class="cl-intro">배포 기록과 Git 수정 내역으로 확인된 정정만 싣습니다. 확인되지 않은 과거 수정 이력은 만들지 않습니다. 최근 정정이 위에 오며, 현재 <strong>{len(entries)}건</strong>입니다.</p>
+  <div class="cl-legend" aria-label="처리 상태 뜻">
+    <p class="cl-legend-title">처리 상태 범례</p>
+    <dl class="cl-legend-list">
+{nl.join(legend)}
+    </dl>
+  </div>
+  <ol class="cl-list">
+{nl.join(cards)}
+  </ol>
+</section>'''
+
+
 def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, updated: str,
                published: str = TRUST_PUBLISHED) -> str:
     url = f"{SITE_URL}/{slug}.html"
@@ -3195,6 +3293,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 <a href="corrections.html">정정 요청</a></p>
 """
 
+    log_html = render_correction_log()
     corrections = f"""
 <p>이 사이트의 숫자는 공공데이터에서 자동으로 계산되지만, 표시 과정에서 오류가 생길 수 있습니다.
 원자료와 다른 값, 깨진 링크, 잘못된 기준일, 표현 오류를 발견하면 알려 주세요. 확인 후 고치고
@@ -3220,7 +3319,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
   <li>처리 결과를 회신합니다. 여러 건이면 한 번에 정리해 알려 드립니다.</li>
 </ol>
 <!-- CORRECTION_LOG:START -->
-<!-- P2-02: 공개 정정 이력 렌더 자리. 확인된 정정 이력만 싣으며 실제 이력은 P2-02에서 채운다(P2-01에서는 만들지 않음). -->
+{log_html}
 <!-- CORRECTION_LOG:END -->
 
 <h2>자주 있는 문의</h2>

@@ -33,7 +33,7 @@ gtag('config', 'G-460PKM71KB');
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/style.7b0dff59.css">
+<link rel="stylesheet" href="assets/style.1817c185.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -132,7 +132,553 @@ gtag('config', 'G-460PKM71KB');
   <li>처리 결과를 회신합니다. 여러 건이면 한 번에 정리해 알려 드립니다.</li>
 </ol>
 <!-- CORRECTION_LOG:START -->
-<!-- P2-02: 공개 정정 이력 렌더 자리. 확인된 정정 이력만 싣으며 실제 이력은 P2-02에서 채운다(P2-01에서는 만들지 않음). -->
+<section class="cl-log" id="correction-log" aria-labelledby="correction-log-title">
+  <h2 id="correction-log-title">공개 정정 이력</h2>
+  <p class="cl-intro">배포 기록과 Git 수정 내역으로 확인된 정정만 싣습니다. 확인되지 않은 과거 수정 이력은 만들지 않습니다. 최근 정정이 위에 오며, 현재 <strong>28건</strong>입니다.</p>
+  <div class="cl-legend" aria-label="처리 상태 뜻">
+    <p class="cl-legend-title">처리 상태 범례</p>
+    <dl class="cl-legend-list">
+      <div class="cl-legend-row"><dt><span class="cl-badge cl-badge--done">수정 완료</span></dt><dd>오류를 확인해 사이트에 반영하고 배포한 건. 수정 날짜는 배포일(KST)입니다.</dd></div>
+      <div class="cl-legend-row"><dt><span class="cl-badge cl-badge--checking">확인 중</span></dt><dd>제보·점검으로 접수되어 원자료를 대조 중인 건. 확정 전에는 내용을 싣지 않습니다.</dd></div>
+      <div class="cl-legend-row"><dt><span class="cl-badge cl-badge--planned">반영 예정</span></dt><dd>사실 확인은 됐고 다음 배포에서 반영할 예정인 건.</dd></div>
+      <div class="cl-legend-row"><dt><span class="cl-badge cl-badge--kept">유지(원자료 그대로)</span></dt><dd>확인 결과 사이트 표시가 원자료와 일치해 수정하지 않고 안내하는 건.</dd></div>
+    </dl>
+  </div>
+  <ol class="cl-list">
+    <li>
+      <article class="cl-item" id="cl-C-27" aria-labelledby="cl-C-27-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-23">2026. 12. 23.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">메타·구조화 데이터</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-27-title">contact 최초 게시일·가이드 mainEntityOfPage 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-23">2026. 12. 23.</time> <span class="cl-sub">(배포 04:05 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="contact.html">contact.html (datePublished)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/mri-cost-guide.html">guides/*.html 12쪽 Article (예: guides/mri-cost-guide.html)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">contact.html datePublished 2026-12-22 (실제 최초 게시 2026-12-19) / 가이드 12쪽 Article.mainEntityOfPage.@id = https://nonpaycheck.com/ (사이트 홈)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">contact.html datePublished 2026-12-19 / 가이드 12쪽 mainEntityOfPage.@id = 각 가이드 자기 URL(예: https://nonpaycheck.com/guides/mri-cost-guide.html). 표시 ‘최근 수정’은 dateModified와 일치</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>contact 페이지 최초 게시일이 실제와 달랐고, 가이드 구조화 데이터의 mainEntityOfPage가 자기 페이지가 아닌 사이트 홈을 가리키고 있었습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/f3a333cf01253ce00c44915022a368662ff2083c" target="_blank" rel="noopener noreferrer">Git 커밋 f3a333c diff</a><br><span class="cl-src">커밋 <code>f3a333c</code> · 배포 run <span class="cl-num">51144190532</span> · 배포 2026. 12. 23. 04:05 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-28" aria-labelledby="cl-C-28-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-23">2026. 12. 23.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">개인정보 고지</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-28-title">개인정보처리방침에 Cloudflare·sessionStorage·GA4 이벤트 고지 보완</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-23">2026. 12. 23.</time> <span class="cl-sub">(배포 04:05 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="privacy.html">privacy.html (meta description·수집 항목·쿠키/통계 분석·개정 이력)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">Cloudflare Web Analytics 비콘·Cloudflare CDN·이메일 난독화·통합검색 조건의 sessionStorage 임시 전달·GA4 이벤트 목록이 고지되어 있지 않음(‘Cloudflare’ 문자열 0건)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">Cloudflare, Inc. CDN·프록시·보안 서비스, Cloudflare Web Analytics 비콘(static.cloudflareinsights.com/beacon.min.js), 이메일 난독화 스크립트, sessionStorage 120초 임시 전달(외부 미전송), GA4 기능 이벤트(구분값만) 목록과 개정 이력(2026-12-23) 기재</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>Cloudflare 프록시·웹 분석 적용(2026-12-19)과 GA4 이벤트·통합검색 sessionStorage 전달이 실제로 운영 중인데 개인정보처리방침에 빠져 있었습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/f3a333cf01253ce00c44915022a368662ff2083c" target="_blank" rel="noopener noreferrer">Git 커밋 f3a333c diff</a><br><span class="cl-src">커밋 <code>f3a333c</code> · 배포 run <span class="cl-num">51144190532</span> · 배포 2026. 12. 23. 04:05 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-01" aria-labelledby="cl-C-01-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-23">2026. 12. 23.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">링크</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-01-title">의원급 공식 조회 링크 경로 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-23">2026. 12. 23.</time> <span class="cl-sub">(배포 01:04 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/mri-lumbar.html">items/mri-lumbar.html 외 40개 항목 (.hp-verify)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/hospital-type-price.html">guides/hospital-type-price.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/vaccine-cost.html">guides/vaccine-cost.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (견적 결과)</a> <span class="cl-sep" aria-hidden="true">·</span> <span class="cl-plain">통합검색 0건 안내 문구 (사이트 스크립트)</span></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">의원급 안내 링크 href = https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA070003000001 (‘진료비 확인’ 서비스 안내 페이지로 연결)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">의원급 안내 링크 href = https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000 (심평원 ‘비급여 진료비용 정보 — 병·의원으로 조회하기’)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>‘병·의원으로 조회하기’ 안내에 붙인 링크가 심평원 ‘진료비 확인’ 서비스 안내 페이지로 연결되어, 의원급 가격 조회 화면으로 가지 않았습니다. 2026-12-19 40개 항목 .hp-verify 도입(b4ee3f6), 12-20 종별 가이드 보강(ded30d2), 12-21 통합검색(33ca162)부터 잘못된 링크가 노출됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/10c321e1049498094156f0eb4f014c6d6b741f20" target="_blank" rel="noopener noreferrer">Git 커밋 10c321e diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">심평원 비급여 진료비용 정보 — 병·의원으로 조회하기</a><br><span class="cl-src">커밋 <code>10c321e</code> · 배포 run <span class="cl-num">51104112788</span> · 배포 2026. 12. 23. 01:04 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-07" aria-labelledby="cl-C-07-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-07-title">복수 코드 비교 설명 ‘지역 통계는 공개되지 않아’ → 사이트 표시 기준으로 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 20:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/dental-implant.html">복수 코드 9개 항목 비교 설명 (예: items/dental-implant.html)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (다중코드 견적 안내)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘{kind}별 지역 통계는 공개되지 않아 전국 값과만 비교합니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘이 사이트는 {kind}별 시·도 통계를 표시하지 않아 전국 값과만 비교합니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>심평원이 코드별 지역 통계를 공개하지 않는다는 사실처럼 읽혔지만, 실제로는 이 사이트가 코드별 시·도 통계를 표시하지 않는다는 뜻이어서 사실 관계를 정확히 표시했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/2739700b1648c8f83d77843c752213b64773966d" target="_blank" rel="noopener noreferrer">Git 커밋 2739700 diff</a><br><span class="cl-src">커밋 <code>2739700</code> · 배포 run <span class="cl-num">51048917689</span> · 배포 2026. 12. 22. 20:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-08" aria-labelledby="cl-C-08-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표기</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-08-title">복수 코드 비교 위젯 조사(을/를)·‘재료’ 하드코딩 수정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 20:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/pneumococcal-vaccine.html">복수 코드 9개 항목 비교 위젯 (예: items/pneumococcal-vaccine.html)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (비교 위젯)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘제품를/백신를 먼저 고르면’, ‘— 제품를 선택하세요 —’, JS 빈 결과 문구 ‘재료를 고르면 그 재료의…’ 고정(백신·제품·렌즈 등에서 오표시)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">받침에 맞는 조사 자동 처리로 ‘재료를/백신을/제품을/렌즈를’, ‘— {kind} 선택 —’, ‘{kindObj} 고르면 그 {kind}의 전국 중간값과 비교합니다.’ 동적 생성</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>받침에 따른 조사 불일치와, 재료 외 항목에 ‘재료’가 고정 출력되던 하드코딩 오류입니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/2739700b1648c8f83d77843c752213b64773966d" target="_blank" rel="noopener noreferrer">Git 커밋 2739700 diff</a><br><span class="cl-src">커밋 <code>2739700</code> · 배포 run <span class="cl-num">51048917689</span> · 배포 2026. 12. 22. 20:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-09" aria-labelledby="cl-C-09-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">명칭·데이터 표시</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-09-title">조절성 인공수정체 종류 라벨 누락(‘제품·재료’ → ‘렌즈’)</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 20:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="index.html">index.html (홈)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/cataract-multifocal.html">items/cataract-multifocal.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">종류 매핑에 조절성 인공수정체가 없어 ‘제품·재료’로 표기(종류 라벨 누락)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">조절성 인공수정체 종류를 ‘렌즈’로 표기 — ‘렌즈별 전국 중간값’ 등으로 표시 (화면 스크립트·static_home.py·build_pages.py 3곳 일치)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>2026-12-20 추가한 41번째 항목의 종류(kind) 매핑이 두 파일에서 빠져 홈·상세 비교 문구에 잘못된 분류가 노출됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/2739700b1648c8f83d77843c752213b64773966d" target="_blank" rel="noopener noreferrer">Git 커밋 2739700 diff</a><br><span class="cl-src">커밋 <code>2739700</code> · 배포 run <span class="cl-num">51048917689</span> · 배포 2026. 12. 22. 20:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-02" aria-labelledby="cl-C-02-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">명칭·데이터 표시</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-02-title">인레이 표시명 ‘CAM 세라믹’ → ‘도재-CAD/CAM 세라믹’</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 18:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/dental-inlay.html">items/dental-inlay.html</a> <span class="cl-sep" aria-hidden="true">·</span> <span class="cl-plain">data/nonpay.ceacc3c8.json (UZ0040014 표시명)</span></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">인레이 UZ0040014 표시명 ‘CAM 세라믹’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘도재-CAD/CAM 세라믹’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>심평원 원자료 official_name(‘…간접충전(금 등을 사용한 충전치료)-인레이/도재-CAD/CAM 세라믹’)을 ‘/’에서 잘라 만든 단독 표시명이 공식 세부명과 달랐습니다. 코드·금액·수치는 변경 없습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/42004c14f341174edcfa5bc1f6fe8324348b108e" target="_blank" rel="noopener noreferrer">Git 커밋 42004c1 diff</a><br><span class="cl-src">커밋 <code>42004c1</code> · 배포 run <span class="cl-num">51025596403</span> · 배포 2026. 12. 22. 18:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-03" aria-labelledby="cl-C-03-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">명칭·데이터 표시</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-03-title">조절성 인공수정체 첫 문단 라벨 ‘(1개)’ → ‘(다초점·난시교정 등)’</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 18:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/cataract-multifocal.html">items/cataract-multifocal.html 첫 문단</a> <span class="cl-sep" aria-hidden="true">·</span> <span class="cl-plain">data/editorial.json (편집 라벨)</span></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘조절성 인공수정체 (1개) 신고 자료에서’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘조절성 인공수정체 (다초점·난시교정 등) 신고 자료에서’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>편집 라벨이 항목명(h1·title) ‘조절성 인공수정체 (다초점·난시교정 등)’과 달라 첫 문단에 다른 단위 표기가 노출됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/42004c14f341174edcfa5bc1f6fe8324348b108e" target="_blank" rel="noopener noreferrer">Git 커밋 42004c1 diff</a><br><span class="cl-src">커밋 <code>42004c1</code> · 배포 run <span class="cl-num">51025596403</span> · 배포 2026. 12. 22. 18:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-06" aria-labelledby="cl-C-06-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표시 오류</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-06-title">고시 상한 초과 안내문 중복 문장 제거</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 17:57 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/employment-checkup-certificate.html">items/employment-checkup-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/medical-certificate.html">items/medical-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/english-medical-certificate.html">items/english-medical-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/injury-certificate.html">items/injury-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <span class="cl-plain">홈 상세 고시 초과 안내 문구</span></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘…고시 상한 30,000원을 초과한 신고값입니다. 고시 상한을 초과하는 신고값입니다. 법정 서식 및 발급 조건…’ (같은 문장이 연달아 두 번)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘…고시 상한 30,000원을 초과한 신고값입니다. 법정 서식 및 발급 조건…’ (1회)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>고시 상한 기준 도입 배포(07c1061)에서 상한 초과 안내문에 같은 문장이 중복 출력됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/522c9ea32964ee43d8f8eefba910bcb6afd9a594" target="_blank" rel="noopener noreferrer">Git 커밋 522c9ea diff</a><br><span class="cl-src">커밋 <code>522c9ea</code> · 배포 run <span class="cl-num">51016392836</span> · 배포 2026. 12. 22. 17:57 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-04" aria-labelledby="cl-C-04-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">고시·사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-04-title">채용신체검사서 FAQ ‘검사료 별도 청구’ → 고시 상한 30,000원에 검사비 포함</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 17:55 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/employment-checkup-certificate.html">items/employment-checkup-certificate.html (FAQ·JSON-LD)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘아닙니다. 이 금액은 채용신체검사서 발급 수수료이고, 혈액검사·흉부 X선·시력검사 등 검사 항목은 검사료로 따로 청구됩니다. 회사가 요구하는 항목을 확인해 총액을 물어보세요.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘아닙니다. 보건복지부고시 제2021-34호 별표 연번 24에 따른 채용신체검사서(일반) 상한 30,000원에는 계측검사, 일반혈액검사, 요검사, 흉부방사선검사 비용이 포함됩니다. 다만 마약류 검사·특이질환 검사 비용 등은 제외되어 따로 붙을 수 있습니다. 회사가 요구하는 검사 항목이 어디에 해당하는지 확인해 총액을 물어보세요.’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>고시 제2조 단서·별표 연번 24는 채용신체검사서(일반) 상한 30,000원에 계측검사·일반혈액검사·요검사·흉부방사선검사 비용이 포함된 금액으로 정하고 있는데, ‘검사 항목은 검사료로 따로 청구’라고 잘못 안내했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/07c10616a26222c446d025392c35f78bcefbf96a" target="_blank" rel="noopener noreferrer">Git 커밋 07c1061 diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953" target="_blank" rel="noopener noreferrer">보건복지부고시 제2021-34호 원문 (법제처)</a><br><span class="cl-src">커밋 <code>07c1061</code> · 배포 run <span class="cl-num">51016015487</span> · 배포 2026. 12. 22. 17:55 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-05" aria-labelledby="cl-C-05-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-22">2026. 12. 22.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">고시·사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-05-title">제증명 수수료 가이드 ‘병원이 정합니다’ → ‘고시 상한 범위 안에서 정합니다’</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-22">2026. 12. 22.</time> <span class="cl-sub">(배포 17:55 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="guides/medical-certificate-cost.html">guides/medical-certificate-cost.html §3</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘3. 수수료는 병원이 정합니다’ — ‘제증명 수수료는 비급여 항목입니다. 병원이 원가와 업무 부담을 고려해 정하고, 비급여 고지에 공개합니다. 그래서 같은 진단서라도 병원마다 다를 수 있습니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘3. 수수료는 고시 상한 범위 안에서 병원이 정합니다’ — 보건복지부고시 제2021-34호 제5조제1항 ‘0원부터 별표의 상한금액 범위 내’, 별표 상한(일반진단서·영문 일반진단서 20,000원, 상해진단서(3주 이상) 150,000원, 채용신체검사서(일반) 30,000원), 제5조제3항 별도 명칭·서식 제증명서 예외 및 고시 원문 링크 추가</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>제증명수수료는 병원이 자유롭게 정하는 비급여 수수료가 아니라 고시 상한 범위 안에서 정하는 것인데, 상한이 없는 것처럼 서술됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/07c10616a26222c446d025392c35f78bcefbf96a" target="_blank" rel="noopener noreferrer">Git 커밋 07c1061 diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953" target="_blank" rel="noopener noreferrer">보건복지부고시 제2021-34호 원문 (법제처)</a><br><span class="cl-src">커밋 <code>07c1061</code> · 배포 run <span class="cl-num">51016015487</span> · 배포 2026. 12. 22. 17:55 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-10" aria-labelledby="cl-C-10-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-21">2026. 12. 21.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">메타·구조화 데이터</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-10-title">제증명 4개 항목 메타 설명 ‘서울 X원에서 서울 X원까지’ 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-21">2026. 12. 21.</time> <span class="cl-sub">(배포 04:30 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/employment-checkup-certificate.html">items/employment-checkup-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/medical-certificate.html">items/medical-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/english-medical-certificate.html">items/english-medical-certificate.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/injury-certificate.html">items/injury-certificate.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘시·도 중간값은 서울 30,000원에서 서울 30,000원까지입니다.’ (진단서 20,000원, 영문 진단서 20,000원, 상해진단서 150,000원 동일 유형)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘16개 시·도 중간값이 모두 30,000원으로 같습니다.’ (각 금액으로 동일)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>모든 시·도 중간값이 같은 제증명 4개 항목에서 시·도 범위를 만들 때 최솟값·최댓값 지역을 모두 ‘서울’로 뽑아 ‘서울~서울’로 표시되던 생성 로직 오류입니다(2026-12-13 P1 메타 최적화에서 유입, 11ca1c4에서 로직 수정·80c0469로 배포).</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/80c046939cc6f1956b02182b69a24e6e7a3e80a8" target="_blank" rel="noopener noreferrer">Git 커밋 80c0469 diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://github.com/nam8yu/nonpay-compare/commit/11ca1c434ec13b1626c84e96606e7cae536712ab" target="_blank" rel="noopener noreferrer">Git 커밋 11ca1c4 (생성 로직 수정)</a><br><span class="cl-src">커밋 <code>80c0469</code> · 배포 run <span class="cl-num">50669946436</span> · 배포 2026. 12. 21. 04:30 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-12" aria-labelledby="cl-C-12-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-21">2026. 12. 21.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표시 오류</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-12-title">홈 초기 HTML ‘40개 항목’·‘자료 기준일 —’ → ‘41개 항목’·기간 자동 집계 일치</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-21">2026. 12. 21.</time> <span class="cl-sub">(배포 02:49 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="index.html">index.html (초기 HTML)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">초기 HTML에 ‘비급여 40개 항목’, ‘자료 기준일 —’ (41번째 항목 추가 후에도 정적 마커 미갱신)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">초기 HTML에 ‘41개 항목’, ‘자료 기준일 2026. 12. 2. ~ 12. 20.’, ‘의료기관 4,079곳·신고 자료 44,144건’ 자동 집계 일치(JS 실행 전에도 동일)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>2026-12-20 41번째 항목(조절성 인공수정체) 추가 뒤 정적 마커가 40에 머물러 JS 로드 전 첫 화면에 잘못된 수치가 노출됐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/6b1d4a88d2fd0123114176a68f2d32d38f20b1d8" target="_blank" rel="noopener noreferrer">Git 커밋 6b1d4a8 diff</a><br><span class="cl-src">커밋 <code>6b1d4a8</code> · 배포 run <span class="cl-num">50659092543</span> · 배포 2026. 12. 21. 02:49 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-13" aria-labelledby="cl-C-13-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-18">2026. 12. 18.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-13-title">비급여 기초 가이드 ‘의원급은 병원 자체 고지로만’ 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-18">2026. 12. 18.</time> <span class="cl-sub">(배포 08:31 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="guides/nonpay-basics.html">guides/nonpay-basics.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘의원·치과의원·한의원은 병원 자체 고지로만 확인할 수 있어요.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘의원·치과의원·한의원은 병원 자체 고지 외에 심평원 ‘비급여 진료비용 정보’의 ‘병·의원으로 조회하기’에서 의원급도 기관별로 조회할 수 있어요(753개 항목, 기관별 최저~최고). 이 사이트의 통계에는 의원급이 빠져 있습니다.’ + 심평원 공식 링크</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>심평원이 의원급을 기관별로 조회할 수 있는 ‘병·의원으로 조회하기’를 제공하는데 ‘병원 자체 고지로만 확인’이라고 단정했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/30b12e4c586fddf2931c8bbfb396702cf1513ad0" target="_blank" rel="noopener noreferrer">Git 커밋 30b12e4 diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">심평원 비급여 진료비용 정보 — 병·의원으로 조회하기</a><br><span class="cl-src">커밋 <code>30b12e4</code> · 배포 run <span class="cl-num">50183777637</span> · 배포 2026. 12. 18. 08:31 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-14" aria-labelledby="cl-C-14-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-18">2026. 12. 18.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">개인정보 고지</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-14-title">개인정보처리방침 검색 조건 ‘서버로 전송되지 않음’ 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-18">2026. 12. 18.</time> <span class="cl-sub">(배포 08:31 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="privacy.html">privacy.html (검색 조건 안내·접속 정보 표)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘검색 조건(항목·지역)은 방문자의 브라우저 주소창에만 남고 서버로 전송되지 않습니다.’ / 접속정보 행 ‘방문 페이지’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘검색 조건(항목·지역)은 주소(URL)에 ?item=...&amp;sido=... 형태로 표시되어 방문자가 주소를 그대로 공유할 수 있습니다. 이 검색 조건은 통계 분석 도구(Google Analytics 4)에 방문 페이지 주소의 일부로 수집될 수 있으며, 항목·지역 이름 외의 개인 식별 정보는 포함되지 않습니다.’ / 접속정보 행 ‘방문 페이지(주소의 검색 조건 포함 가능)’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>검색 조건이 URL query로 남아 GA4 방문 페이지 주소에 포함되는데 ‘서버로 전송되지 않는다’고만 고지해 실제 수집 범위와 달랐습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/30b12e4c586fddf2931c8bbfb396702cf1513ad0" target="_blank" rel="noopener noreferrer">Git 커밋 30b12e4 diff</a><br><span class="cl-src">커밋 <code>30b12e4</code> · 배포 run <span class="cl-num">50183777637</span> · 배포 2026. 12. 18. 08:31 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-15" aria-labelledby="cl-C-15-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-18">2026. 12. 18.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">통계</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-15-title">임플란트 가이드 통합 평균(1,655,461원) 서술·범위 끝값 ‘637만 원’ 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-18">2026. 12. 18.</time> <span class="cl-sub">(배포 08:31 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="guides/dental-implant-cost.html">guides/dental-implant-cost.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘전국 중간값은 150만 원, 평균은 165만 5,461원입니다. 이 값은 수술료와 보철료를 합친 금액이고, 보철 재료 7종의 중간값 가운데 가운데 값입니다.’ / ‘신고 범위는 19만 원에서 637만 원까지입니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘전국 중간값은 150만 원입니다. 이 값은 수술료와 보철료를 합친 금액으로, 보철 재료 7종의 전국 중간값을 모은 중앙값입니다. 재료별로 값이 달라 전체 의료기관을 합산한 평균은 제공하지 않습니다.’ / ‘신고 범위는 19만 원에서 637만 2,000원까지입니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>재료 7종 코드를 합친 통합 평균(1,655,461원)을 전국 대표 평균처럼 제시한 것과 ‘637만 원’ 반올림·혼동 표기를 정정했습니다(다중 코드 항목은 통합 평균 미표시 원칙).</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/30b12e4c586fddf2931c8bbfb396702cf1513ad0" target="_blank" rel="noopener noreferrer">Git 커밋 30b12e4 diff</a><br><span class="cl-src">커밋 <code>30b12e4</code> · 배포 run <span class="cl-num">50183777637</span> · 배포 2026. 12. 18. 08:31 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-16" aria-labelledby="cl-C-16-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-18">2026. 12. 18.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표기</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-16-title">지역명·항목명 받침에 맞지 않는 조사 오류 130곳 정리</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-18">2026. 12. 18.</time> <span class="cl-sub">(배포 08:31 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/mri-lumbar.html">40개 항목 FAQ (예: items/mri-lumbar.html)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (홈)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/nonpay-basics.html">가이드 (예: guides/nonpay-basics.html)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">예: ‘시·도 중간값이 가장 낮은 충북는 430,000원, 가장 높은 제주는 620,000원으로…’ (지역명 받침과 ‘는/은’ 불일치 등)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">예: ‘공개된 16개 시·도의 중간값 범위는 430,000원~620,000원입니다…’ (조사 문제를 없앤 문장으로 교체)</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>지역명·항목명 받침에 맞지 않는 한국어 조사(는/은, 를/을 등) 오류 130곳을 정리했습니다. 일부 문장은 단순화되며 문체가 함께 바뀌었습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/30b12e4c586fddf2931c8bbfb396702cf1513ad0" target="_blank" rel="noopener noreferrer">Git 커밋 30b12e4 diff</a><br><span class="cl-src">커밋 <code>30b12e4</code> · 배포 run <span class="cl-num">50183777637</span> · 배포 2026. 12. 18. 08:31 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-11" aria-labelledby="cl-C-11-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표시 오류</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-11-title">홈 URL의 다른 항목·지역 선택과 정적 첫 화면 불일치 수정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:46 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="index.html">index.html (초기 렌더 분기)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">주소에 다른 항목·지역(?item=…&amp;sido=…)이 있어도 정적 첫 화면(기본 허리 MRI·전국)을 그대로 두어 선택과 카드·요약이 불일치</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">정적 마크업은 기본 항목(mri_spine)·지역 미선택일 때만 유지하고, 다르면 실제 선택 상태로 다시 그림</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>정적 첫 화면은 기본 항목·전국 기준으로만 맞으므로 다른 선택으로 진입하면 정적 내용이 실제 선택과 어긋났습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/7959b9ffe063f1deeea4dc6bcde90bd976e03996" target="_blank" rel="noopener noreferrer">Git 커밋 7959b9f diff</a><br><span class="cl-src">커밋 <code>7959b9f</code> · 배포 run <span class="cl-num">49148945704</span> · 배포 2026. 12. 14. 03:46 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-21" aria-labelledby="cl-C-21-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">통계</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-21-title">복수 코드 항목 종별 통합 평균 일괄 숨김</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:44 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/chickenpox-vaccine.html">items/chickenpox-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dental-implant.html">items/dental-implant.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dental-inlay.html">items/dental-inlay.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dreamlens.html">items/dreamlens.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/flu-vaccine.html">items/flu-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/hepatitis-a-vaccine.html">items/hepatitis-a-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/pneumococcal-vaccine.html">items/pneumococcal-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/shingles-vaccine.html">items/shingles-vaccine.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">병원 종별(상급종합·종합병원·병원)에서도 코드를 합친 통합 평균을 표시</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">종별 통합 평균도 숨김 — 코드별 중간값의 중앙값(대표값) 기준으로 표시</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>같은 날 배포된 다중 코드 통합 평균 숨김을 종별 표에도 같은 원칙으로 일괄 적용했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/bf8aa9544e32e99e4ae77de6c60c193a0de43321" target="_blank" rel="noopener noreferrer">Git 커밋 bf8aa95 diff</a><br><span class="cl-src">커밋 <code>bf8aa95</code> · 배포 run <span class="cl-num">49148711321</span> · 배포 2026. 12. 14. 03:44 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-18" aria-labelledby="cl-C-18-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-18-title">도수치료 2026-07-01 관리급여 전환 고지 추가</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:42 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/dose-therapy.html">items/dose-therapy.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (홈 기본 항목)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/hospital-type-price.html">guides/hospital-type-price.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">2026-12-02 비급여 신고 통계(전국 중간값 90,000원)를 현재 비급여 가격처럼 표시 — h1 ‘도수치료 (1회) 비급여 진료비 — 2026년 지역별 중간값’, 2026-07-01 관리급여 전환 사실 미고지</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘2026년 7월 1일부터 도수치료는 건강보험이 적용되는 관리급여입니다. 1회 수가 43,850원·본인부담률 95%·1일 1회·주 2회·연 15회(예외 인정 시 연 24회)’ 안내를 먼저 표시하고 전환 전 비급여 통계는 접어서 참고자료로 이동. 홈 기본 항목도 도수치료 → MRI 허리로 변경.</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>2026-07-01 도수치료 관리급여 전환(1회 수가 43,850원, 본인부담률 95%) 사실이 빠져, 전환 전 신고가를 현재 비급여 가격으로 오해하게 했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/960da62d6b9f290a7c04b79e6f325db973d3f8fa" target="_blank" rel="noopener noreferrer">Git 커밋 960da62 diff</a><br><span class="cl-src">커밋 <code>960da62</code> · 배포 run <span class="cl-num">49148491774</span> · 배포 2026. 12. 14. 03:42 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-19" aria-labelledby="cl-C-19-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">통계</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-19-title">임플란트 ‘전국 평균 1,655,461원’ 표시 삭제</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:42 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/dental-implant.html">items/dental-implant.html (요약 카드·스탬프·FAQ)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘전국 평균 1,655,461원’을 임플란트 전체 대표 평균처럼 표시</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">전국 평균 표시 삭제 — ‘대표값 = 재료별 전국 중간값 7개의 중앙값’, ‘코드를 합친 통합 평균은 표시하지 않습니다’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>1,655,461원은 PFM 재료 코드의 평균으로, 재료 7종 코드를 합친 통합 평균은 코드 구성에 따라 의미가 흔들려 대표값으로 쓰지 않는 원칙에 어긋났습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/960da62d6b9f290a7c04b79e6f325db973d3f8fa" target="_blank" rel="noopener noreferrer">Git 커밋 960da62 diff</a><br><span class="cl-src">커밋 <code>960da62</code> · 배포 run <span class="cl-num">49148491774</span> · 배포 2026. 12. 14. 03:42 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-20" aria-labelledby="cl-C-20-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">통계</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-20-title">복수 코드 9개 항목 통합 평균 전 화면 숨김</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:42 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/dental-implant.html">items/dental-implant.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dental-inlay.html">items/dental-inlay.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dreamlens.html">items/dreamlens.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/flu-vaccine.html">items/flu-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/hepatitis-a-vaccine.html">items/hepatitis-a-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/chickenpox-vaccine.html">items/chickenpox-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/shingles-vaccine.html">items/shingles-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/pneumococcal-vaccine.html">items/pneumococcal-vaccine.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/cataract-multifocal.html">items/cataract-multifocal.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="index.html">index.html (홈 전체 표)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="methodology.html">methodology.html (산출 기준 4장)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">여러 코드(재료·제품·백신)를 합친 통합 평균을 요약 카드·표·FAQ에 표시</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">통합 평균 숨김(–), ‘대표값 = 코드별 신고 중간값의 중앙값’으로 표기, 산출 기준 4장 보강</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>코드를 합친 통합 평균은 코드 구성에 따라 값이 달라져 대표값으로 부적절하다는 정책(산출 기준 4장)에 맞춰 전 화면에서 제거했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/960da62d6b9f290a7c04b79e6f325db973d3f8fa" target="_blank" rel="noopener noreferrer">Git 커밋 960da62 diff</a><br><span class="cl-src">커밋 <code>960da62</code> · 배포 run <span class="cl-num">49148491774</span> · 배포 2026. 12. 14. 03:42 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-22" aria-labelledby="cl-C-22-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-22-title">모발이식 1모당 비례 환산 계산 → 견적 합산기로 전환</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:42 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/hair-transplant.html">items/hair-transplant.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="tools/total-cost-calculator.html">tools/total-cost-calculator.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="guides/hospital-type-price.html">guides/hospital-type-price.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">모수 선택·1모당 환산·비례 총액 계산(‘모수별 환산 금액’ — 원자료에 없는 1모당 단가를 추정)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘모발이식 견적 총액 계산기’로 전환 — 수술료+검사비+약제비+기타 입력 합산. 500~1,000모 공개 통계만 유지</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>공개 원자료는 500~1,000모 구간 통계만 제공하는데 1모당 비례 환산으로 없는 금액을 만들어 냈습니다(‘없는 자료를 만들지 않는다’ 원칙 위배).</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/960da62d6b9f290a7c04b79e6f325db973d3f8fa" target="_blank" rel="noopener noreferrer">Git 커밋 960da62 diff</a><br><span class="cl-src">커밋 <code>960da62</code> · 배포 run <span class="cl-num">49148491774</span> · 배포 2026. 12. 14. 03:42 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-23" aria-labelledby="cl-C-23-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-14">2026. 12. 14.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표현</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-23-title">홈 h1 ‘적당할까?’·적정성 단정 문구를 중립 표현으로 교체</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-14">2026. 12. 14.</time> <span class="cl-sub">(배포 03:42 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="index.html">index.html (h1·비교 방법 안내·기본 항목)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">h1 ‘병원에서 들은 그 가격, 적당할까?’ / ‘내가 간 병원의 가격이 중간값보다 20% 이상 높다면, 장비·재료·검사 범위가 다른 이유가 있는지 물어볼 만합니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">h1 ‘비급여 진료비, 지역별 신고 가격을 비교하세요’ / ‘금액이 다르면 검사 범위·재료·시술 방법·추가 비용 포함 여부를 확인하세요. 중간값과의 차이만으로 적정성을 판단할 수 없습니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>가격 적정성을 판단하는 사이트처럼 읽히는 표현을 중립적 사실 안내로 교체했습니다(기본 항목도 MRI 허리로 변경).</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/960da62d6b9f290a7c04b79e6f325db973d3f8fa" target="_blank" rel="noopener noreferrer">Git 커밋 960da62 diff</a><br><span class="cl-src">커밋 <code>960da62</code> · 배포 run <span class="cl-num">49148491774</span> · 배포 2026. 12. 14. 03:42 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-24" aria-labelledby="cl-C-24-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-13">2026. 12. 13.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">사실</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-24-title">병원 종별 가이드 ‘조영제 검사 59만 원’ 서술 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-13">2026. 12. 13.</time> <span class="cl-sub">(배포 15:31 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="guides/hospital-type-price.html">guides/hospital-type-price.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘뇌 MRI는 기본 검사 중간값이 49만 원, 조영제를 주입하고 전후를 찍는 검사는 59만 원입니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘뇌 MRI는 기본 검사 중간값이 49만 원이고, 조영제를 쓰는 검사는 공개 통계에 따로 없어 견적서에서 확인해야 합니다.’</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>공개 통계에 없는 조영제 검사 금액(59만 원)을 데이터에 있는 것처럼 서술했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/cb65856d2ea9a9dd8426663922ed51a380f78d56" target="_blank" rel="noopener noreferrer">Git 커밋 cb65856 diff</a><br><span class="cl-src">커밋 <code>cb65856</code> · 배포 run <span class="cl-num">49077104118</span> · 배포 2026. 12. 13. 15:31 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-26" aria-labelledby="cl-C-26-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-13">2026. 12. 13.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표시 오류</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-26-title">총비용 계산기 초기 선택↔결과 불일치·없는 기능 안내 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-13">2026. 12. 13.</time> <span class="cl-sub">(배포 15:29 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="tools/total-cost-calculator.html">tools/total-cost-calculator.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/dental-implant.html">items/dental-implant.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/hair-transplant.html">items/hair-transplant.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/mra-brain.html">items/mra-brain.html</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/mri-lumbar.html">items/mri-lumbar.html (외 mri-*.html)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">계산기 초기 상태에서 보철 재료 select 값과 결과 영역이 불일치 / ‘신고 최저~최고 범위를 함께 보여 주고, 병원에서 안내받은 총액을 넣으면 계산값과 얼마나 차이 나는지 표시합니다.’(당시 없는 기능)</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">초기 select↔결과 정합(재료 선택값 초기화) / ‘계산값 옆에 신고 최저~최고 범위를 함께 보여 줍니다. … 판단은 중간값을 기준으로 하세요.’로 정정</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>계산기 초기 화면의 선택값과 결과가 어긋났고, 실제로 제공하지 않는 비교 기능을 안내하고 있었습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/dd3b0251a04a91cf15db179a6de2bb2963b161ef" target="_blank" rel="noopener noreferrer">Git 커밋 dd3b025 diff</a><br><span class="cl-src">커밋 <code>dd3b025</code> · 배포 run <span class="cl-num">49076928000</span> · 배포 2026. 12. 13. 15:29 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-17" aria-labelledby="cl-C-17-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-13">2026. 12. 13.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">링크</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-17-title">심평원 조회 버튼 링크의 잘못된 /rb/ 경로 정정</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-13">2026. 12. 13.</time> <span class="cl-sub">(배포 04:30 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="items/mri-lumbar.html">items/*.html 40쪽 .ic-hira-btn (예: items/mri-lumbar.html)</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">href = https://www.hira.or.kr/rb/npay/index.do?pgmid=HIRAA030009000000</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">href = https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>‘심평원에서 병원별 신고 가격 직접 조회’ 버튼 링크에 잘못된 /rb/ 경로가 들어가, 실제 ‘비급여 진료비용 정보’ 검색 화면(/npay/index.do)으로 연결되지 않았습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/f1cec290481d6ef3a3de3c33ba25c656624fb19d" target="_blank" rel="noopener noreferrer">Git 커밋 f1cec29 diff</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">심평원 비급여 진료비용 정보</a><br><span class="cl-src">커밋 <code>f1cec29</code> · 배포 run <span class="cl-num">49016477935</span> · 배포 2026. 12. 13. 04:30 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+    <li>
+      <article class="cl-item" id="cl-C-25" aria-labelledby="cl-C-25-title">
+        <header class="cl-head">
+          <time class="cl-date" datetime="2026-12-13">2026. 12. 13.</time>
+          <span class="cl-badge cl-badge--done">수정 완료</span>
+          <span class="cl-cat">표현</span>
+        </header>
+        <h3 class="cl-title" id="cl-C-25-title">‘적정 가격 기준선 체크’ → ‘신고 가격 기준선 비교’ 용어 교체·고지 추가</h3>
+        <dl class="cl-fields">
+          <div class="cl-row"><dt>수정 날짜</dt><dd><time datetime="2026-12-13">2026. 12. 13.</time> <span class="cl-sub">(배포 04:28 KST)</span></dd></div>
+          <div class="cl-row"><dt>대상 페이지</dt><dd class="cl-pages"><a href="index.html">index.html (홈)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="items/mri-lumbar.html">40개 항목 페이지 (예: items/mri-lumbar.html)</a> <span class="cl-sep" aria-hidden="true">·</span> <a href="methodology.html">methodology.html</a></dd></div>
+          <div class="cl-row"><dt>수정 전 내용</dt><dd class="cl-diff cl-before"><span class="cl-diff-tag">수정 전</span><span class="cl-diff-text">‘적정 가격 기준선 체크’ / ‘병원에서 들은 가격이 적정한지 바로 확인하세요.’ / ‘적정가 체크’</span></dd></div>
+          <div class="cl-row"><dt>수정 후 내용</dt><dd class="cl-diff cl-after"><span class="cl-diff-tag">수정 후</span><span class="cl-diff-text">‘신고 가격 기준선 비교’ / ‘병원에서 안내받은 금액을 심평원 신고 가격과 비교해 보세요.’ / ‘이 비교는 … 실제 청구액이나 가격의 적정성을 판단하지 않습니다.’ 고지 추가</span></dd></div>
+          <div class="cl-row"><dt>수정 이유</dt><dd>‘적정가’ 판단을 제공하는 서비스처럼 보이는 용어를 ‘신고 가격 비교’로 바꾸고 적정성 판단 고지를 명시했습니다.</dd></div>
+          <div class="cl-row"><dt>확인 근거</dt><dd class="cl-evidence"><a href="https://github.com/nam8yu/nonpay-compare/commit/b8387c312da6b64eddb3802c3c1fd57c15ec9427" target="_blank" rel="noopener noreferrer">Git 커밋 b8387c3 diff</a><br><span class="cl-src">커밋 <code>b8387c3</code> · 배포 run <span class="cl-num">49016302141</span> · 배포 2026. 12. 13. 04:28 KST</span></dd></div>
+          <div class="cl-row"><dt>처리 상태</dt><dd><span class="cl-badge cl-badge--done">수정 완료</span></dd></div>
+        </dl>
+      </article>
+    </li>
+  </ol>
+</section>
 <!-- CORRECTION_LOG:END -->
 
 <h2>자주 있는 문의</h2>

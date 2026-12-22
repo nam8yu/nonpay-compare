@@ -21,9 +21,11 @@ import html
 import json
 import re
 import sys
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -61,6 +63,16 @@ class AnchorParser(HTMLParser):
 def resolve(path: Path) -> str:
     rel = path.relative_to(SITE).as_posix()
     return rel
+
+
+# P2-02 — 공개 정정 이력의 ‘수정 전 내용’은 과거 오류 문구를 그대로 인용한다.
+# 레거시 금지 문구·맞춤법(TYPOS) 검사만 CORRECTION_LOG 마커 안쪽을 제외하고,
+# 마커 안쪽은 [p2-02-log]가 따로 검사한다.
+CLOG_RE = re.compile(r"<!-- CORRECTION_LOG:START -->.*?<!-- CORRECTION_LOG:END -->", re.S)
+
+
+def without_correction_log(text: str) -> str:
+    return CLOG_RE.sub("", text)
 
 
 def expected_canonical(rel: str) -> str:
@@ -201,10 +213,12 @@ def main(argv: list[str] | None = None) -> int:
         if "  " in re.sub(r"\s*\n\s*", "\n", text):
             pass
 
-        # 맞춤법
+        # 맞춤법 — 공개 정정 이력의 ‘수정 전 내용’은 실제 오류 문구를 그대로 인용하므로
+        # CORRECTION_LOG 마커 안쪽은 TYPOS 검사에서 제외한다(C-08 ‘제품를/백신를’ 등). [p2-02-log]가 따로 검사.
         body = re.sub(r"<script.*?</script>|<style.*?</style>", "", text, flags=re.S)
+        body_typo = without_correction_log(body)
         for wrong, right in TYPOS.items():
-            if wrong in body:
+            if wrong in body_typo:
                 warnings.append(f"[spell] {rel}: '{wrong}' → '{right}'?")
 
         # 항목 페이지 수치
@@ -913,7 +927,7 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"[p03-single] {slug}: 단일 코드 카드 라벨이 바뀜")
             if "전국 대표값 (기준)" in text:
                 errors.append(f"[p03-single] {slug}: 단일 코드에 '대표값' 카드 라벨 혼입")
-    all_site_text = ("\n".join(p.read_text(encoding="utf-8") for p in pages) + "\n" + app_js +
+    all_site_text = ("\n".join(without_correction_log(p.read_text(encoding="utf-8")) for p in pages) + "\n" + app_js +
                      "\n" + sh_src)
     for bad in ("지역 통계는 공개되지 않아", "제품를", "백신를", "제품·재료별 전국 중간값"):
         if bad in all_site_text:
@@ -1144,7 +1158,7 @@ def main(argv: list[str] | None = None) -> int:
     for rel in sorted(rels):
         if rel == "404.html":
             continue
-        tx = (SITE / rel).read_text(encoding="utf-8")
+        tx = without_correction_log((SITE / rel).read_text(encoding="utf-8"))
         if '<th scope="col">신고 범위</th>' in tx:
             errors.append(f"[p04-guide] {rel}: '<th scope=\"col\">신고 범위</th>' 잔존")
         for ln in tx.splitlines():
@@ -1657,7 +1671,10 @@ def main(argv: list[str] | None = None) -> int:
                                   "<h2>3. 데이터 검수 절차", "validate_data.py", "validate_site.py",
                                   "현재 게재 중인 광고", "영업일 3일 이내", "비의료인(개인)"),
         "corrections.html": ("영업일 3일 이내", "자동 정기 갱신이 아니", "수동으로 수집·반영",
-                             "CORRECTION_LOG:START", "CORRECTION_LOG:END", "P2-02", P201_HIRA),
+                             "CORRECTION_LOG:START", "CORRECTION_LOG:END",
+                             "공개 정정 이력", "수정 날짜", "대상 페이지", "수정 전 내용", "수정 후 내용",
+                             "수정 이유", "확인 근거", "처리 상태", "수정 완료", "확인 중", "반영 예정",
+                             "유지(원자료 그대로)", P201_HIRA),
         "contact.html": ("영업일 3일 이내", "운영자는 의료인이 아니며", "검수·감수를 받지 않았습니다",
                          "현재 게재 중인 광고", 'href="about.html"', '"datePublished": "2026-12-19"'),
         "privacy.html": ("Cloudflare Web Analytics", P201_LOGO, "Cloudflare, Inc.", "CDN", "이메일 난독화",
@@ -1735,6 +1752,154 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"[p2-01-policy] llms.txt: '{frag}' 없음")
     pol["llms"] += 1
 
+    # ── P2-02: 공개 정정 이력(data/corrections.json 단일 원천 · corrections.html 렌더) 회귀 검사 ──
+    # 1) JSON 스키마·필수 7필드·빈값 · 상태 4종·분류 enum · 40-hex SHA · 날짜/deploy_at 정합
+    # 2) 대상 페이지 실재 · 확인 근거(커밋 40-hex 링크 == commit)
+    # 3) 마커 쌍 1개 · 섹션 존재 · 렌더 건수 == JSON 건수 · 항목 id·본문 텍스트 포함 · 날짜 역순
+    # 4) 마커 안 <table> 0 · <script> 0 · 중복 id 0 · None/undefined/TODO/미확인/??? 0
+    p202 = {"entries": 0, "rendered": 0, "done": 0, "oldest": "", "newest": ""}
+    P202_STATUS = ["수정 완료", "확인 중", "반영 예정", "유지(원자료 그대로)"]
+    P202_CATS = ["링크", "명칭·데이터 표시", "고시·사실", "사실", "통계", "표시 오류",
+                 "메타·구조화 데이터", "개인정보 고지", "표현", "표기"]
+    P202_REQ = ("id", "date", "category", "title", "pages", "before", "after", "reason",
+                "evidence", "status", "commit", "deploy_run", "deploy_at")
+    P202_COMMIT_RE = re.compile(r"^https://github\.com/nam8yu/nonpay-compare/commit/([0-9a-f]{40})$")
+    cor_path = ROOT / "data" / "corrections.json"
+    cor_tx = all_txt.get("corrections.html", "")
+    m_s = cor_tx.find("<!-- CORRECTION_LOG:START -->")
+    m_e = cor_tx.find("<!-- CORRECTION_LOG:END -->")
+    if cor_tx.count("<!-- CORRECTION_LOG:START -->") != 1 or cor_tx.count("<!-- CORRECTION_LOG:END -->") != 1:
+        errors.append("[p2-02-log] corrections.html: CORRECTION_LOG 마커가 정확히 한 쌍이 아님")
+    if not (0 <= m_s < m_e):
+        errors.append("[p2-02-log] corrections.html: CORRECTION_LOG:START/END 순서 오류")
+        cl_region = ""
+    else:
+        cl_region = cor_tx[m_s + len("<!-- CORRECTION_LOG:START -->"):m_e]
+    if 'id="correction-log"' not in cl_region:
+        errors.append("[p2-02-log] corrections.html: #correction-log 섹션 없음")
+    if "<table" in cl_region.lower():
+        errors.append("[p2-02-log] corrections.html: 마커 안에 <table> 사용")
+    if "<script" in cl_region.lower():
+        errors.append("[p2-02-log] corrections.html: 마커 안에 <script> 사용")
+    for bad_ in ("None", "undefined", "TODO", "미확인", "???"):
+        if bad_ in cl_region:
+            errors.append(f"[p2-02-log] corrections.html: 마커 안 금지 문자열 '{bad_}'")
+    ids_all = re.findall(r'\sid="([^"]+)"', cor_tx)
+    dup_ids = sorted({i for i in ids_all if ids_all.count(i) > 1})
+    if dup_ids:
+        errors.append(f"[p2-02-log] corrections.html: 중복 id {dup_ids}")
+
+    if not cor_path.exists():
+        errors.append("[p2-02-log] data/corrections.json 없음")
+    else:
+        try:
+            cor = json.loads(cor_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"[p2-02-log] data/corrections.json: JSON 오류 {exc}")
+            cor = None
+        if cor is not None:
+            if cor.get("schema") != 1:
+                errors.append(f"[p2-02-log] data/corrections.json: schema {cor.get('schema')!r} ≠ 1")
+            if cor.get("updated") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(cor.get("updated"))):
+                errors.append(f"[p2-02-log] data/corrections.json: updated 형식 {cor.get('updated')!r}")
+            st_map = cor.get("statuses") or {}
+            if set(st_map) != set(P202_STATUS):
+                errors.append(f"[p2-02-log] data/corrections.json: statuses 4종 enum 불일치 {sorted(st_map)}")
+            if list(cor.get("categories") or []) != P202_CATS:
+                errors.append("[p2-02-log] data/corrections.json: categories enum 불일치")
+            entries_ = cor.get("entries") or []
+            if not isinstance(entries_, list) or not entries_:
+                errors.append("[p2-02-log] data/corrections.json: entries 비어 있음")
+                entries_ = []
+            today_iso = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+            seen_ids: set[str] = set()
+            for idx_, e_ in enumerate(entries_):
+                tag_ = f"entries[{idx_}]({e_.get('id', '?') if isinstance(e_, dict) else '?'})"
+                if not isinstance(e_, dict):
+                    errors.append(f"[p2-02-log] {tag_}: 객체 아님")
+                    continue
+                for k_ in P202_REQ:
+                    if k_ not in e_ or e_[k_] in (None, "", [], {}):
+                        errors.append(f"[p2-02-log] {tag_}: 필수 필드 '{k_}' 누락/빈값")
+                eid_ = str(e_.get("id") or "")
+                if eid_:
+                    if not re.fullmatch(r"C-\d{2}", eid_):
+                        errors.append(f"[p2-02-log] {tag_}: id 형식 오류")
+                    if eid_ in seen_ids:
+                        errors.append(f"[p2-02-log] {tag_}: id 중복")
+                    seen_ids.add(eid_)
+                for k_ in ("title", "before", "after", "reason"):
+                    if not isinstance(e_.get(k_), str) or not e_.get(k_, "").strip():
+                        errors.append(f"[p2-02-log] {tag_}: '{k_}' 빈값/문자열 아님")
+                if e_.get("status") not in P202_STATUS:
+                    errors.append(f"[p2-02-log] {tag_}: 처리 상태 enum 아님 {e_.get('status')!r}")
+                if e_.get("category") not in P202_CATS:
+                    errors.append(f"[p2-02-log] {tag_}: 분류 enum 아님 {e_.get('category')!r}")
+                d_ = str(e_.get("date") or "")
+                da_ = str(e_.get("deploy_at") or "")
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d_):
+                    errors.append(f"[p2-02-log] {tag_}: date 형식 오류 {d_!r}")
+                elif d_ > today_iso:
+                    errors.append(f"[p2-02-log] {tag_}: 미래 날짜 {d_}")
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00", da_):
+                    errors.append(f"[p2-02-log] {tag_}: deploy_at 형식 오류 {da_!r}")
+                elif da_[:10] != d_:
+                    errors.append(f"[p2-02-log] {tag_}: date({d_}) ≠ deploy_at KST 날짜({da_[:10]})")
+                sha_ = str(e_.get("commit") or "")
+                if not re.fullmatch(r"[0-9a-f]{40}", sha_):
+                    errors.append(f"[p2-02-log] {tag_}: commit 40-hex SHA 형식 오류 {sha_!r}")
+                if not isinstance(e_.get("deploy_run"), int) or isinstance(e_.get("deploy_run"), bool) or e_["deploy_run"] <= 0:
+                    errors.append(f"[p2-02-log] {tag_}: deploy_run 정수 아님 {e_.get('deploy_run')!r}")
+                pages_ = e_.get("pages")
+                if not isinstance(pages_, list) or not pages_:
+                    errors.append(f"[p2-02-log] {tag_}: pages 비어 있음")
+                    pages_ = []
+                for p_ in pages_:
+                    if not isinstance(p_, dict) or not str(p_.get("label") or "").strip():
+                        errors.append(f"[p2-02-log] {tag_}: pages[].label 누락")
+                        continue
+                    h_ = p_.get("href")
+                    if not h_:
+                        continue
+                    if str(h_).startswith(("http://", "https://")):
+                        continue
+                    if str(h_).startswith("/") or ".." in str(h_):
+                        errors.append(f"[p2-02-log] {tag_}: 대상 페이지 경로 이상 {h_!r}")
+                    elif not (SITE / str(h_)).exists():
+                        errors.append(f"[p2-02-log] {tag_}: 대상 페이지 없음 site/{h_}")
+                evs_ = e_.get("evidence")
+                if not isinstance(evs_, list) or not evs_:
+                    errors.append(f"[p2-02-log] {tag_}: evidence 비어 있음")
+                    evs_ = []
+                ev_match = False
+                for s_ in evs_:
+                    if not isinstance(s_, dict) or not str(s_.get("label") or "").strip() or not str(s_.get("href") or "").strip():
+                        errors.append(f"[p2-02-log] {tag_}: evidence[].label/href 누락")
+                        continue
+                    mm_ = P202_COMMIT_RE.match(str(s_.get("href")))
+                    if mm_ and mm_.group(1) == sha_:
+                        ev_match = True
+                if not ev_match:
+                    errors.append(f"[p2-02-log] {tag_}: 확인 근거에 commit 과 일치하는 Git 커밋 링크 없음")
+                # 렌더 확인 — 마커 안 HTML
+                if f'id="cl-{eid_}"' not in cl_region:
+                    errors.append(f"[p2-02-log] corrections.html: 항목 id cl-{eid_} 렌더 없음")
+                for k_ in ("title", "before", "after", "reason"):
+                    if isinstance(e_.get(k_), str) and html.escape(e_[k_], quote=True) not in cl_region:
+                        errors.append(f"[p2-02-log] corrections.html: {eid_} '{k_}' 텍스트가 렌더와 불일치")
+            rendered_ = len(re.findall(r'<article class="cl-item"', cl_region))
+            p202["entries"] = len(entries_)
+            p202["rendered"] = rendered_
+            if rendered_ != len(entries_):
+                errors.append(f"[p2-02-log] corrections.html: 렌더 {rendered_}건 ≠ JSON {len(entries_)}건")
+            times_ = re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})"', cl_region)
+            if any(times_[i_] < times_[i_ + 1] for i_ in range(len(times_) - 1)):
+                errors.append("[p2-02-log] corrections.html: 날짜 역순(최신순) 아님")
+            if entries_:
+                ds_ = sorted(str(e_.get("date") or "") for e_ in entries_)
+                p202["oldest"], p202["newest"] = ds_[0], ds_[-1]
+                p202["done"] = sum(1 for e_ in entries_ if e_.get("status") == "수정 완료")
+
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
     _p0 = _vd.run_checks(
@@ -1771,6 +1936,8 @@ def main(argv: list[str] | None = None) -> int:
           f"라벨 통과 {p03_stat['label']}/{p03_stat['var']} · 홈 대표값 배지 {badge_n}개 · llms.txt 대표값 표기 확인")
     print(f"P2-01 정책 검사: HTML {pol['html']}쪽 · 푸터 비의료 고지 {pol['footer']}쪽 · "
           f"가이드 mainEntityOfPage·수정일 {pol['guides']}/{len(guide_files)} · Organization {pol['org']}쪽 · llms {pol['llms']}")
+    print(f"P2-02 공개 정정 이력 검사: JSON {p202['entries']}건 · 렌더 {p202['rendered']}건 · "
+          f"수정 완료 {p202['done']}건 · 기간 {p202['oldest']}~{p202['newest']} · 날짜 역순 OK")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
