@@ -624,7 +624,7 @@ def main() -> int:
                     continue
                 med = re.search(r'<td class="num med">.*?<b>([^<]+)</b>', rb, re.S)
                 avgm = re.search(r'<td class="num" data-label="평균">([^<]+)</td>', rb)
-                rng = re.search(r'<td class="num range" data-label="신고">([^<]+)</td>', rb)
+                rng = re.search(r'<td class="num range[^"]*" data-label="신고">([^<]+)(?:<span class="cap-badge"[^>]*>[^<]*</span>)?</td>', rb)
                 dlt = re.search(r'<td class="num" data-label="전국 대비">([^<]+)</td>', rb)
                 son = re.search(r'<span class="so-n">([^<]+)</span>', rb)
                 sor = re.search(r'<span class="so-r">([^<]+)</span>', rb)
@@ -637,7 +637,7 @@ def main() -> int:
                 elif not avgm or avgm.group(1) != _w(r.get("avg")):
                     errors.append(f"[p2-table] {rel} {region}: 평균 불일치")
                 want_rng = f"{_w(r.get('min'))} ~ {_w(r.get('max'))}"
-                if not rng or rng.group(1) != want_rng:
+                if not rng or rng.group(1).strip() != want_rng:
                     errors.append(f"[p2-table] {rel} {region}: 신고 범위 {rng.group(1) if rng else None!r} ≠ {want_rng!r}")
                 if not dlt or dlt.group(1) != delta:
                     errors.append(f"[p2-table] {rel} {region}: 전국 대비 {dlt.group(1) if dlt else None!r} ≠ {delta!r}")
@@ -712,8 +712,346 @@ def main() -> int:
         if tok not in home:
             errors.append(f"[p2] index.html: {tok} 요소 없음")
 
+
+    # ── P0-01: 제증명수수료 고시 상한·확인 필요 (2026-12-22) ─────────────
+    import subprocess as _sp
+    import statutory_caps as _sc
+
+    CAP_CONST = {
+        "medical-certificate": {"cap": 20000, "schedule_no": 1, "npay_cd": "PDZ010000", "id": "cert_diagnosis"},
+        "english-medical-certificate": {"cap": 20000, "schedule_no": 12, "npay_cd": "PDE010001", "id": "cert_en"},
+        "injury-certificate": {"cap": 150000, "schedule_no": 11, "npay_cd": "PDZ020002", "id": "cert_injury"},
+        "employment-checkup-certificate": {"cap": 30000, "schedule_no": 24, "npay_cd": "PDZ010004", "id": "cert_employment"},
+    }
+    CAP_NOTICE = ("고시 상한을 초과하는 신고값입니다. 법정 서식 및 발급 조건, 별도 비용 또는 신고 오류 가능성을 "
+                  "확인할 필요가 있습니다. 실제 금액은 의료기관 및 심평원에 확인하세요.")
+    CAP_BADGE = "확인 필요"
+    CAP_NOTICE_NO = "보건복지부고시 제2021-34호"
+    CAP_URL = "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953"
+    cap_stat = {"meta": 0, "html": 0, "table_rows": 0, "table_eq": 0, "home_rows": 0, "hosp_cards": 0, "js": 0, "data": 0}
+
+    # [cap-meta] — 상한 메타·독립 상수 대조·생성 JS 일치·판정 단위 케이스
+    meta_path = ROOT / "data" / "statutory_caps.json"
+    cap_data = {}
+    if not meta_path.exists():
+        errors.append("[cap-meta] data/statutory_caps.json 없음")
+    else:
+        try:
+            cap_data = json.loads(meta_path.read_text(encoding="utf-8"))
+            cap_stat["meta"] += 1
+        except json.JSONDecodeError as exc:
+            errors.append(f"[cap-meta] statutory_caps.json JSON 오류 {exc}")
+    reg = cap_data.get("regulation") or {}
+    for key in ("name", "authority", "notice_no", "issued_date", "effective_date", "checked_date",
+                "source_url", "notice_text", "badge_text", "badge_title", "home_note_prefix"):
+        if not reg.get(key):
+            errors.append(f"[cap-meta] regulation.{key} 없음")
+    if reg.get("notice_no") != CAP_NOTICE_NO:
+        errors.append(f"[cap-meta] 고시 번호 {reg.get('notice_no')!r} ≠ {CAP_NOTICE_NO!r}")
+    if reg.get("name") != "의료기관의 제증명수수료 항목 및 금액에 관한 기준":
+        errors.append("[cap-meta] 고시 명칭 불일치")
+    if reg.get("source_url") != CAP_URL:
+        errors.append("[cap-meta] 출처 URL 불일치")
+    if reg.get("checked_date") != "2026-12-22":
+        errors.append("[cap-meta] 확인일 불일치")
+    if reg.get("effective_date") != "2021-02-05" or reg.get("issued_date") != "2021-02-05":
+        errors.append("[cap-meta] 발령일/시행일 불일치")
+    if reg.get("notice_text") != CAP_NOTICE:
+        errors.append("[cap-meta] 권장 안내 문구 원문과 다름")
+    if reg.get("badge_text") != CAP_BADGE:
+        errors.append("[cap-meta] 배지 문구 불일치")
+    if not isinstance(reg.get("history"), list) or len(reg["history"]) < 3:
+        errors.append("[cap-meta] 연혁 3건 없음")
+    if not isinstance(reg.get("common_conditions"), list) or len(reg["common_conditions"]) < 4:
+        errors.append("[cap-meta] 공통 조문 없음")
+
+    cap_items = cap_data.get("items") or {}
+    if set(cap_items) != set(CAP_CONST):
+        errors.append(f"[cap-meta] 상한 항목 {sorted(cap_items)} ≠ {sorted(CAP_CONST)}")
+    nonpay_by_slug = {(it.get("slug") or it["id"]): it for it in DATA["items"]}
+    cert_slugs = [s for s, it in nonpay_by_slug.items() if it.get("category") == "제증명"]
+    if set(cert_slugs) != set(CAP_CONST):
+        errors.append(f"[cap-meta] 제증명 항목 {sorted(cert_slugs)} ≠ 상한 4개")
+    for slug, want in CAP_CONST.items():
+        cm = cap_items.get(slug) or {}
+        np = nonpay_by_slug.get(slug) or {}
+        if not cm:
+            continue
+        if cm.get("cap") != want["cap"]:
+            errors.append(f"[cap-meta] {slug}: cap {cm.get('cap')} ≠ 독립 상수 {want['cap']}")
+        if cm.get("schedule_no") != want["schedule_no"]:
+            errors.append(f"[cap-meta] {slug}: 별표 연번 {cm.get('schedule_no')} ≠ {want['schedule_no']}")
+        if cm.get("npay_cd") != want["npay_cd"] or cm.get("npay_cd") != (np.get("codes") or [None])[0]:
+            errors.append(f"[cap-meta] {slug}: 심평원 코드 불일치")
+        if cm.get("id") != np.get("id") or cm.get("id") != want["id"]:
+            errors.append(f"[cap-meta] {slug}: id 불일치")
+    for slug, np in nonpay_by_slug.items():
+        if np.get("category") != "제증명" and slug in cap_items:
+            errors.append(f"[cap-meta] 비제증명 {slug} 에 상한 메타가 있음")
+
+    cap_cases = [
+        ((20000, 20000, 20000), "equal"), ((10000, 20000, 20000), "equal"),
+        ((0, 20000, 20000), "zero"), ((20000, 150000, 20000), "over_max"),
+        ((3000, 100000, 20000), "over_max"), ((200000, 200000, 20000), "over_both"),
+        ((25000, 25000, 20000), "over_both"), ((150000, 150000, 150000), "equal"),
+        ((50000, 150000, 150000), "equal"), ((30000, 30000, 30000), "equal"),
+        ((30000, 65000, 30000), "over_max"), ((45000, 55000, 30000), "over_both"),
+    ]
+    for args, expect in cap_cases:
+        got = _sc.classify(*args)
+        if got != expect:
+            errors.append(f"[cap-meta] classify{args} = {got!r} ≠ {expect!r}")
+        if not expect.startswith("over") and _sc.is_over(*args):
+            errors.append(f"[cap-meta] classify{args}: 비초과인데 경고 판정")
+
+    caps_js_path = SITE / "data" / "caps.js"
+    if not caps_js_path.exists():
+        errors.append("[cap-meta] site/data/caps.js 없음")
+    else:
+        try:
+            if caps_js_path.read_text(encoding="utf-8") != _sc.build_client_js():
+                errors.append("[cap-meta] site/data/caps.js 가 statutory_caps.json 생성본과 다름")
+        except Exception as exc:
+            errors.append(f"[cap-meta] caps.js 생성 대조 실패 {exc}")
+        if "window.NP_CAPS" not in caps_js_path.read_text(encoding="utf-8"):
+            errors.append("[cap-meta] caps.js 에 window.NP_CAPS 없음")
+
+    # [cap-html] — 4개 제증명 페이지 고시 정보·안내문 / 37개 비제증명 페이지 미노출
+    cert_pages = {}
+    noncert_pages = []
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        rel = f"items/{slug}.html"
+        page = SITE / rel
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        if slug in CAP_CONST:
+            cert_pages[slug] = (it, text)
+            cm = cap_items.get(slug) or {}
+            cap = CAP_CONST[slug]["cap"]
+            need = [
+                'id="statutory-cap"', "고시 상한", f"{cap:,}원", (reg.get("name") or ""),
+                CAP_NOTICE_NO, "시행 2021. 2. 5.", "확인 2026. 12. 22.", CAP_URL, CAP_BADGE, CAP_NOTICE,
+                f"별표 연번 {cm.get('schedule_no')}", cm.get("schedule_name") or "",
+            ]
+            for frag in need:
+                if frag and frag not in text:
+                    errors.append(f"[cap-html] {rel}: '{frag}' 없음")
+            if text.count('id="statutory-cap"') != 1:
+                errors.append(f"[cap-html] {rel}: statutory-cap 박스 개수 이상")
+            mnum = re.search(r'<div class="ic-num is-over">.*?전국 최고 \(신고\).*?</div>', text, re.S)
+            if not mnum or CAP_BADGE not in mnum.group(0):
+                errors.append(f"[cap-html] {rel}: 전국 최고 카드 확인 필요 배지 없음")
+            if "<dt>고시 상한</dt>" not in text or "<dt>고시 근거</dt>" not in text:
+                errors.append(f"[cap-html] {rel}: 자료 출처 고시 행 없음")
+            cap_stat["html"] += 1
+        else:
+            noncert_pages.append((rel, text))
+    if len(noncert_pages) != len(DATA["items"]) - 4:
+        errors.append(f"[cap-html] 비제증명 페이지 {len(noncert_pages)}개 ≠ {len(DATA['items']) - 4}개")
+    for rel, text in noncert_pages:
+        for frag in ("고시 상한", "statutory-cap", "cap-badge", CAP_NOTICE):
+            if frag in text:
+                errors.append(f"[cap-html] {rel}: 비제증명 페이지에 '{frag}' 노출")
+        for frag in ('class="cap-ref"', "cap-warn", "hp-cap-summary", "data-hp-cap"):
+            if frag in text:
+                errors.append(f"[cap-html] {rel}: 비제증명 페이지에 '{frag}' 노출")
+
+    # [cap-table] — 시·도/종별 표 max>cap 행만 배지, ==cap 미경고 전수 검사
+    for slug, (it, text) in cert_pages.items():
+        cap = CAP_CONST[slug]["cap"]
+        mm = re.search(r'<table>\s*<caption class="sr-only">[^<]*시·도별[^<]*</caption>.*?<tbody>(.*?)</tbody>', text, re.S)
+        if not mm:
+            errors.append(f"[cap-table] items/{slug}.html: 시·도 표 없음")
+        else:
+            trs = re.findall(r'<tr([^>]*)>(.*?)</tr>', mm.group(1), re.S)
+            exp = [("전국", (it.get("stats") or {}).get("max"))]
+            exp += [(r["sido"], r.get("max")) for r in (it.get("by_sido") or [])]
+            if len(trs) != len(exp):
+                errors.append(f"[cap-table] {slug}: 시·도 행 수 {len(trs)} ≠ {len(exp)}")
+            else:
+                for (attrs, rb), (region, mx) in zip(trs, exp):
+                    th = re.search(r'<th scope="row">([^<]+)</th>', rb)
+                    got = html.unescape(th.group(1)).strip() if th else None
+                    if got != region:
+                        errors.append(f"[cap-table] {slug}: 행 지역 {got!r} ≠ {region!r}")
+                        continue
+                    cell = re.search(r'<td class="num range[^"]*" data-label="신고">(.*?)</td>', rb, re.S)
+                    has = bool(cell and "cap-badge" in cell.group(1))
+                    should = isinstance(mx, int) and mx > cap
+                    cap_stat["table_rows"] += 1
+                    if isinstance(mx, int) and mx == cap:
+                        cap_stat["table_eq"] += 1
+                    if has != should:
+                        errors.append(f"[cap-table] {slug} {region}: 배지 {has} ≠ 기대 {should} (max {mx}, cap {cap})")
+                    if isinstance(mx, int) and mx == cap and has:
+                        errors.append(f"[cap-table] {slug} {region}: ==cap 인데 배지 표시")
+        mmc = re.search(r'<table>\s*<caption class="sr-only">[^<]*병원 종별[^<]*</caption>.*?<tbody>(.*?)</tbody>', text, re.S)
+        if mmc:
+            trs = re.findall(r'<tr([^>]*)>(.*?)</tr>', mmc.group(1), re.S)
+            by_cl = it.get("by_cl") or []
+            if len(trs) != len(by_cl):
+                errors.append(f"[cap-table] {slug}: 종별 행 수 {len(trs)} ≠ {len(by_cl)}")
+            else:
+                for (attrs, rb), r in zip(trs, by_cl):
+                    cell = re.search(r'<td class="num range[^"]*" data-label="신고">(.*?)</td>', rb, re.S)
+                    has = bool(cell and "cap-badge" in cell.group(1))
+                    mx = r.get("max")
+                    should = isinstance(mx, int) and mx > cap
+                    cap_stat["table_rows"] += 1
+                    if isinstance(mx, int) and mx == cap:
+                        cap_stat["table_eq"] += 1
+                    if has != should:
+                        errors.append(f"[cap-table] {slug} 종별 {r.get('cl')}: 배지 {has} ≠ 기대 {should}")
+                    if isinstance(mx, int) and mx == cap and has:
+                        errors.append(f"[cap-table] {slug} 종별 {r.get('cl')}: ==cap 인데 배지")
+        if text.count('class="ic-cap-line"') < 2:
+            errors.append(f"[cap-table] items/{slug}.html: 고시 기준 줄 부족")
+        if text.count(CAP_NOTICE) < 3:
+            errors.append(f"[cap-table] items/{slug}.html: 권장 안내문 반복 부족({text.count(CAP_NOTICE)})")
+
+    # [cap-home] — 홈 표 4행/37행, 안내 문단, app.js·static_home 토큰 일치
+    if home:
+        mtbl = re.search(r'<table id="all-items">(.*?)</table>', home, re.S)
+        if not mtbl:
+            errors.append("[cap-home] 홈 #all-items 표 없음")
+        else:
+            trs = re.findall(r'<tr>(.*?)</tr>', mtbl.group(1), re.S)
+            seen = 0
+            for tr in trs:
+                bid = re.search(r'<button[^>]*data-item="([^"]+)"', tr)
+                if not bid:
+                    continue
+                seen += 1
+                item_id = bid.group(1)
+                npit = next((x for x in DATA["items"] if x["id"] == item_id), None)
+                if not npit:
+                    continue
+                slug = npit.get("slug") or npit["id"]
+                if slug in CAP_CONST:
+                    cap = CAP_CONST[slug]["cap"]
+                    if f'<span class="cap-ref">고시 상한 {cap:,}원</span>' not in tr:
+                        errors.append(f"[cap-home] {item_id}: 고시 상한 표시 없음")
+                    if "cap-badge" not in tr or CAP_BADGE not in tr:
+                        errors.append(f"[cap-home] {item_id}: 확인 필요 배지 없음")
+                else:
+                    if "고시 상한" in tr or "cap-badge" in tr or "cap-ref" in tr:
+                        errors.append(f"[cap-home] {item_id}: 비제증명 행에 상한 표시 노출")
+            if seen != len(DATA["items"]):
+                errors.append(f"[cap-home] 홈 표 행 {seen} ≠ 항목 {len(DATA['items'])}")
+            cap_stat["home_rows"] = seen
+        if 'id="cap-home-note"' not in home or CAP_NOTICE not in home:
+            errors.append("[cap-home] 홈 고시 안내 문단 없음")
+        for tok in ("cap-badge", "cap-ref", "cap-note", "q-cap", "cap-warn", "cap-home-note", "고시 상한", "window.NP_CAPS"):
+            if tok not in app_js:
+                errors.append(f"[cap-js] app.js: '{tok}' 없음")
+        if not re.search(r's\.max\s*>\s*cap\.cap', app_js):
+            errors.append("[cap-js] app.js: 홈 표 strict 비교(s.max > cap.cap) 없음")
+        if not re.search(r'v\s*>\s*cap\.cap', app_js):
+            errors.append("[cap-js] app.js: 견적 strict 비교(v > cap.cap) 없음")
+        if re.search(r'v\s*>=\s*cap\.cap|s\.max\s*>=\s*cap\.cap', app_js):
+            errors.append("[cap-js] app.js: >= 상한 비교 발견")
+        if '<script src="data/caps.js" defer></script>' not in home:
+            errors.append("[cap-js] index.html: data/caps.js 로드 없음")
+        else:
+            i_caps = home.index("data/caps.js")
+            i_np = home.index("data/nonpay.js")
+            i_app = home.index("assets/app.js")
+            if not (i_caps < i_np < i_app):
+                errors.append("[cap-js] index.html: caps.js 가 nonpay.js·app.js 보다 먼저 아님")
+        sh_union = ((ROOT / "scripts" / "static_home.py").read_text(encoding="utf-8") +
+                    (ROOT / "scripts" / "statutory_caps.py").read_text(encoding="utf-8"))
+        for tok in ("cap-badge", "cap-ref", "cap-note", "q-cap", "cap-home-note", "고시 상한"):
+            if tok not in app_js or tok not in sh_union:
+                errors.append(f"[cap-js] static_home·statutory_caps ↔ app.js 토큰 불일치: '{tok}'")
+        cap_stat["js"] += 1
+    for slug, (it, text) in cert_pages.items():
+        if "v > D.cap" not in text:
+            errors.append(f"[cap-js] items/{slug}.html: 인라인 스크립트 strict 비교(v > D.cap) 없음")
+        if re.search(r'v\s*>=\s*D\.cap', text):
+            errors.append(f"[cap-js] items/{slug}.html: >= 비교 발견")
+        if "D.cap && v > D.cap" not in text:
+            errors.append(f"[cap-js] items/{slug}.html: 초과 시에만 경고하는 조건 없음")
+
+    # [cap-hosp] — #hosp data 속성 재계산 일치, hosp.js strict >
+    for slug, (it, text) in cert_pages.items():
+        cap = CAP_CONST[slug]["cap"]
+        mm = re.search(r'<section[^>]*id="hosp"[^>]*>', text)
+        if not mm:
+            errors.append(f"[cap-hosp] {slug}: #hosp 없음")
+            continue
+        tag = mm.group(0)
+
+        def _attr(name, _tag=tag):
+            m = re.search(rf'{name}="([^"]*)"', _tag)
+            return html.unescape(m.group(1)) if m else None
+
+        hd = json.loads((SITE / "data" / "hosp" / f"{slug}.json").read_text(encoding="utf-8"))
+        rows_h = hd.get("rows") or []
+        over = sum(1 for r in rows_h if isinstance(r[3], int) and r[3] > cap)
+        over_min = sum(1 for r in rows_h if isinstance(r[2], int) and r[2] > cap)
+        over_hosp = len({r[0] for r in rows_h if isinstance(r[3], int) and r[3] > cap})
+        cap_stat["hosp_cards"] += over
+        if _attr("data-hp-cap") != str(cap):
+            errors.append(f"[cap-hosp] {slug}: data-hp-cap {_attr('data-hp-cap')!r} ≠ {cap}")
+        if _attr("data-hp-cap-over") != str(over):
+            errors.append(f"[cap-hosp] {slug}: data-hp-cap-over {_attr('data-hp-cap-over')!r} ≠ 재계산 {over}")
+        if _attr("data-hp-cap-over-min") != str(over_min):
+            errors.append(f"[cap-hosp] {slug}: data-hp-cap-over-min {_attr('data-hp-cap-over-min')!r} ≠ 재계산 {over_min}")
+        if _attr("data-hp-cap-over-hosp") != str(over_hosp):
+            errors.append(f"[cap-hosp] {slug}: data-hp-cap-over-hosp {_attr('data-hp-cap-over-hosp')!r} ≠ 재계산 {over_hosp}")
+        if _attr("data-hp-cap-notice") != CAP_NOTICE:
+            errors.append(f"[cap-hosp] {slug}: data-hp-cap-notice 가 권장 안내문과 다름")
+        if _attr("data-hp-badge") != CAP_BADGE:
+            errors.append(f"[cap-hosp] {slug}: data-hp-badge 불일치")
+        summary = f"{over}건({over_hosp}곳)의 신고 최고액이 고시 상한 {cap:,}원을 초과합니다"
+        if summary not in text:
+            errors.append(f"[cap-hosp] {slug}: 섹션 요약 문장 없음")
+        if 'class="ic-sub hp-cap-summary"' not in text:
+            errors.append(f"[cap-hosp] {slug}: 섹션 요약 문단 없음")
+    if not re.search(r'capVal\s*>\s*0\s*&&\s*r\[3\]\s*>\s*capVal', hosp_js):
+        errors.append("[cap-hosp] hosp.js: strict 초과 비교(r[3] > capVal) 없음")
+    if not re.search(r'r\[2\]\s*>\s*capVal', hosp_js):
+        errors.append("[cap-hosp] hosp.js: min>cap 구분(r[2] > capVal) 없음")
+    if re.search(r'r\[[23]\]\s*>=\s*capVal|capVal\s*>=\s*r\[[23]\]', hosp_js):
+        errors.append("[cap-hosp] hosp.js: >= 상한 비교 발견")
+    for tok in ("data-hp-cap", "hp-cap-warn", "hp-cap-line", "hp-cap-text", "cap-badge"):
+        if tok not in hosp_js:
+            errors.append(f"[cap-hosp] hosp.js: '{tok}' 없음")
+
+    # [cap-data] — 원자료 무수정 보조 + 통계 max > cap 확인 + 0원 초과 없음
+    protected = ["data/nonpay.json", "site/data/nonpay.js", "data/hosp_manifest.json", "data/editorial.json"]
+    try:
+        gout = _sp.run(["git", "-C", str(ROOT), "diff", "--name-only", "HEAD"],
+                       capture_output=True, text=True, timeout=15)
+        if gout.returncode == 0:
+            for ch in [ln.strip() for ln in gout.stdout.splitlines() if ln.strip()]:
+                if ch in protected or ch.startswith("site/data/hosp/") or ch.endswith("hira-hosp-collected.json"):
+                    errors.append(f"[cap-data] 원자료 파일 변경 감지: {ch}")
+    except Exception:
+        pass
+    for slug, want in CAP_CONST.items():
+        np = nonpay_by_slug.get(slug) or {}
+        mx = (np.get("stats") or {}).get("max")
+        if not (isinstance(mx, int) and mx > want["cap"]):
+            errors.append(f"[cap-data] {slug}: 전국 최고 {mx} 가 상한 {want['cap']} 이하(초과 기대)")
+    zero_over = 0
+    for slug, want in CAP_CONST.items():
+        hd = json.loads((SITE / "data" / "hosp" / f"{slug}.json").read_text(encoding="utf-8"))
+        for r in hd.get("rows") or []:
+            if r[2] == 0 and r[3] > want["cap"]:
+                zero_over += 1
+    if zero_over:
+        errors.append(f"[cap-data] 0원 신고 중 상한 초과 {zero_over}건")
+    cap_stat["data"] += 1
+    cap_stat["table_eq"] //= 1
+
     print(f"검사 대상 HTML {len(pages)}개 · 사이트맵 URL {len(locs)}개")
     print(f"병원별 표 JSON {len(hosp_files)}개 · 행 {total_rows:,}개(manifest {mt.get('rows', 0):,})")
+    print(f"P0-01 고시 상한 검사: 메타 {cap_stat['meta']} · 항목 페이지 {cap_stat['html']} · "
+          f"표 행 {cap_stat['table_rows']}(==cap {cap_stat['table_eq']}) · 홈 표 행 {cap_stat['home_rows']} · "
+          f"병원 카드 초과 {cap_stat['hosp_cards']} · JS {cap_stat['js']} · 데이터 {cap_stat['data']}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
     for e in errors:
         print("  ✗", e)

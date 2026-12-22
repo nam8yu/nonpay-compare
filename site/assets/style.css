@@ -1824,3 +1824,100 @@ body { letter-spacing: -0.02em; }
   .hp-reset { flex: 0 0 auto; margin-left: 0; height: 38px; padding: 0 14px; }
   .np-next.wrap { width: calc(100% - 32px); margin: 14px auto; padding: 4px 16px 10px; }
 }
+
+/* ── P0-01 제증명수수료 고시 상한·확인 필요 (2026-12-22) ── */
+.cap-badge {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  background: var(--warn-soft); color: var(--warn); font-size: 10px; font-weight: 700;
+  line-height: 1.5; letter-spacing: -0.01em; white-space: nowrap; vertical-align: middle;
+  box-shadow: inset 0 0 0 1px #f3dfc2;
+}
+.cap-ref { display: inline-block; margin-left: 4px; font-size: 10.5px; font-weight: 600; color: var(--warn); white-space: nowrap; }
+.cap-src-link { color: var(--warn); text-decoration: underline; text-underline-offset: 2px; }
+.cap-home-note { margin-top: 10px; }
+.cap-note {
+  margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  padding: 10px 12px; background: var(--warn-soft); border: 1px solid #f3dfc2;
+  border-radius: 12px; font-size: 12.5px; color: #7c3a06; line-height: 1.6;
+}
+.cap-note .cap-badge { margin-left: 0; flex: none; }
+.cap-note-text { flex: 1 1 220px; min-width: 0; }
+.cap-warn {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px;
+  margin: 10px 0 0; padding: 10px 12px; background: var(--warn-soft);
+  border: 1px solid #f3dfc2; border-radius: 12px; font-size: 12.5px; color: #7c3a06; line-height: 1.55;
+}
+.cap-warn .cap-badge { margin-left: 0; flex: none; }
+.cap-warn-text { margin: 0; flex: 1 1 200px; min-width: 0; line-height: 1.55; }
+.q-cap { margin: 0 0 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.q-cap strong { color: var(--warn); }
+.q-cap a { color: inherit; text-decoration: underline; }
+/* 항목 페이지 상단 고시 상한 박스 */
+.cap-box {
+  margin-top: 12px; padding: 13px 14px 12px; background: var(--warn-soft);
+  border: 1px solid #f3dfc2; border-radius: 14px; color: var(--ink-2);
+}
+.cap-box-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+.cap-box-kicker { font-size: 11.5px; font-weight: 700; color: var(--warn); letter-spacing: -0.01em; }
+.cap-box-main { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-top: 2px; }
+.cap-box-amount { font-size: clamp(21px, 2.8vw, 26px); font-weight: 800; letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.cap-box-for { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.cap-box-meta { margin: 4px 0 0; font-size: 11px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+.cap-box-meta a, .cap-box-cond a { color: var(--warn); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.cap-box-basis { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+.cap-box-label { display: inline-block; margin-right: 4px; font-weight: 700; color: var(--warn); }
+.cap-box-cond { margin: 6px 0 0; padding-left: 1.05em; font-size: 11.5px; color: var(--ink-2); line-height: 1.6; }
+.cap-box-cond li { margin-bottom: 3px; }
+.cap-box-warn {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px;
+  margin: 9px 0 0; padding: 9px 10px; background: #fff; border: 1px dashed #e8c99a;
+  border-radius: 10px; font-size: 12px; color: #7c3a06; line-height: 1.55;
+}
+.cap-box-warn .cap-badge { margin-left: 0; flex: none; }
+.cap-box-warn-t { flex: 1 1 200px; min-width: 0; }
+/* 항목 페이지 전국 최고 카드 */
+.ic-num.is-over .value { color: var(--warn); }
+.cap-num-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 1px; font-size: 10px; font-weight: 700; color: var(--warn); line-height: 1.4; }
+.cap-num-warn .cap-badge { margin-left: 0; }
+.cap-num-note { white-space: nowrap; }
+.ic-sum .ic-num:last-child .cap-num-warn { justify-content: flex-end; }
+/* 시·도·종별 표 */
+.ic-cap-line { margin: 0 0 8px; font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+.ic-cap-line strong { color: var(--warn); font-weight: 700; }
+.ic-table .num.range.has-cap { white-space: normal; }
+.ic-table td.range .cap-badge { margin-left: 3px; }
+.ic-table .range.has-cap { line-height: 1.5; }
+.cl-cap-note { margin-top: 10px; }
+.cl-cap-note, .sido-cap-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.ic-cap-ref { margin: 0 0 12px; font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+.ic-cap-ref strong { color: var(--warn); font-weight: 700; }
+.ic-cap-ref a { color: var(--warn); text-decoration: underline; text-underline-offset: 2px; }
+.ic-cap-warn { margin: 8px 0 2px; }
+.ic-result .q-compare { margin: 10px 0 0; }
+/* 병원별 카드 */
+.hp-cap-summary { color: var(--ink-2); }
+.hp-cap-warn {
+  margin-top: 10px; padding: 9px 11px; background: var(--warn-soft);
+  border: 1px solid #f3dfc2; border-radius: 10px; font-size: 11.5px; color: #7c3a06; line-height: 1.55;
+}
+.hp-cap-warn-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 2px; }
+.hp-cap-warn-head .cap-badge { margin-left: 0; }
+.hp-cap-warn-lbl { font-size: 10.5px; font-weight: 700; color: var(--warn); }
+.hp-cap-line { margin: 0; font-weight: 700; color: var(--warn); }
+.hp-cap-text { margin: 3px 0 0; word-break: keep-all; }
+@media (max-width: 720px) {
+  .cap-box { padding: 11px 12px 10px; border-radius: 12px; }
+  .cap-box-meta { font-size: 10.5px; }
+  .cap-box-cond { font-size: 11px; }
+  .cap-ref { font-size: 10px; }
+}
+@media (max-width: 420px) {
+  .ic-sum .ic-num .cap-num-note { display: none; }
+  .cap-note, .cap-warn, .cap-box-warn, .hp-cap-warn { font-size: 11.5px; }
+}
+@media (max-width: 620px) {
+  .all-table td, .all-table th { padding-left: 4px; padding-right: 4px; }
+  .all-table .num { white-space: normal; }
+  .all-table .range { white-space: normal; }
+  .all-table .range .cap-badge { margin-left: 2px; }
+}

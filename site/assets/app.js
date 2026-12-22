@@ -62,6 +62,26 @@
   }
   function clamp(n) { return Math.max(0, Math.min(100, n)); }
 
+  /* P0-01 보건복지부 고시 상한 — data/caps.js 의 window.NP_CAPS.
+     판정은 엄격한 초과(>)만 사용한다. 상한과 같은 금액(== cap)은 경고하지 않는다. */
+  var CAPS = (window.NP_CAPS && typeof window.NP_CAPS === "object") ? window.NP_CAPS : null;
+  function capFor(it) {
+    if (!CAPS || !CAPS.items || !it) return null;
+    var key = it.slug || it.id;
+    return own(CAPS.items, key) || own(CAPS.items, it.id) || null;
+  }
+  function capReg() { return (CAPS && CAPS.regulation) ? CAPS.regulation : null; }
+  function capBadgeHtml() {
+    var reg = capReg();
+    if (!reg) return "";
+    return '<span class="cap-badge" title="' + esc(reg.badge_title) + '">' + esc(reg.badge_text) + '</span>';
+  }
+  function capSentence(cap) {
+    var reg = capReg();
+    if (!cap || !reg) return "";
+    return "고시 상한 " + money(cap.cap) + "(" + esc(reg.notice_no) + ")이 적용되는 제증명 항목입니다.";
+  }
+
   /* ── 항목 → 가이드 연결 ──────────────────────────────── */
   var GUIDE_INFO = {
     "guides/nonpay-basics.html": {
@@ -345,16 +365,23 @@
     el.table.innerHTML = order.map(function (cat) {
       var body = groups[cat].map(function (it) {
         var s = it.stats || {};
-        return "<tr><td>" +
-          '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button></td>" +
+        var cap = capFor(it);
+        var itemCell = '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button>" +
+          (cap ? ' <span class="cap-ref">고시 상한 ' + money(cap.cap) + "</span>" : "");
+        var rng = (s.min != null ? money(s.min) + " ~ " + money(s.max)
+          : (s.max != null ? "최고 " + money(s.max) : "–"));
+        if (cap && s.max != null && s.max > cap.cap) rng += " " + capBadgeHtml();
+        return "<tr><td>" + itemCell + "</td>" +
           '<td class="num">' + (isConverted(it) ? "관리급여" : money(s.median)) + "</td>" +
           '<td class="num">' + (isConverted(it) || isVariant(it) ? "–" : money(s.avg)) + "</td>" +
-          '<td class="num range">' + (s.min != null ? money(s.min) + " ~ " + money(s.max)
-            : (s.max != null ? "최고 " + money(s.max) : "–")) + "</td></tr>";
+          '<td class="num range">' + rng + "</td></tr>";
       }).join("");
       return "<tbody><tr class=\"grp\"><th scope=\"colgroup\" colspan=\"4\">" + esc(cat) + "</th></tr>" +
         body + "</tbody>";
     }).join("");
+    var noteEl = document.getElementById("cap-home-note");
+    var reg = capReg();
+    if (noteEl && reg) noteEl.textContent = reg.home_note_prefix + reg.notice_text;
   }
 
   function bind() {
@@ -611,6 +638,8 @@
       parts.push(state.sido
         ? state.sido + "을 기준으로 요약과 가격 체크가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
         : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
+      var capS = capSentence(capFor(it));
+      if (capS) parts.push(capS);
       el.regionNote.textContent = parts.join(" ");
     }
   }
@@ -655,6 +684,8 @@
           (hi.median / lo.median).toFixed(1) + "배 높습니다. " +
           money(hi.median) + " vs " + money(lo.median);
       }
+      var capS = capSentence(capFor(it));
+      if (capS) el.clInsight.textContent += " " + capS;
     }
   }
 
@@ -675,8 +706,23 @@
       parts.push("<dt>대표값 계산</dt><dd>대표값은 코드별 신고 중간값의 중앙값(코드 " +
         (s.code_count || it.codes.length) + "개)</dd>");
     }
+    var cap = capFor(it);
+    if (cap) {
+      var creg = capReg();
+      parts.push("<dt>고시 상한</dt><dd><strong>" + money(cap.cap) + "</strong> · " +
+        esc(creg.notice_no) + ' <a class="cap-src-link" href="' + esc(creg.source_url) +
+        '" target="_blank" rel="noopener">고시 원문</a></dd>');
+    }
     parts.push("</dl>");
-    if (it.note) parts.push('<p class="detail-note">' + esc(it.note) + "</p>");
+    var noteText = (cap && cap.display_note) ? cap.display_note : it.note;
+    if (noteText) parts.push('<p class="detail-note">' + esc(noteText) + "</p>");
+    if (cap && s.max != null && s.max > cap.cap) {
+      var dreg = capReg();
+      parts.push('<p class="cap-note">' + capBadgeHtml() +
+        ' <span class="cap-note-text">전국 최고 신고액 ' + money(s.max) +
+        "은 고시 상한 " + money(cap.cap) + "을 초과한 신고값입니다. " +
+        esc(dreg.notice_text) + "</span></p>");
+    }
 
     if (it.variants && it.variants.length) {
       parts.push('<details class="variants"><summary>제품·재료별 전국 중간값 ' +
@@ -831,6 +877,11 @@
     var hasRegion = !!(row && row.median != null);
     var med = hasRegion ? row.median : s.median;
     var medLabel = hasRegion ? state.sido + " 중간값" : "전국 중간값";
+    var cap = capFor(it);
+    var creg = capReg();
+    var capLine = cap ? ('<p class="q-cap"><strong>고시 상한 ' + money(cap.cap) + "</strong> · " +
+      esc(creg.notice_no) + " 별표 연번 " + cap.schedule_no + " ‘" + esc(cap.schedule_name) +
+      "’ · " + '<a href="' + esc(creg.source_url) + '" target="_blank" rel="noopener">고시 원문</a></p>') : "";
 
     var lo = s.min != null ? s.min : Math.round(med * 0.5);
     var hi = s.max != null ? s.max : Math.round(med * 1.8);
@@ -841,7 +892,7 @@
     if (state.quote == null) {
       var presets = [[med, "중간값"], [s.avg, "평균"], [s.max, "최고가"]]
         .filter(function (p) { return p[0]; });
-      el.quoteOut.innerHTML =
+      el.quoteOut.innerHTML = capLine +
         '<p class="q-lead">' + esc(it.name) + "의 " + esc(medLabel) + "은 <strong>" + money(med) +
           "</strong>입니다. 안내받은 금액을 넣으면 최저와 최고 사이 어디쯤인지 표시해 드립니다.</p>" +
         '<div class="q-presets">' + presets.map(function (p) {
@@ -878,12 +929,17 @@
     if (hasRegion) rows.push('<div><dt>' + esc(medLabel) + "</dt><dd>" + money(med) + cmp(dMed) + "</dd></div>");
     rows.push('<div><dt>전국 중간값</dt><dd>' + money(s.median) + cmp(dNat) + "</dd></div>");
     rows.push('<div><dt>전국 평균</dt><dd>' + money(s.avg) + cmp(dAvg) + "</dd></div>");
+    if (cap) rows.push('<div><dt>고시 상한</dt><dd>' + money(cap.cap) + "</dd></div>");
 
-    el.quoteOut.innerHTML =
+    var capWarn = (cap && v > cap.cap) ? ('<div class="cap-warn q-cap-warn" role="note">' + capBadgeHtml() +
+      '<p class="cap-warn-text">' + esc(creg.notice_text) + "</p></div>") : "";
+
+    el.quoteOut.innerHTML = capLine +
       '<div class="q-verdict-row">' +
         '<span class="q-badge ' + tone + '">' + tag + "</span>" +
         '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
       "</div>" +
+      capWarn +
       gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: clamped, tone: tone }) +
       (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 공개된 신고 범위 밖에 있습니다.</p>' : "") +
       '<dl class="q-compare">' + rows.join("") + "</dl>";

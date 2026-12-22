@@ -36,6 +36,8 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+import statutory_caps
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DATA_PATH = ROOT / "data" / "nonpay.json"
@@ -257,8 +259,10 @@ FAQ3: dict[str, tuple[str, str]] = {
     ),
     "cert_employment": (
         "채용신체검사 비용은 서류 수수료만 내면 되나요?",
-        "아닙니다. 이 금액은 채용신체검사서 발급 수수료이고, 혈액검사·흉부 X선·시력검사 등 "
-        "검사 항목은 검사료로 따로 청구됩니다. 회사가 요구하는 항목을 확인해 총액을 물어보세요.",
+        "아닙니다. 보건복지부고시 제2021-34호 별표 연번 24에 따른 채용신체검사서(일반) 상한 "
+        "30,000원에는 계측검사, 일반혈액검사, 요검사, 흉부방사선검사 비용이 포함됩니다. "
+        "다만 마약류 검사·특이질환 검사 비용 등은 제외되어 따로 붙을 수 있습니다. "
+        "회사가 요구하는 검사 항목이 어디에 해당하는지 확인해 총액을 물어보세요.",
     ),
     "hpv": (
         "가다실9 총 접종비는 얼마인가요?",
@@ -1121,7 +1125,8 @@ def p3_cond_section(item: dict, c: dict, cond_html: str, next_html: str) -> str:
         f'<li><label><input type="checkbox"><span>{esc(q)}</span></label></li>' for q in c["checklist"])
     title_attr = esc(f"{BRAND} · {name} 병원 상담 체크리스트")
     foot_attr = esc(p3_ck_foot(item))
-    note = item.get("note") or ""
+    cap_meta = statutory_caps.by_slug(item.get("slug") or item["id"])
+    note = (cap_meta.get("display_note") if cap_meta and cap_meta.get("display_note") else item.get("note") or "")
     note_html = f'<p class="ic-item-note">{esc(note)}</p>' if note else ""
     next_block = ("\n" + next_html.strip("\n") + "\n") if next_html else ""
     return f"""  <section class="wrap ic-sec p3-step" id="cond" aria-labelledby="cond-title">
@@ -1511,6 +1516,8 @@ def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
     <a class="ic-hira-btn" id="ic-hira" href="{HIRA_URL}" target="_blank" rel="noopener">심평원에서 병원별 신고 가격 직접 조회<span class="ic-ext" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a>
   </{'div' if p3 else 'section'}>""" if with_hira else "")
     htag = "h3" if p3 else "h2"
+    cap_meta = statutory_caps.by_slug(item.get("slug") or item["id"])
+    cap_ref = ("\n        " + statutory_caps.compare_cap_line_html(cap_meta)) if cap_meta else ""
     if p3:
         pre, post = '  <div class="ic-check p3-compare" id="check-box">\n', after
     else:
@@ -1518,7 +1525,7 @@ def compare_block(item: dict, with_hira: bool = True, p3: bool = False) -> str:
     return pre + f"""      <div class="ic-check-in">
         <{htag}>안내받은 금액, 신고 가격과 비교해 보기</{htag}>
         <p class="ic-check-desc">안내받은 금액을 넣으면 전국·선택 지역 중간값과 비교해 위치를 보여 드립니다.
-          계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>
+          계산은 브라우저 안에서만 하고, 입력값은 어디로도 보내지 않습니다.</p>{cap_ref}
         <div class="ic-fields">
           <div class="field">
             <label for="ic-amount">병원에서 안내받은 금액</label>
@@ -1862,6 +1869,14 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
     var_item = is_variant(item)
     s = item.get("stats") or {}
     median, avg, lo, hi = s.get("median"), s.get("avg"), s.get("min"), s.get("max")
+    cap_meta = statutory_caps.by_slug(item.get("slug") or item["id"])
+    cap_val = cap_meta["cap"] if cap_meta else None
+
+    def _cap_over(max_v):
+        return bool(cap_meta and isinstance(max_v, int) and max_v > cap_val)
+
+    def _cap_badge(max_v):
+        return (" " + statutory_caps.badge_html()) if _cap_over(max_v) else ""
     m = hosp_meta(data) if data else {"rows": 0, "hospitals": 0, "adt_min": "", "adt_max": "", "collected": ""}
     counts = hosp_sido_counts_cached(item.get("slug") or item["id"])
     max_med = max([r["median"] for r in by_sido], default=1)
@@ -1871,7 +1886,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
       <th scope="row">전국</th>
       <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(avg)}</td>'}
-      <td class="num range" data-label="신고">{won(lo)} ~ {won(hi)}</td>
+      <td class="num range{' has-cap' if _cap_over(hi) else ''}" data-label="신고">{won(lo)} ~ {won(hi)}{_cap_badge(hi)}</td>
       <td class="num" data-label="전국 대비">기준</td>
       <td class="num so-cell" data-label="신고 의료기관">{_org_cell(m['hospitals'], m['rows'])}</td>
     </tr>"""]
@@ -1887,14 +1902,17 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
       <th scope="row">{esc(r['sido'])}</th>
       <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
-      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num range{' has-cap' if _cap_over(r.get('max')) else ''}" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}{_cap_badge(r.get('max'))}</td>
       <td class="num" data-label="전국 대비">{diff}</td>
       <td class="num so-cell" data-label="신고 의료기관">{_org_cell(c['hospitals'], c['rows'], small)}</td>
     </tr>""")
     cap = f"{name} 시·도별 중간값{'·신고 범위' if var_item else '·평균·신고 범위'}·신고 의료기관 수"
     if converted:
         cap += " (2026년 7월 1일 전 신고값)"
-    table = f"""<div class="table-wrap ic-table ic-rows">
+    over_count = (1 if _cap_over(hi) else 0) + sum(1 for _r in by_sido if _cap_over(_r.get("max")))
+    cap_line = statutory_caps.cap_line_html(cap_meta, "해당 지역") if cap_meta else ""
+    cap_note = (" " + statutory_caps.table_cap_note(cap_meta, "지역", over_count)) if cap_meta else ""
+    table = f"""{cap_line}<div class="table-wrap ic-table ic-rows">
       <table>
         <caption class="sr-only">{esc(cap)}</caption>
         <thead><tr><th scope="col">지역</th><th scope="col">중간값</th>{'' if var_item else '<th scope="col">평균</th>'}<th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th><th scope="col" title="{esc(head_title)}">신고 의료기관</th></tr></thead>
@@ -1923,7 +1941,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
         item_part = f"이 항목은 신고 의료기관이 {SMALL_SAMPLE_MAX}곳 이하인 지역이 없습니다."
     note = (f"{base_note} {item_part} {small_sample_note(ss)} "
             f"이 수는 병원별 신고 가격 자료(수집일 {esc(m.get('collected', ''))})의 신고 시점 기준이라 "
-            f"통계 기준일({dot(std)})의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.")
+            f"통계 기준일({dot(std)})의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.{cap_note}")
     return table, scope, note
 
 
@@ -1941,6 +1959,30 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
     cl_opts = "".join(f'<option value="{esc(c)}">{esc(c)}</option>' for c in data["cl"])
 
     multi = m["multi"]
+    cap_meta = statutory_caps.by_slug(slug)
+    cap_attrs = ""
+    cap_summary_html = ""
+    if cap_meta:
+        cap_val = cap_meta["cap"]
+        rows_data = data.get("rows") or []
+        over_rows = [r for r in rows_data if isinstance(r[3], int) and r[3] > cap_val]
+        over_min = [r for r in rows_data if isinstance(r[2], int) and r[2] > cap_val]
+        over_hosp = len({r[0] for r in over_rows})
+        reg = statutory_caps.regulation()
+        notice = reg["notice_text"]
+        cap_attrs = (f' data-hp-cap="{cap_val}" data-hp-cap-over="{len(over_rows)}"'
+                     f' data-hp-cap-over-min="{len(over_min)}" data-hp-cap-over-hosp="{over_hosp}"'
+                     f' data-hp-cap-notice="{esc(notice)}" data-hp-badge="{esc(reg["badge_text"])}"'
+                     f' data-hp-badge-title="{esc(reg["badge_title"])}"'
+                     f' data-hp-name="{esc(cap_meta["schedule_name"])}"')
+        cap_summary_html = (
+            f'\n  <p class="ic-sub hp-cap-summary">이 항목은 {esc(reg["notice_no"])} 별표 연번 '
+            f'{cap_meta["schedule_no"]} ‘{esc(cap_meta["schedule_name"])}’의 상한 '
+            f'{statutory_caps.won(cap_val)}이 적용되는 제증명 항목입니다. '
+            f'병원급 이상 {m["hospitals"]:,}곳이 신고한 {m["rows"]:,}건 중 '
+            f'{len(over_rows)}건({over_hosp}곳)의 신고 최고액이 고시 상한 '
+            f'{statutory_caps.won(cap_val)}을 초과합니다. 해당 카드에는 ‘확인 필요’를 표시했습니다. '
+            f'{esc(notice)}</p>')
     code_field = ""
     if multi:
         copts = "".join(
@@ -1974,9 +2016,9 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
                      f'<h2 id="hosp-title">병원별 신고 가격 확인</h2></div>')
     else:
         hosp_head = '<h2 id="hosp-title">병원별 신고 가격</h2>'
-    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}">
+    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}"{cap_attrs}>
   {hosp_head}
-  <p class="ic-sub">{esc(intro)}</p>
+  <p class="ic-sub">{esc(intro)}</p>{cap_summary_html}
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 수집일 {esc(m.get('collected', ''))}</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
     <div class="hp-pill">
@@ -2246,6 +2288,8 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     slug = item.get("slug") or item["id"]
     is_pilot = slug in PILOT
     p3 = slug in P3_PILOT_SLUGS
+    cap_meta = statutory_caps.by_slug(slug)
+    cap_reg = statutory_caps.regulation() if cap_meta else None
     next_html = np_next_markup(row, p3=p3) if is_pilot else ""
     np_script_html = NP_NEXT_SCRIPT if is_pilot else ""
     hosp_data = load_hosp(slug)
@@ -2267,6 +2311,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     avg = s.get("avg")
     lo = s.get("min")
     hi = s.get("max")
+    cap_over = bool(cap_meta and isinstance(hi, int) and hi > cap_meta["cap"])
 
     range_html = ""
     if isinstance(lo, int) and isinstance(hi, int) and isinstance(median, int) and hi > lo and lo <= median <= hi:
@@ -2360,14 +2405,18 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     sido_table, sido_scope, sido_note = sido_table_html(item, hosp_data, items)
 
     # ── 종별 표 ──
+    cl_cap_over = 0
     if by_cl:
         crows = []
         for r in by_cl:
+            r_over = bool(cap_meta and isinstance(r.get("max"), int) and r["max"] > cap_meta["cap"])
+            if r_over:
+                cl_cap_over += 1
             crows.append(f"""<tr>
       <th scope="row">{esc(r['cl'])}</th>
       <td class="num med"><b>{won(r['median'])}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
-      <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+      <td class="num range{' has-cap' if r_over else ''}" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}{(' ' + statutory_caps.badge_html()) if r_over else ''}</td>
       <td class="num" data-label="전국 대비">{pct(r['median'], median)}</td>
     </tr>""")
         cl_table = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
@@ -2377,6 +2426,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         <tbody>{''.join(crows)}</tbody>
       </table>
     </div>"""
+        if cap_meta:
+            cl_table = (statutory_caps.cap_line_html(cap_meta, "해당 종별") + cl_table +
+                        '<p class="table-note cl-cap-note">' +
+                        statutory_caps.table_cap_note(cap_meta, "종별", cl_cap_over) + '</p>')
     else:
         cl_table = ('<p class="ic-note-box">이 항목은 심평원이 병원 종별 구분 없이 전체 값만 공개해 '
                     '종별 표를 제공하지 않습니다.</p>')
@@ -2421,6 +2474,19 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         "name": name, "median": median, "avg": avg, "min": lo, "max": hi,
         "bySido": sido_map, "unit": item.get("unit", ""),
     }
+    if cap_meta:
+        # 비제증명 페이지에는 상한 관련 문자열·클래스가 한 글자도 남지 않도록 값 자체를 여기서만 싣는다.
+        check_data.update({
+            "cap": cap_meta["cap"],
+            "capNotice": cap_reg["notice_text"],
+            "capBadge": cap_reg["badge_text"],
+            "capBadgeTitle": cap_reg["badge_title"],
+            "capWord": "고시 상한",
+            "capOverWord": "초과(확인 필요)",
+            "capWarnCls": "cap-warn ic-cap-warn",
+            "capBadgeCls": "cap-badge",
+            "capTextCls": "cap-warn-text",
+        })
     if var_item:
         check_html, extra_script = variant_compare_block(item, variants, with_hira=not is_pilot, p3=p3)
     else:
@@ -2466,6 +2532,13 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
             "<strong>이 금액은 렌즈(치료재료) 1개의 비급여 신고 가격입니다.</strong> 백내장 수술 행위(질병군 "
             "포괄수가 등)와 수술 전 검사·마취·수술 후 관리·약제비는 이 금액에 포함되지 않으므로, "
             "견적서에서 급여와 비급여 항목을 나눠 확인하세요.")
+    if cap_meta:
+        cond_items.append(
+            f"<strong>고시 상한이 있는 항목입니다.</strong> {esc(cap_reg['notice_no'])} 별표 연번 "
+            f"{cap_meta['schedule_no']} ‘{esc(cap_meta['schedule_name'])}’의 상한은 "
+            f"{won(cap_meta['cap'])}입니다. " + " ".join(esc(c) for c in cap_meta.get("conditions") or []))
+        if cap_over:
+            cond_items.append(f"<strong>확인 필요.</strong> {esc(cap_reg['notice_text'])}")
     cond_html = "".join(f"<li>{c}</li>" for c in cond_items)
 
     calc = CALC_LINK.get(item["id"])
@@ -2477,6 +2550,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                      f"{esc(calc[1])}<span>{esc(calc[2])}</span></a>"
                      "</div>\n      </div>")
 
+    item_note = (cap_meta.get("display_note") if cap_meta and cap_meta.get("display_note") else item.get("note", ""))
     p3_step1 = ""
     p3_step3 = ""
     p3_calc = ""
@@ -2550,11 +2624,24 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
   <section class="wrap ic-sec" aria-labelledby="cond-title" id="cond">
     <h2 id="cond-title">조건과 주의사항</h2>
     <ul class="ic-cond">{cond_html}</ul>
-    <p class="ic-item-note">{esc(item.get('note', ''))}</p>
+    <p class="ic-item-note">{esc(item_note)}</p>
   </section>
 
 """
 
+    cap_box = statutory_caps.cap_box_html(cap_meta, hi) if cap_meta else ""
+    cap_box_block = ("\n    " + cap_box) if cap_box else ""
+    cap_num_warn = ("        <span class=\"cap-num-warn\">" + statutory_caps.badge_html() +
+                    '<span class="cap-num-note">고시 상한 초과</span></span>\n') if cap_over else ""
+    cap_src_rows = ("\n      " + statutory_caps.cap_src_rows_html(cap_meta)) if cap_meta else ""
+    if cap_meta:
+        cap_js_defs = ("    var capWarn = (D.cap && v > D.cap) ? ('<div class=\"' + D.capWarnCls + '\" role=\"note\"><span class=\"' + D.capBadgeCls + '\" title=\"' + D.capBadgeTitle + '\">' + D.capBadge + '</span><p class=\"' + D.capTextCls + '\">' + D.capNotice + '</p></div>') : '';\n"
+                       "    var capRow = D.cap ? ('<dl class=\"q-compare\"><div><dt>' + D.capWord + '</dt><dd>' + fmt(D.cap) + '</dd></div></dl>') : '';\n")
+        cap_js_warn_use = "      capWarn +\n"
+        cap_js_row_use = "      capRow +\n"
+        cap_js_copy = "    if (D.cap && v > D.cap) line += \" · \" + D.capWord + \" \" + fmt(D.cap) + \" \" + D.capOverWord;\n"
+    else:
+        cap_js_defs = cap_js_warn_use = cap_js_row_use = cap_js_copy = ""
     p3_script_tail = ("\n" + P3_SCRIPT) if p3 else ""
     return head(title, desc, url, "../", "article", ld, tabs=tabs_html,
                 extra_head=(P3_STYLE if p3 else "")) + f"""
@@ -2588,16 +2675,16 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         <strong class="value">{won(median)}</strong>
         <span class="hint">{key_hint}</span>
       </div>
-      <div class="ic-num">
+      <div class="ic-num{' is-over' if cap_over else ''}">
         <span class="label">전국 최고 (신고)</span>
         <strong class="value">{won(hi)}</strong>
         <span class="hint">병원이 신고한 값 중 가장 높음</span>
-      </div>
+{cap_num_warn}      </div>
     </div>
     {range_html}
     <div class="ic-sum-cap"><span>{esc(key_hint)}</span>{hosp_cap}</div>
     <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
-    {dates_strip(std, hm)}
+    {dates_strip(std, hm)}{cap_box_block}
   </section>
 
   <section class="wrap ic-lead" aria-label="항목 설명">
@@ -2613,7 +2700,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     <h2 id="src-title">자료 출처와 기준일</h2>
     <dl class="ic-src">
       <div><dt>출처</dt><dd>건강보험심사평가원 「비급여진료비정보」 · 공공데이터포털 오픈API(15001700)</dd></div>
-      {dates_dl(std, hm)}
+      {dates_dl(std, hm)}{cap_src_rows}
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or item['name'])}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
       <div><dt>계산 방식</dt><dd>{'전국 대표값과 지역·종별 중간값은 공개된 코드별 중간값의 중앙값(신고 최저~최고는 코드별 신고값 전체의 범위, 코드를 합친 통합 평균 미표시)' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 중간값·평균·최저·최고를 그대로 표시'}</dd></div>
@@ -2695,14 +2782,14 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     var span = hi - lo || 1;
     var pos = function (x) {{ return Math.max(1.5, Math.min(98.5, ((x - lo) / span) * 100)); }};
     var label = vd[0] === "low" ? "낮음" : (vd[0] === "high" ? "높음" : "비슷");
-    out.innerHTML =
+{cap_js_defs}    out.innerHTML =
       '<div class="ic-verdict ' + vd[0] + '"><span class="ic-badge">' + label + '</span>' +
       '<p><strong>' + fmt(v) + '</strong>은 ' + msg + tail + '</p></div>' +
-      '<div class="ic-gauge"><div class="ic-track">' +
+{cap_js_warn_use}      '<div class="ic-gauge"><div class="ic-track">' +
       '<span class="ic-med" style="left:' + pos(D.median) + '%"></span>' +
       '<span class="ic-dot ' + vd[0] + '" style="left:' + pos(v) + '%"></span></div>' +
       '<div class="ic-scale"><span>최저 <b>' + fmt(D.min) + '</b></span><span>중간값 <b>' + fmt(D.median) + '</b></span><span>최고 <b>' + fmt(D.max) + '</b></span></div></div>' +
-      '<p class="ic-caveat">실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다. 이 결과는 참고용입니다.</p>' +
+{cap_js_row_use}      '<p class="ic-caveat">실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다. 이 결과는 참고용입니다.</p>' +
       '<p class="ic-copy-row"><button type="button" class="ic-copy" data-copy="1">결과 복사</button></p>';
   }}
   amount.addEventListener("input", render);
@@ -2719,7 +2806,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     var p = base ? Math.round(((v - base) / base) * 100) : 0;
     var line = (D.name || "비급여 항목") + " " + fmt(v) + " · " + region + " 중간값 " + fmt(base) +
       " 대비 " + (p > 0 ? "+" : "") + p + "% (심평원 신고 통계 기준, 진료비 지도)";
-    var done = function () {{ btn.textContent = "복사됨"; track("result_copy"); }};
+{cap_js_copy}    var done = function () {{ btn.textContent = "복사됨"; track("result_copy"); }};
     if (navigator.clipboard && navigator.clipboard.writeText) {{
       navigator.clipboard.writeText(line).then(done, function () {{}});
     }}
@@ -5070,6 +5157,7 @@ def main() -> int:
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
     update_total_cost_calculator(items)
     update_home(items)
+    statutory_caps.write_client_js()
     update_home_static(items, data["meta"])
     update_about(items, std, data["meta"])
     update_hospital_type_price(items, sidos, std)

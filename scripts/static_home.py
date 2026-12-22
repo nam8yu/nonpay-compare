@@ -20,6 +20,8 @@ import json
 import math
 from pathlib import Path
 
+import statutory_caps
+
 SITE = Path(__file__).resolve().parent.parent / "site"
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "nonpay.json"
 HOSP_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "data" / "hosp_manifest.json"
@@ -229,6 +231,9 @@ def region_note_html(item: dict, sidos: list[str]) -> str:
     if missing:
         parts.append("표시되지 않은 지역: " + ", ".join(missing))
     parts.append("지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.")
+    cap = statutory_caps.by_slug(item.get("slug") or item["id"])
+    if cap:
+        parts.append(statutory_caps.cap_sentence(cap))
     return " ".join(parts)
 
 
@@ -272,15 +277,19 @@ def cl_insight_html(item: dict) -> str:
         text = "이 항목은 " + one["cl"] + " 통계만 공개되어 있습니다."
         if one.get("min") is not None and one.get("min") == one.get("max"):
             text += " 신고된 값이 " + money(one["median"]) + " 하나뿐이라 참고용으로만 보세요."
-        return text
-    if hi["median"] == lo["median"] and hi["cl"] != lo["cl"]:
-        return "공개된 종별 중간값이 모두 " + money(hi["median"]) + "으로 같습니다."
-    if hi.get("min") is not None and hi.get("min") == hi.get("max") and hi["median"] == hi.get("avg"):
-        return (hi["cl"] + " 통계가 한 가지 값(" + money(hi["median"]) +
+    elif hi["median"] == lo["median"] and hi["cl"] != lo["cl"]:
+        text = "공개된 종별 중간값이 모두 " + money(hi["median"]) + "으로 같습니다."
+    elif hi.get("min") is not None and hi.get("min") == hi.get("max") and hi["median"] == hi["avg"]:
+        text = (hi["cl"] + " 통계가 한 가지 값(" + money(hi["median"]) +
                 ")으로만 모여 있어 참고용입니다.")
-    return (hi["cl"] + subject(hi["cl"]) + " " + lo["cl"] + "보다 " +
-            f"{hi['median'] / lo['median']:.1f}" + "배 높습니다. " +
-            money(hi["median"]) + " vs " + money(lo["median"]))
+    else:
+        text = (hi["cl"] + subject(hi["cl"]) + " " + lo["cl"] + "보다 " +
+                f"{hi['median'] / lo['median']:.1f}" + "배 높습니다. " +
+                money(hi["median"]) + " vs " + money(lo["median"]))
+    cap = statutory_caps.by_slug(item.get("slug") or item["id"])
+    if cap:
+        text += " " + statutory_caps.cap_sentence(cap)
+    return text
 
 
 def guide_for(item: dict) -> tuple[str, str, str]:
@@ -311,9 +320,22 @@ def detail_html(item: dict, items: list[dict]) -> str:
     if s.get("basis") == "variant_median":
         parts.append("<dt>대표값 계산</dt><dd>대표값은 코드별 신고 중간값의 중앙값(코드 " +
                      str(s.get("code_count") or len(item.get("codes") or [])) + "개)</dd>")
+    cap = statutory_caps.by_slug(item.get("slug") or item["id"])
+    if cap:
+        reg = statutory_caps.regulation()
+        parts.append("<dt>고시 상한</dt><dd><strong>" + money(cap["cap"]) + "</strong> · " +
+                     esc(reg["notice_no"]) + ' <a class="cap-src-link" href="' +
+                     esc(reg["source_url"]) + '" target="_blank" rel="noopener">고시 원문</a></dd>')
     parts.append("</dl>")
-    if item.get("note"):
-        parts.append('<p class="detail-note">' + esc(item["note"]) + "</p>")
+    note = (cap.get("display_note") if cap and cap.get("display_note") else item.get("note"))
+    if note:
+        parts.append('<p class="detail-note">' + esc(note) + "</p>")
+    if cap and isinstance(s.get("max"), int) and s["max"] > cap["cap"]:
+        reg = statutory_caps.regulation()
+        parts.append('<p class="cap-note">' + statutory_caps.badge_html() +
+                     ' <span class="cap-note-text">전국 최고 신고액 ' + money(s.get("max")) +
+                     "은 고시 상한 " + money(cap["cap"]) + "을 초과한 신고값입니다. " +
+                     esc(reg["notice_text"]) + "</span></p>")
 
     variants = item.get("variants") or []
     if variants:
@@ -392,7 +414,9 @@ def quote_html(item: dict) -> str:
     avg_pos = clamp((s["avg"] - lo) / (hi - lo) * 100) if s.get("avg") is not None else None
     presets = [(med, "중간값"), (s.get("avg"), "평균"), (s.get("max"), "최고가")]
     presets = [(v, label) for v, label in presets if v]
-    return ('<p class="q-lead">' + esc(item["name"]) + "의 " + "전국 중간값" + "은 <strong>" + money(med) +
+    cap = statutory_caps.by_slug(item.get("slug") or item["id"])
+    cap_line = statutory_caps.quote_cap_line_html(cap) if cap else ""
+    return cap_line + ('<p class="q-lead">' + esc(item["name"]) + "의 " + "전국 중간값" + "은 <strong>" + money(med) +
             "</strong>입니다. 안내받은 금액을 넣으면 최저와 최고 사이 어디쯤인지 표시해 드립니다.</p>" +
             '<div class="q-presets">' + "".join(
                 '<button type="button" data-quote="' + str(v) + '">' + label + " " + money(v) + "</button>"
@@ -415,12 +439,16 @@ def all_table_html(items: list[dict]) -> str:
         out.append('<tbody><tr class="grp"><th scope="colgroup" colspan="4">' + esc(cat) + "</th></tr>")
         for it in groups[cat]:
             s = it.get("stats") or {}
+            cap = statutory_caps.by_slug(it.get("slug") or it["id"])
             rng = (money(s.get("min")) + " ~ " + money(s.get("max"))
                    if s.get("min") is not None
                    else ("최고 " + money(s.get("max")) if s.get("max") is not None else "–"))
-            out.append("<tr><td>" +
-                       '<button type="button" class="linkish" data-item="' + esc(it["id"]) + '">' +
-                       esc(it["name"]) + "</button></td>" +
+            if cap and s.get("max") is not None and s["max"] > cap["cap"]:
+                rng += " " + statutory_caps.badge_html()
+            item_cell = ('<button type="button" class="linkish" data-item="' + esc(it["id"]) + '">' +
+                         esc(it["name"]) + "</button>" +
+                         (" " + statutory_caps.cap_ref_html(cap) if cap else ""))
+            out.append("<tr><td>" + item_cell + "</td>" +
                        '<td class="num">' + ("관리급여" if is_converted(it) else money(s.get("median"))) + "</td>" +
                        '<td class="num">' + ("–" if (is_converted(it) or is_variant(it)) else money(s.get("avg"))) + "</td>" +
                        '<td class="num range">' + rng + "</td></tr>")
@@ -525,6 +553,7 @@ def build_static(items: list[dict], meta: dict) -> dict[str, str]:
         "quick": quick_html(items_by_id),
         "quote": quote_html(default),
         "all-table": all_table_html(items),
+        "cap-home-note": esc(statutory_caps.home_note()),
         "item-options": item_options_html(items),
         "sido-options": sido_options_html(sidos),
         "stamp": stamp_text(meta),

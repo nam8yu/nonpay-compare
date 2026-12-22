@@ -31,6 +31,13 @@
   var controls = section.querySelector(".hp-controls");
   if (!statusEl || !listEl || !moreBtn) return;
 
+  /* P0-01 고시 상한 — #hosp 의 data 속성(제증명 4개 항목에만 있음).
+     판정은 엄격한 초과(>)만 사용한다. 상한과 같은 금액(== cap)은 표시하지 않는다. */
+  var capVal = parseInt(section.getAttribute("data-hp-cap") || "0", 10) || 0;
+  var capNotice = section.getAttribute("data-hp-cap-notice") || "";
+  var capBadge = section.getAttribute("data-hp-badge") || "";
+  var capBadgeTitle = section.getAttribute("data-hp-badge-title") || "";
+
   var fmt = new Intl.NumberFormat("ko-KR");
   var D = null;
   var multi = false;
@@ -148,6 +155,21 @@
     }
     price.appendChild(b);
     card.appendChild(price);
+    if (capVal > 0 && r[3] > capVal) {
+      var warn = mk("div", "hp-cap-warn");
+      var whead = mk("div", "hp-cap-warn-head");
+      var badge = mk("span", "cap-badge", capBadge);
+      badge.title = capBadgeTitle;
+      whead.appendChild(badge);
+      whead.appendChild(mk("span", "hp-cap-warn-lbl", "고시 상한 초과"));
+      warn.appendChild(whead);
+      var lineTxt = r[2] > capVal
+        ? "신고 최저가와 최고가 모두 고시 상한 " + won(capVal) + "을 초과"
+        : "신고 최고가 " + won(r[3]) + "이 고시 상한 " + won(capVal) + "을 초과";
+      warn.appendChild(mk("p", "hp-cap-line", lineTxt));
+      warn.appendChild(mk("p", "hp-cap-text", capNotice));
+      card.appendChild(warn);
+    }
     return card;
   }
 
