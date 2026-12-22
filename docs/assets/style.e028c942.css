@@ -1933,3 +1933,16 @@ body { letter-spacing: -0.02em; }
   .all-table .range { white-space: normal; }
   .all-table .range .cap-badge { margin-left: 2px; }
 }
+
+/* P1-02 — 접기(세 가지 날짜·기준선 비교 설명) */
+details.bh-more > summary { cursor: pointer; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+details.bh-more > summary:hover { color: var(--accent-ink); }
+details.bh-more > p { margin: 6px 0 0; }
+details.note--dates { display: block; }
+details.note--dates > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+details.note--dates > summary::-webkit-details-marker { display: none; }
+details.note--dates > summary::after { content: "＋"; margin-left: auto; font-size: 13px; color: var(--muted); }
+details.note--dates[open] > summary::after { content: "−"; }
+details.note--dates .note-open { font-size: 12px; color: var(--muted); }
+details.note--dates .note-body { margin-top: 10px; }
+details.note--dates .note-body > p:last-child { margin-bottom: 0; }

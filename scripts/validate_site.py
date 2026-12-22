@@ -503,6 +503,51 @@ def main(argv: list[str] | None = None) -> int:
         if token not in app_js:
             errors.append(f"[home] app.js: {token} 연결 없음")
 
+    # ── P1-01: 홈 섹션 순서 회귀 규칙 (2026-12-22) ─────────────────────────
+    # P1-01 A안(순수 DOM 재배치)로 확정한 홈 정보 순서를 고정한다.
+    # 1) section.hero 안에는 .hero-meta 가 없어야 한다(read 섹션의 p.hero-meta 와 클래스 충돌 방지 — hero 안만 검사).
+    # 2) 본문 주요 랜드마크가 item → sido → block--check → quote → summary → compare-grid →
+    #    item-detail → ql-hosp → tcc-band-title → read-title → all-title 순서로 단조 증가해야 한다.
+    # 3) .scope 는 #compare 섹션 닫힘 뒤(read 섹션 안)에 있어야 한다.
+    hero_m = re.search(r'<section\b[^>]*\bclass="[^"]*\bhero\b[^"]*"[^>]*>.*?</section>', home, re.S)
+    if not hero_m:
+        errors.append("[p1-01-home-order] index.html: section.hero 없음")
+    elif "hero-meta" in hero_m.group(0):
+        errors.append("[p1-01-home-order] index.html: section.hero 안에 .hero-meta 존재")
+    order_tokens = (
+        ('id="item"', 'select#item'),
+        ('id="sido"', 'select#sido'),
+        ("block--check", '.block--check'),
+        ('id="quote"', '#quote'),
+        ('id="summary"', '#summary'),
+        ("compare-grid", '.compare-grid'),
+        ('id="item-detail"', '#item-detail'),
+        ('id="ql-hosp"', '#ql-hosp'),
+        ('id="tcc-band-title"', '#tcc-band-title'),
+        ('id="read-title"', '#read-title'),
+        ('id="all-title"', '#all-title'),
+    )
+    order_pos: list[tuple[str, int]] = []
+    for tok, label in order_tokens:
+        idx = home.find(tok)
+        if idx < 0:
+            errors.append(f"[p1-01-home-order] index.html: 순서 기준 요소 없음 {label}")
+        order_pos.append((label, idx))
+    if all(i >= 0 for _, i in order_pos):
+        for (pl, pi), (nl, ni) in zip(order_pos, order_pos[1:]):
+            if not pi < ni:
+                errors.append(f"[p1-01-home-order] index.html: {pl} → {nl} 순서 어긋남 (index {pi} ≥ {ni})")
+    cmp_i = home.find('id="compare"')
+    scope_i = home.find('class="scope"')
+    if cmp_i < 0:
+        errors.append("[p1-01-home-order] index.html: #compare 없음")
+    elif scope_i < 0:
+        errors.append("[p1-01-home-order] index.html: .scope 없음")
+    else:
+        cmp_close = home.find("</section>", cmp_i)
+        if cmp_close < 0 or not (cmp_close < scope_i):
+            errors.append("[p1-01-home-order] index.html: .scope 가 #compare 섹션 안에 있음")
+
 
     # ── P2: 지역별 신고 의료기관 수·표본 적음·세 가지 날짜·복수 코드 기준 (2026-12-21) ──
     SMALL_MAX = 3

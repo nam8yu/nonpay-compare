@@ -178,8 +178,7 @@ gtag('config', 'G-460PKM71KB');
       </p>
       <h1>비급여 진료비, 지역별 신고 가격을 비교하세요</h1>
       <p class="lede">
-        같은 MRI도 지역과 병원 규모에 따라 수십만 원 차이가 납니다.
-        항목과 지역을 고르면 <strong>시·도 중간값</strong>(코드가 여러 개인 항목은 대표값)과 내 가격의 위치를 바로 보여 드립니다.
+        항목과 지역을 고르면 <strong>시·도 중간값</strong>을 바로 보여 드립니다.
       </p>
       <span id="home-hospitals" hidden><!-- HOME_STATIC:hospitals -->4079<!-- /HOME_STATIC:hospitals --></span>
       <span id="home-rows" hidden><!-- HOME_STATIC:rows -->44144<!-- /HOME_STATIC:rows --></span>
@@ -204,7 +203,7 @@ gtag('config', 'G-460PKM71KB');
         </div>
       </div>
       <p class="panel-foot">
-        항목과 지역을 고르면 아래 숫자가 바로 바뀝니다. 조건은 주소창에 남아 링크로 공유할 수 있습니다.
+        고른 조건은 주소창에 남아 링크로 공유할 수 있습니다.
       </p>
     </div>
 
@@ -212,7 +211,10 @@ gtag('config', 'G-460PKM71KB');
       <div class="check-left">
         <div class="block-head">
           <h3>신고 가격 기준선 비교</h3>
-          <p>병원에서 안내받은 금액을 넣으면 전국 신고 최저~전국 신고 최고 범위와 선택한 지역의 중간값을 함께 놓고 어디쯤인지 보여 드립니다. 전국을 고르면 전국 중간값 기준입니다.</p>
+          <details class="bh-more">
+            <summary>비교 방법 보기</summary>
+            <p>병원에서 안내받은 금액을 넣으면 전국 신고 최저~전국 신고 최고 범위와 선택한 지역의 중간값을 함께 놓고 어디쯤인지 보여 드립니다. 전국을 고르면 전국 중간값 기준입니다.</p>
+          </details>
         </div>
         <label for="quote" class="quote-label">안내받은 금액</label>
         <div class="quote-input">
@@ -308,16 +310,11 @@ gtag('config', 'G-460PKM71KB');
         <span>신고 자료 <b id="row-count"><!-- HOME_STATIC:row-count -->44,144<!-- /HOME_STATIC:row-count --></b>건</span>
       </p>
       <p class="hero-note">의료기관 수는 <strong>요양기관 식별코드(ykiho) 기준</strong>이며, 병원급 이상 의료기관이 신고한 자료입니다. <a href="about.html">자료 소개</a> · <a href="methodology.html">세 가지 날짜와 산출 기준</a></p>
-      <p class="hero-dates" aria-label="세 가지 날짜 구분">
-        <span><b>통계 기준일</b> <span id="std-dates"><!-- HOME_STATIC:stat-dates -->2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stat-dates --></span> <small>항목마다 다름 · 심평원 stdDate</small></span>
-        <span><b>신고 가격 적용일</b> <span id="adt-range"><!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range --></span> <small>병원마다 다름 · 병원별 표 adtFrDd</small></span>
-        <span><b>수집일</b> <span id="collected-date"><!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date --></span> <small>원자료 반영일</small></span>
-      </p>
 
       <div class="note">
         <h3>01 · 중간값</h3>
         <p>비급여 가격은 비싼 병원 몇 곳이 평균을 쉽게 끌어올립니다. 그래서 이 사이트는 <strong>중간값</strong>을 기준으로 씁니다.
-          코드가 여러 개인 항목은 코드별 중간값의 중앙값(대표값)을 기준으로 씁니다.
+          코드가 여러 개인 항목은 대표값(코드별 중간값의 중앙값)을 기준으로 씁니다.
           금액이 다르면 검사 범위·재료·시술 방법·추가 비용 포함 여부를 확인하세요. 중간값과의 차이만으로 적정성을 판단할 수 없습니다.</p>
       </div>
       <div class="note">
@@ -326,17 +323,24 @@ gtag('config', 'G-460PKM71KB');
           다만 <strong>상급종합병원이 항상 가장 비싼 것은 아닙니다.</strong> 항목에 따라 병원급이 더 비싼 경우도 있으니,
           표에서 두 기준을 함께 보세요.</p>
       </div>
-      <div class="note">
-        <h3>03 · 세 가지 날짜</h3>
+      <details class="note note--dates">
+        <summary><h3>03 · 세 가지 날짜</h3><span class="note-open">통계 기준일 · 신고 가격 적용일 · 수집일의 값과 뜻</span></summary>
+        <div class="note-body">
+        <p class="hero-dates" aria-label="세 가지 날짜 구분">
+          <span><b>통계 기준일</b> <span id="std-dates"><!-- HOME_STATIC:stat-dates -->2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stat-dates --></span> <small>항목마다 다름 · 심평원 stdDate</small></span>
+          <span><b>신고 가격 적용일</b> <span id="adt-range"><!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range --></span> <small>병원마다 다름 · 병원별 표 adtFrDd</small></span>
+          <span><b>수집일</b> <span id="collected-date"><!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date --></span> <small>원자료 반영일</small></span>
+        </p>
         <p>이 사이트에는 서로 다른 날짜가 세 개 있습니다. <strong>통계 기준일</strong>(<code>stdDate</code>)은 심평원이 공개한 항목별 통계의 기준일로 지금은 <!-- HOME_STATIC:stat-dates -->2026. 12. 2. ~ 12. 20.<!-- /HOME_STATIC:stat-dates -->(항목마다 다름)입니다.
           <strong>신고 가격 적용일</strong>(<code>adtFrDd</code>)은 병원별 신고 가격이 적용되는 시작일로 <!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range -->(병원마다 다름)입니다.
           <strong>수집일</strong>은 이 사이트가 원자료를 받아 반영한 날로 <!-- HOME_STATIC:collected-date -->2026-12-20<!-- /HOME_STATIC:collected-date -->입니다.
           비급여 가격은 수시로 바뀌고 병원이 가격을 바꾸면 다음 공개 때 반영되므로, 방문 전에 병원 홈페이지의 ‘비급여 고지’나 원무과에 한 번 더 확인하는 것이 가장 정확합니다.</p>
-      </div>
+        </div>
+      </details>
       <div class="scope">
         <strong>이 자료에 대해 알아두실 점</strong>
         <ul>
-          <li>병원급 이상 의료기관이 신고한 값의 <strong>중간값·평균</strong>입니다. 항목 페이지 아래 ‘병원별 신고 가격’ 표에서 병원별 신고 금액(신고 가격 적용일 <!-- HOME_STATIC:adt-range -->2026-09-03 ~ 2026-11-30<!-- /HOME_STATIC:adt-range -->, 병원마다 다름)도 볼 수 있습니다.</li>
+          <li>병원급 이상 의료기관이 신고한 값의 <strong>중간값·평균</strong>입니다. 항목 페이지 아래 ‘병원별 신고 가격’ 표에서 병원별 신고 금액도 볼 수 있습니다.</li>
           <li>코드가 여러 개인 9개 항목은 코드별 중간값의 중앙값(대표값)을 쓰고 통합 평균은 표시하지 않습니다. 전국 최저·최고는 코드별 신고값 전체의 최저·최고입니다.</li>
           <li>동네 의원·치과의원·한의원은 원자료에 없습니다. 병원급 통계로 지역 시세를 가늠하는 용도입니다.</li>
           <li>전국 신고 최저·최고는 전국에서 신고된 값 가운데 가장 낮은 값과 높은 값이라, 특수한 조건의 금액이 섞여 있을 수 있습니다.</li>
@@ -351,7 +355,7 @@ gtag('config', 'G-460PKM71KB');
   <section class="section" aria-labelledby="all-title">
     <div class="wrap">
       <h2 id="all-title">전체 항목 전국 중간값</h2>
-      <p class="sub">2026년 통계 기준, 병원급 이상 의료기관의 전국 값입니다. ‘전국 신고 최저~최고’는 병원이 신고한 전국 최저값과 최고값입니다. 항목을 누르면 위 비교 화면으로 이동합니다.</p>
+      <p class="sub">2026년 통계 기준, 병원급 이상 의료기관의 전국 값입니다. 항목을 누르면 위 비교 화면으로 이동합니다.</p>
       <div class="table-wrap all-table">
         <table id="all-items"><!-- HOME_STATIC:all-table --><thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(‘대표값’ 배지 9개 항목)</th><th scope="col">전국 평균</th><th scope="col">전국 신고 최저~최고</th></tr></thead><tbody><tr class="grp"><th scope="colgroup" colspan="4">재활·물리치료</th></tr><tr><td><button type="button" class="linkish" data-item="dose">도수치료 (1회)</button></td><td class="num">관리급여</td><td class="num">–</td><td class="num range">2,000원 ~ 500,000원</td></tr><tr><td><button type="button" class="linkish" data-item="shockwave">체외충격파치료 (1회)</button></td><td class="num">90,000원</td><td class="num">104,056원</td><td class="num range">5,000원 ~ 960,000원</td></tr><tr><td><button type="button" class="linkish" data-item="prolo">증식치료 (척추부위)</button></td><td class="num">76,100원</td><td class="num">98,248원</td><td class="num range">5,000원 ~ 800,000원</td></tr><tr><td><button type="button" class="linkish" data-item="prolo_limb">증식치료 (사지관절)</button></td><td class="num">60,000원</td><td class="num">83,113원</td><td class="num range">2,000원 ~ 1,000,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">영상검사</th></tr><tr><td><button type="button" class="linkish" data-item="mri_brain">MRI (뇌)</button></td><td class="num">490,000원</td><td class="num">525,870원</td><td class="num range">189,035원 ~ 1,407,300원</td></tr><tr><td><button type="button" class="linkish" data-item="mri_spine">MRI (허리·요천추)</button></td><td class="num">480,000원</td><td class="num">500,396원</td><td class="num range">120,000원 ~ 995,000원</td></tr><tr><td><button type="button" class="linkish" data-item="mri_neck">MRI (목·경추)</button></td><td class="num">480,000원</td><td class="num">501,894원</td><td class="num range">120,000원 ~ 1,425,700원</td></tr><tr><td><button type="button" class="linkish" data-item="us_abdomen">복부 초음파 (상복부)</button></td><td class="num">120,000원</td><td class="num">133,660원</td><td class="num range">10,000원 ~ 459,000원</td></tr><tr><td><button type="button" class="linkish" data-item="us_thyroid">갑상선 초음파</button></td><td class="num">90,000원</td><td class="num">103,820원</td><td class="num range">10,000원 ~ 339,000원</td></tr><tr><td><button type="button" class="linkish" data-item="us_breast">유방 초음파 (일반)</button></td><td class="num">120,000원</td><td class="num">127,032원</td><td class="num range">20,000원 ~ 330,000원</td></tr><tr><td><button type="button" class="linkish" data-item="mri_shoulder">MRI (어깨·견관절)</button></td><td class="num">470,000원</td><td class="num">498,113원</td><td class="num range">120,000원 ~ 1,050,000원</td></tr><tr><td><button type="button" class="linkish" data-item="mri_knee">MRI (무릎·슬관절)</button></td><td class="num">470,000원</td><td class="num">493,210원</td><td class="num range">120,000원 ~ 1,001,000원</td></tr><tr><td><button type="button" class="linkish" data-item="mra_brain">MRA (뇌혈관)</button></td><td class="num">490,000원</td><td class="num">527,071원</td><td class="num range">350,000원 ~ 1,230,000원</td></tr><tr><td><button type="button" class="linkish" data-item="us_breast_detail">유방 정밀초음파</button></td><td class="num">222,780원</td><td class="num">226,641원</td><td class="num range">40,000원 ~ 442,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">내시경·검사</th></tr><tr><td><button type="button" class="linkish" data-item="endo_sedation">수면 위내시경 (진정관리료)</button></td><td class="num">90,000원</td><td class="num">99,299원</td><td class="num range">12,000원 ~ 406,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">치과</th></tr><tr><td><button type="button" class="linkish" data-item="implant">임플란트 (1치아)</button></td><td class="num">1,500,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">190,000원 ~ 6,372,000원</td></tr><tr><td><button type="button" class="linkish" data-item="crown">크라운 (지르코니아)</button></td><td class="num">550,000원</td><td class="num">573,836원</td><td class="num range">180,000원 ~ 1,248,000원</td></tr><tr><td><button type="button" class="linkish" data-item="resin_filling">레진 충전 (충치 1면)</button></td><td class="num">100,000원</td><td class="num">113,964원</td><td class="num range">20,000원 ~ 760,000원</td></tr><tr><td><button type="button" class="linkish" data-item="inlay">인레이 (재료별)</button></td><td class="num">350,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">100,000원 ~ 1,200,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">입원·병실</th></tr><tr><td><button type="button" class="linkish" data-item="room_1p">상급병실료 차액 (1인실·1일)</button></td><td class="num">180,000원</td><td class="num">185,972원</td><td class="num range">5,000원 ~ 800,000원</td></tr><tr><td><button type="button" class="linkish" data-item="room_2p">상급병실료 차액 (2인실·1일)</button></td><td class="num">50,000원</td><td class="num">57,906원</td><td class="num range">1,700원 ~ 400,000원</td></tr><tr><td><button type="button" class="linkish" data-item="room_3p">상급병실료 차액 (3인실·1일)</button></td><td class="num">20,000원</td><td class="num">33,771원</td><td class="num range">전국 최고 300,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">예방접종</th></tr><tr><td><button type="button" class="linkish" data-item="shingles">대상포진 예방접종 (1회)</button></td><td class="num">170,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">8,314원 ~ 350,000원</td></tr><tr><td><button type="button" class="linkish" data-item="flu">독감(인플루엔자) 예방접종 (1회)</button></td><td class="num">35,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">12,173원 ~ 110,000원</td></tr><tr><td><button type="button" class="linkish" data-item="hpv">HPV 백신 (가다실9·1회)</button></td><td class="num">220,000원</td><td class="num">215,926원</td><td class="num range">76,800원 ~ 330,000원</td></tr><tr><td><button type="button" class="linkish" data-item="pneumococcal">폐렴구균 예방접종 (1회)</button></td><td class="num">130,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">3,379원 ~ 200,000원</td></tr><tr><td><button type="button" class="linkish" data-item="hep_a">A형간염 예방접종 (1회)</button></td><td class="num">70,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">2,477원 ~ 200,000원</td></tr><tr><td><button type="button" class="linkish" data-item="chickenpox">수두 예방접종 (1회)</button></td><td class="num">35,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">4,000원 ~ 50,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">제증명</th></tr><tr><td><button type="button" class="linkish" data-item="cert_diagnosis">진단서 (일반)</button> <span class="cap-ref">고시 상한 20,000원</span></td><td class="num">20,000원</td><td class="num">17,368원</td><td class="num range">전국 최고 150,000원 <span class="cap-badge" title="고시 상한을 초과하는 신고값">확인 필요</span></td></tr><tr><td><button type="button" class="linkish" data-item="cert_en">영문 진단서</button> <span class="cap-ref">고시 상한 20,000원</span></td><td class="num">20,000원</td><td class="num">19,706원</td><td class="num range">5,000원 ~ 200,000원 <span class="cap-badge" title="고시 상한을 초과하는 신고값">확인 필요</span></td></tr><tr><td><button type="button" class="linkish" data-item="cert_injury">상해진단서 (3주 이상)</button> <span class="cap-ref">고시 상한 150,000원</span></td><td class="num">150,000원</td><td class="num">142,083원</td><td class="num range">50,000원 ~ 200,000원 <span class="cap-badge" title="고시 상한을 초과하는 신고값">확인 필요</span></td></tr><tr><td><button type="button" class="linkish" data-item="cert_employment">채용신체검사서 (일반)</button> <span class="cap-ref">고시 상한 30,000원</span></td><td class="num">30,000원</td><td class="num">29,943원</td><td class="num range">10,000원 ~ 119,000원 <span class="cap-badge" title="고시 상한을 초과하는 신고값">확인 필요</span></td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">한방</th></tr><tr><td><button type="button" class="linkish" data-item="chuna">추나요법 (복잡추나)</button></td><td class="num">45,830원</td><td class="num">46,655원</td><td class="num range">17,000원 ~ 102,240원</td></tr><tr><td><button type="button" class="linkish" data-item="chuna_simple">추나요법 (단순추나)</button></td><td class="num">27,650원</td><td class="num">28,878원</td><td class="num range">10,000원 ~ 80,000원</td></tr><tr><td><button type="button" class="linkish" data-item="chuna_special">추나요법 (특수추나·탈구)</button></td><td class="num">71,550원</td><td class="num">75,043원</td><td class="num range">28,100원 ~ 200,000원</td></tr><tr><td><button type="button" class="linkish" data-item="pharmacopuncture">약침술 (경혈)</button></td><td class="num">25,000원</td><td class="num">32,563원</td><td class="num range">전국 최고 300,000원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">안과</th></tr><tr><td><button type="button" class="linkish" data-item="lasik">라식 (시력교정술)</button></td><td class="num">2,500,000원</td><td class="num">2,860,245원</td><td class="num range">1,000,000원 ~ 7,500,000원</td></tr><tr><td><button type="button" class="linkish" data-item="lasek">라섹 (시력교정술)</button></td><td class="num">1,800,000원</td><td class="num">1,981,096원</td><td class="num range">800,000원 ~ 4,708,800원</td></tr><tr><td><button type="button" class="linkish" data-item="dreamlens">드림렌즈 (각막교정렌즈)</button></td><td class="num">500,000원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">132,000원 ~ 1,000,000원</td></tr><tr><td><button type="button" class="linkish" data-item="cataract_iol">조절성 인공수정체 (다초점·난시교정 등)</button></td><td class="num">1,797,145원 <span class="badge mid">대표값</span></td><td class="num">–</td><td class="num range">412,500원 ~ 7,301,950원</td></tr></tbody><tbody><tr class="grp"><th scope="colgroup" colspan="4">수술·시술</th></tr><tr><td><button type="button" class="linkish" data-item="hair_transplant">모발이식 (500~1,000모)</button></td><td class="num">3,680,000원</td><td class="num">4,244,950원</td><td class="num range">1,191,490원 ~ 10,000,000원</td></tr></tbody><!-- /HOME_STATIC:all-table --></table>
       </div>
@@ -398,7 +402,7 @@ gtag('config', 'G-460PKM71KB');
           <div class="item-links"><a href="items/hair-transplant.html">모발이식 (500~1,000모)<span>3,680,000원</span></a></div>
         </div>
       </div>
-      <p class="table-note">금액은 항목별 통계 기준일의 전국 중간값입니다. ‘대표값’ 표시 9개 항목은 코드별 중간값의 중앙값(대표값)입니다. 통계 기준일은 각 페이지 상단에 표시됩니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
+      <p class="table-note">‘대표값’ 표시 9개 항목은 코드별 중간값의 중앙값(대표값)입니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
     </div>
   </section>
   <!-- ITEM_INDEX:END -->

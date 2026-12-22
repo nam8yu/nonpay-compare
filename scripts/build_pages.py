@@ -3504,7 +3504,7 @@ def update_home(items: list[dict]) -> None:
       <div class="item-index">
         {''.join(blocks)}
       </div>
-      <p class="table-note">금액은 항목별 통계 기준일의 전국 중간값입니다. ‘대표값’ 표시 {var_n}개 항목은 코드별 중간값의 중앙값(대표값)입니다. 통계 기준일은 각 페이지 상단에 표시됩니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
+      <p class="table-note">‘대표값’ 표시 {var_n}개 항목은 코드별 중간값의 중앙값(대표값)입니다. 항목을 누르면 지역별 표와 신고 가격 비교 화면으로 이동합니다.</p>
     </div>
   </section>
   <!-- ITEM_INDEX:END -->"""
