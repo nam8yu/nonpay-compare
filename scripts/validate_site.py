@@ -647,7 +647,15 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append(f"[p2-table] {rel} {region}: 복수 코드 항목에 평균 열 값이 있음")
                 elif not avgm or avgm.group(1) != _w(r.get("avg")):
                     errors.append(f"[p2-table] {rel} {region}: 평균 불일치")
-                want_rng = f"{_w(r.get('min'))} ~ {_w(r.get('max'))}"
+                r_min, r_max = r.get("min"), r.get("max")
+                if r_min in (None, "") and r_max in (None, ""):
+                    want_rng = "–"
+                elif r_min in (None, ""):
+                    want_rng = f"최저 미공개 · 최고 {_w(r_max)}"
+                elif r_max in (None, ""):
+                    want_rng = f"최저 {_w(r_min)} · 최고 미공개"
+                else:
+                    want_rng = f"{_w(r_min)} ~ {_w(r_max)}"
                 if not rng or rng.group(1).strip() != want_rng:
                     errors.append(f"[p2-table] {rel} {region}: 신고 범위 {rng.group(1) if rng else None!r} ≠ {want_rng!r}")
                 if not dlt or dlt.group(1) != delta:
@@ -769,15 +777,15 @@ def main(argv: list[str] | None = None) -> int:
                          ("build_pages.py", bp_src, r'VAR_KIND\s*=\s*\{[^}]*"cataract_iol":\s*"렌즈"')):
         if not re.search(pat, src, re.S):
             errors.append(f"[p03-kind] {nm}: VAR_KIND 에 cataract_iol: 렌즈 없음")
-    for tok in ("전국 중간값(† 코드 여러 개는 대표값)", "코드별 중간값의 중앙값(대표값)",
-                "† 표시 9개 항목", "‘대표값’ 표시", "코드가 여러 개인 항목은 대표값"):
+    for tok in (f"전국 중간값(‘대표값’ 배지 {var_count}개 항목)", "코드별 중간값의 중앙값(대표값)",
+                f"‘대표값’ 배지가 붙은 {var_count}개 항목", "‘대표값’ 표시", "코드가 여러 개인 항목은 대표값"):
         if tok not in home:
             errors.append(f"[p03-home] index.html: '{tok}' 없음")
     badge_n = home.count('<span class="badge mid">대표값</span>')
     if badge_n != p03_stat["var"]:
         errors.append(f"[p03-home] index.html: 대표값 배지 {badge_n}개 ≠ 복수 코드 {p03_stat['var']}개")
-    if "† 표시 9개 항목" not in home:
-        errors.append("[p03-home] index.html: 전체 표 각주 '† 표시 9개 항목' 없음")
+    if f"‘대표값’ 배지가 붙은 {var_count}개 항목" not in home:
+        errors.append("[p03-home] index.html: 전체 표 각주 ‘대표값’ 배지 안내 없음")
     for tok in ("전국 대표값 대비", "시·도별 대표값", "병원 종별 대표값", "코드별 전국 중간값",
                 "시·도 통계를 표시하지 않아"):
         if tok not in app_js:
@@ -803,6 +811,283 @@ def main(argv: list[str] | None = None) -> int:
         errors.append(f"[p03] 복수 코드 항목 {p03_stat['var']}개 ≠ 9개")
     if p03_stat["var"] + p03_stat["single"] != len(DATA["items"]):
         errors.append(f"[p03] 항목 페이지 {p03_stat['var'] + p03_stat['single']}개 ≠ {len(DATA['items'])}개")
+
+    # ── P0-04: 전국 통계와 지역 통계 구분 + 지역 신고 범위 한 줄 병기 (2026-12-22) ──
+    p04 = {"home": 0, "detail": 0, "var": 0, "calc": 0, "guide": 0, "range": 0, "josa": 0}
+    P04_CONVERTED = {"dose"}
+    calc_path = SITE / "tools" / "total-cost-calculator.html"
+    calc_html = calc_path.read_text(encoding="utf-8") if calc_path.exists() else ""
+    about_src = (SITE / "about.html").read_text(encoding="utf-8") if (SITE / "about.html").exists() else ""
+
+    # [p04-home-gauge] 홈 게이지 축·범례·프리셋에 전국/지역 기준 명시
+    qblk = re.search(r'<!-- HOME_STATIC:quote -->(.*?)<!-- /HOME_STATIC:quote -->', home, re.S)
+    qtxt = qblk.group(1) if qblk else ""
+    for tok in ("전국 신고 최저", "전국 신고 최고", "전국 중간값", "전국 평균"):
+        if tok not in qtxt:
+            errors.append(f"[p04-home-gauge] index.html 첫 화면 게이지에 '{tok}' 없음")
+    for nm, src in (("app.js", app_js), ("static_home.py", sh_src)):
+        for bad in ("<span>최저 <b>", "<span>최고 <b>", '<i class="lg-med"></i>중간값 ', '<i class="lg-avg"></i>평균 ',
+                    '[[med, "중간값"]', '[s.avg, "평균"]', '[s.max, "최고가"]',
+                    '(med, "중간값")', '(s.get("avg"), "평균")', '(s.get("max"), "최고가")'):
+            if bad in src:
+                errors.append(f"[p04-home-gauge] {nm}: 금지 패턴 '{bad}' 잔존")
+        for tok in ("전국 신고 최저 ", "전국 신고 최고 ", "전국 평균 ", "전국 최고가"):
+            if tok not in src:
+                errors.append(f"[p04-home-gauge] {nm}: '{tok}' 토큰 없음")
+    if '+ " 중간값"' not in app_js or '"전국 중간값"' not in sh_src:
+        errors.append("[p04-home-gauge] 지역 중간값 라벨 토큰 없음")
+    p04["home"] += 1
+
+    # [p04-home-copy] 홈 안내문·범위 밖 안내·조사
+    for nm, src in (("index.html", home), ("app.js", app_js), ("static_home.py", sh_src)):
+        for bad in ("공개된 신고 범위 밖", "최저·중간값·최고 사이", "최저와 최고 사이 어디쯤", 'state.sido + "을 기준으로"'):
+            if bad in src:
+                errors.append(f"[p04-home-copy] {nm}: 금지 문구 '{bad}' 잔존")
+    if '"전국 중간값"' not in app_js or 'natWord + "보다 "' not in app_js:
+        errors.append("[p04-home-copy] app.js: '전국 중간값보다' 비교 대상 표기 없음")
+    for tok in ("전국 신고 범위(", "josaEul(state.sido)", "전국 신고 최저"):
+        if tok not in app_js:
+            errors.append(f"[p04-home-copy] app.js: '{tok}' 없음")
+    if "전국 신고 최저" not in home:
+        errors.append("[p04-home-copy] index.html: 안내문에 '전국 신고 최저' 없음")
+    if "전국보다 " in app_js:
+        errors.append("[p04-home-copy] app.js: 비교 대상 없는 '전국보다 ' 잔존")
+    p04["home"] += 1
+
+    # [p04-home-table] 홈 전체표·변형표 머리글
+    for nm, src in (("index.html", home), ("app.js", app_js), ("static_home.py", sh_src)):
+        if ">신고 범위</th>" in src:
+            errors.append(f"[p04-home-table] {nm}: 금지 문구 '>신고 범위</th>' 잔존")
+        if re.search(r"(?<!전국 )신고 범위는 병원이 신고한 최저값", src):
+            errors.append(f"[p04-home-table] {nm}: 전국 없는 '신고 범위는 병원이 신고한 최저값' 잔존")
+    for tok in ("전국 신고 최저~최고", "전국 최고 "):
+        if tok not in app_js or tok not in sh_src:
+            errors.append(f"[p04-home-table] app.js·static_home.py: '{tok}' 없음")
+    if "전국 신고 최저~최고" not in home:
+        errors.append("[p04-home-table] index.html: '전국 신고 최저~최고' 없음")
+    p04["home"] += 1
+
+    # [p04-detail-gauge] 상세 견적 비교 게이지 라벨 (단일 31 + 복수 9)
+    for bad in ("<span>최저 <b>' + fmt(D.min)", "<span>중간값 <b>' + fmt(D.median)", "<span>최고 <b>' + fmt(D.max)",
+                "<span>최저 <b>' + fmt(v.min)", "<span>중간값 <b>' + fmt(v.median)", "<span>최고 <b>' + fmt(v.max)",
+                ' + " (전국 " + fmt(D.median) + ")"'):
+        if bad in bp_src:
+            errors.append(f"[p04-detail-gauge] build_pages.py: 금지 패턴 '{bad[:44]}' 잔존")
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        if it["id"] in P04_CONVERTED:
+            continue
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            errors.append(f"[p04-detail-gauge] items/{slug}.html 없음")
+            continue
+        text = page.read_text(encoding="utf-8")
+        is_var = (it.get("stats") or {}).get("basis") == "variant_median"
+        for tok in ("전국 신고 최저", "전국 중간값", "전국 신고 최고"):
+            if tok not in text:
+                errors.append(f"[p04-detail-gauge] items/{slug}.html: '{tok}' 없음")
+        for bad in ("<span>최저 <b>' + fmt(", "<span>중간값 <b>' + fmt(", "<span>최고 <b>' + fmt(",
+                    '(전국 " + fmt(D.median) + ")'):
+            if bad in text:
+                errors.append(f"[p04-detail-gauge] items/{slug}.html: 금지 패턴 '{bad}' 잔존")
+        if re.search(r'\(전국 [0-9][0-9,]*원\)', text):
+            errors.append(f"[p04-detail-gauge] items/{slug}.html: '(전국 …원)' 괄호 표기 잔존")
+        if is_var:
+            p04["var"] += 1
+            if "전국 중간값 ' + pct1" not in text and "var badge = \"전국 중간값 \"" not in text:
+                errors.append(f"[p04-detail-gauge] items/{slug}.html: 복수 코드 배지 '전국 중간값 +%' 없음")
+        else:
+            if "bySidoRange" not in text or '" 중간값"' not in text:
+                errors.append(f"[p04-detail-gauge] items/{slug}.html: 지역 중간값 동적 라벨 토큰 없음")
+            if "ic-regmed" not in text or "전국 중간값 <b>" not in text:
+                errors.append(f"[p04-detail-gauge] items/{slug}.html: 지역 중간값 게이지 표식 없음")
+        p04["detail"] += 1
+
+    # [p04-detail-empty] 상세 빈 상태 문구가 선택 지역을 반영
+    if "금액을 입력하면 전국 중간값 <b>' + fmt(D.median)" in bp_src:
+        errors.append("[p04-detail-empty] build_pages.py: 전국 고정 빈 상태 스크립트 잔존")
+    if 'var label = region === "전국" ? "전국 중간값" : region + " 중간값";' not in bp_src:
+        errors.append("[p04-detail-empty] build_pages.py: 빈 상태 지역 라벨 로직 없음")
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        if it["id"] in P04_CONVERTED or (it.get("stats") or {}).get("basis") == "variant_median":
+            continue
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        if "금액을 입력하면 ' + label + ' <b>' + fmt(base)" not in text:
+            errors.append(f"[p04-detail-empty] items/{slug}.html: 동적 빈 상태 문구 없음")
+        if "금액을 입력하면 전국 중간값 <b>' + fmt(D.median)" in text:
+            errors.append(f"[p04-detail-empty] items/{slug}.html: 전국 고정 빈 상태 잔존")
+
+    # [p04-verdict] 판정처럼 보이는 배지·색·문구 완화
+    for nm, src in (("app.js", app_js), ("build_pages.py", bp_src)):
+        for bad in ('"low" ? "낮음"', '"high" ? "높음"', '"mid" ? "비슷"', "평균보다 높은 편입니다",
+                    "확실히 낮은 편입니다", "조금 낮습니다", "공개된 최저 신고가보다 낮습니다",
+                    "공개된 최고 신고가에 가깝습니다", "판정이 뒤집힐", "q-badge ' + tone", 'ic-badge">\' + label'):
+            if bad in src:
+                errors.append(f"[p04-verdict] {nm}: 금지 문구 '{bad}' 잔존")
+        if "적정성·불법 여부" not in src:
+            errors.append(f"[p04-verdict] {nm}: 비판정 고지('적정성·불법 여부') 없음")
+        if "상대 위치 비교" not in src and "상대 비교" not in src:
+            errors.append(f"[p04-verdict] {nm}: 상대 비교 표현 없음")
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        if it["id"] in P04_CONVERTED:
+            continue
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        if "적정성·불법 여부" not in text:
+            errors.append(f"[p04-verdict] items/{slug}.html: 결과 옆 비판정 고지 없음")
+        if 'ic-badge">\' + badge' not in text:
+            errors.append(f"[p04-verdict] items/{slug}.html: 상대 위치 % 배지 없음")
+        if 'ic-verdict low' in text or 'ic-verdict high' in text or 'ic-verdict \' + vd[0]' in text:
+            errors.append(f"[p04-verdict] items/{slug}.html: 판정 색 클래스(low/high) 잔존")
+    p04["detail"] += 0
+
+    # [p04-faq-meta] FAQ·메타 문구 기준 명시
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        if it["id"] in P04_CONVERTED:
+            continue
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        is_var = (it.get("stats") or {}).get("basis") == "variant_median"
+        if is_var:
+            if "전국 신고 최저·최고는" not in text:
+                errors.append(f"[p04-faq-meta] items/{slug}.html: FAQ '전국 신고 최저·최고는' 없음")
+        else:
+            if "전국 평균은" not in text:
+                errors.append(f"[p04-faq-meta] items/{slug}.html: FAQ '전국 평균은' 없음")
+            if "전국 신고 최저·최고는" not in text and "전국 신고 최고는" not in text:
+                errors.append(f"[p04-faq-meta] items/{slug}.html: FAQ '전국 신고 최저·최고는' 없음")
+        if re.search(r'(?<!전국 )신고 범위는', text):
+            errors.append(f"[p04-faq-meta] items/{slug}.html: '전국' 없는 '신고 범위는' 잔존")
+        if re.search(r'(?<!전국 )평균은 [0-9]', text):
+            errors.append(f"[p04-faq-meta] items/{slug}.html: '전국' 없는 '평균은 <금액>' 잔존")
+        if re.search(r'(?<!전국 )신고된 최저·최고', text):
+            errors.append(f"[p04-faq-meta] items/{slug}.html: '전국' 없는 '신고된 최저·최고' 잔존")
+
+    # [p04-calc] 총비용 계산기 기준 표기
+    for bad, pat in (("신고 범위로 보면", r"(?<!전국 )신고 범위로 보면"),
+                     ("예상 총비용 (중간값 기준)", r"예상 총비용 \(중간값 기준\)"),
+                     ("부위별 전국 중간값과 신고 범위", "부위별 전국 중간값과 신고 범위"),
+                     ("<th scope=\"col\">신고 범위</th>", r"<th scope=\"col\">신고 범위</th>"),
+                     ("<dt>신고 범위</dt>", r"<dt>신고 범위</dt>"),
+                     ("은(는)", r"은\(는\)"),
+                     ("중간값 · \"", r"중간값 · \""),
+                     (" 중간값 (1치아)", r"(?<!전국) 중간값 \(1치아\)")):
+        if re.search(pat, calc_html):
+            errors.append(f"[p04-calc] total-cost-calculator.html: 금지 패턴 '{bad}' 잔존")
+        if re.search(pat, bp_src):
+            errors.append(f"[p04-calc] build_pages.py: 금지 패턴 '{bad}' 잔존")
+    for tok in ("전국 신고 범위로 보면", "전국 신고 최저~최고", "지역 중간값 범위", " 중간값 기준)",
+                "전국 중간값", "sidoRange", "josaEun"):
+        if tok not in calc_html:
+            errors.append(f"[p04-calc] total-cost-calculator.html: '{tok}' 없음")
+    if "전국 신고 범위" not in bp_src:
+        errors.append("[p04-calc] build_pages.py: 전국 신고 범위 머리글 토큰 없음")
+    p04["calc"] += 1
+
+    # [p04-guide] 가이드·정책·메타·llms_src 전국 표기
+    for rel in sorted(rels):
+        if rel == "404.html":
+            continue
+        tx = (SITE / rel).read_text(encoding="utf-8")
+        if '<th scope="col">신고 범위</th>' in tx:
+            errors.append(f"[p04-guide] {rel}: '<th scope=\"col\">신고 범위</th>' 잔존")
+        for ln in tx.splitlines():
+            if re.search(r"(?<!전국 )신고 범위는", ln) and "종별" not in ln and "지역별" not in ln and "시·도" not in ln:
+                errors.append(f"[p04-guide] {rel}: 전국 기준 없는 '신고 범위는' 잔존")
+                break
+    if re.search(r'(?<!전국 )신고 범위는', llms_src):
+        errors.append("[p04-guide] llms_src.txt: '전국' 없는 '신고 범위는' 잔존")
+    for it in DATA["items"]:
+        line = next((ln for ln in llms_src.splitlines() if ln.startswith(f"- [{it['name']}](")), "")
+        if not line:
+            errors.append(f"[p04-guide] llms_src.txt: {it['name']} 줄 없음")
+            continue
+        s0 = it.get("stats") or {}
+        if s0.get("min") is not None and s0.get("max") is not None:
+            if "전국 신고 최저" not in line or "전국 신고 최고" not in line:
+                errors.append(f"[p04-guide] llms_src.txt: {it['name']} 줄에 전국 신고 최저·최고 없음")
+        elif s0.get("max") is not None:
+            if "전국 신고 최고" not in line:
+                errors.append(f"[p04-guide] llms_src.txt: {it['name']} 줄에 전국 신고 최고 없음")
+    if "전국·지역·종별" not in llms_src:
+        errors.append("[p04-guide] llms_src.txt: '전국·지역·종별' 없음")
+    for tok in ("전국 중간값", "전국 평균", "전국 최저·최고", "전국·지역·종별"):
+        if tok not in about_src:
+            errors.append(f"[p04-guide] about.html: '{tok}' 없음")
+    for tok in ("전국 신고 최저~최고", "전국 최저·최고"):
+        if tok not in meth:
+            errors.append(f"[p04-guide] methodology.html: '{tok}' 없음")
+    p04["guide"] += 1
+
+    # [p04-range-data] 지역 신고 범위는 by_sido만 사, min=None은 최저 미공개
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        if it["id"] in P04_CONVERTED:
+            continue
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        is_var = (it.get("stats") or {}).get("basis") == "variant_median"
+        text = page.read_text(encoding="utf-8")
+        if not is_var:
+            dm = re.search(r"\n  var D = (\{.*?\});\n", text, re.S)
+            if not dm:
+                errors.append(f"[p04-range-data] items/{slug}.html: D 데이터 없음")
+            else:
+                try:
+                    dd = json.loads(dm.group(1))
+                    want = {r["sido"]: [r.get("min"), r.get("max")] for r in (it.get("by_sido") or [])}
+                    if dd.get("bySidoRange") != want:
+                        errors.append(f"[p04-range-data] items/{slug}.html: bySidoRange ≠ nonpay.json by_sido")
+                except json.JSONDecodeError as exc:
+                    errors.append(f"[p04-range-data] items/{slug}.html: D JSON 오류 {exc}")
+        for r in it.get("by_sido") or []:
+            if r.get("min") is None and r.get("max") is not None:
+                if f"최저 미공개 · 최고 {_w(r.get('max'))}" not in text:
+                    errors.append(f"[p04-range-data] items/{slug}.html: {r['sido']} '최저 미공개 · 최고' 표시 없음")
+                if f"– ~ {_w(r.get('max'))}" in text:
+                    errors.append(f"[p04-range-data] items/{slug}.html: {r['sido']} '– ~' 범위 표기 잔존")
+    mtcc = re.search(r'<script type="application/json" id="tcc-data">(.*?)</script>', calc_html, re.S)
+    if not mtcc:
+        errors.append("[p04-range-data] total-cost-calculator.html: #tcc-data 없음")
+    else:
+        try:
+            td = json.loads(mtcc.group(1))
+            for iid, rec in (td.get("items") or {}).items():
+                it = next((x for x in DATA["items"] if x["id"] == iid), None)
+                if not it:
+                    continue
+                want = {r["sido"]: [r.get("min"), r.get("max")] for r in (it.get("by_sido") or [])}
+                if rec.get("sidoRange") != want:
+                    errors.append(f"[p04-range-data] tcc-data {iid}: sidoRange ≠ nonpay.json by_sido")
+        except json.JSONDecodeError as exc:
+            errors.append(f"[p04-range-data] #tcc-data JSON 오류 {exc}")
+    for nm, src in (("app.js", app_js), ("static_home.py", sh_src), ("build_pages.py", bp_src),
+                    ("total-cost-calculator.html", calc_html)):
+        if "미공개" not in src:
+            errors.append(f"[p04-range-data] {nm}: '최저 미공개' 처리 없음")
+    p04["range"] += 1
+
+    # [p04-josa] 조사 하드코딩 제거
+    if re.search(r'"[^"\n]*을 기준으로"', app_js):
+        errors.append("[p04-josa] app.js: 하드코딩 '을 기준으로' 잔존")
+    if "은(는)" in calc_html or "은(는)" in app_js:
+        errors.append("[p04-josa] '은(는)' 하드코딩 잔존")
+    if "josaEul(state.sido)" not in app_js:
+        errors.append("[p04-josa] app.js: josaEul(state.sido) 없음")
+    if "josaEun" not in calc_html:
+        errors.append("[p04-josa] total-cost-calculator.html: josaEun 없음")
+    p04["josa"] += 1
 
     for frag in (f"통계 {want_collected}", f"병원별 신고 가격 {want_collected}",
                  f"{want_adm}~{want_adx}", f"{p2_small}쌍", f"{var_count}개 항목"):
@@ -1202,6 +1487,8 @@ def main(argv: list[str] | None = None) -> int:
           f"병원별 행 {_p0_sum['checked']['hosp_rows']:,}")
     print(f"P0-02 검수 후보 {len(_p0_review)}건 (치명 0) — " +
           " · ".join(f"{k} {v}" for k, v in _p0_sum["review"]["by_rule"].items()))
+    print(f"P0-04 전국·지역 구분 검사: 홈 {p04['home']} · 상세 {p04['detail']}(복수 {p04['var']}) · "
+          f"계산기 {p04['calc']} · 가이드 {p04['guide']} · 지역범위 {p04['range']} · 조사 {p04['josa']}")
     print(f"P0-03 대표값 표기 검사: 복수 코드 {p03_stat['var']}개 · 단일 코드 {p03_stat['single']}개 · "
           f"라벨 통과 {p03_stat['label']}/{p03_stat['var']} · 홈 대표값 배지 {badge_n}개 · llms.txt 대표값 표기 확인")
     if _p0_csv:

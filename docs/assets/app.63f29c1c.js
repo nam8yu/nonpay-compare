@@ -375,8 +375,9 @@
       if (!groups[it.category]) { groups[it.category] = []; order.push(it.category); }
       groups[it.category].push(it);
     });
-    el.table.innerHTML = '<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(† 코드 여러 개는 대표값)</th>' +
-      '<th scope="col">전국 평균</th><th scope="col">신고 범위</th></tr></thead>' +
+    var varN = DATA.items.filter(isVariant).length;
+    el.table.innerHTML = '<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(‘대표값’ 배지 ' + varN + '개 항목)</th>' +
+      '<th scope="col">전국 평균</th><th scope="col">전국 신고 최저~최고</th></tr></thead>' +
       order.map(function (cat) {
       var body = groups[cat].map(function (it) {
         var s = it.stats || {};
@@ -384,7 +385,7 @@
         var itemCell = '<button type="button" class="linkish" data-item="' + esc(it.id) + '">' + esc(it.name) + "</button>" +
           (cap ? ' <span class="cap-ref">고시 상한 ' + money(cap.cap) + "</span>" : "");
         var rng = (s.min != null ? money(s.min) + " ~ " + money(s.max)
-          : (s.max != null ? "최고 " + money(s.max) : "–"));
+          : (s.max != null ? "전국 최고 " + money(s.max) : "–"));
         if (cap && s.max != null && s.max > cap.cap) rng += " " + capBadgeHtml();
         return "<tr><td>" + itemCell + "</td>" +
           '<td class="num">' + (isConverted(it) ? "관리급여" : money(s.median) +
@@ -523,8 +524,8 @@
     if (rt) rt.textContent = vari ? "시·도별 대표값" : "시·도별 중간값";
     var rs = document.getElementById("region-sub");
     if (rs) rs.textContent = vari
-      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 씁니다."
-      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다.";
+      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 대표값 대비 차이입니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 씁니다."
+      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다.";
     var ct = document.getElementById("cl-title");
     if (ct) ct.textContent = vari ? "병원 종별 대표값" : "병원 종별 중간값";
     var cs = document.getElementById("cl-sub");
@@ -568,12 +569,13 @@
     var row = currentSidoRow(it);
     var regionMed = row ? row.median : null;
     var diff = regionMed != null && s.median ? ((regionMed - s.median) / s.median) * 100 : null;
+    var natWord = isVariant(it) ? "전국 대표값" : "전국 중간값";
     var regionHint;
     if (!state.sido) regionHint = sidos.length + "개 시·도 중 선택";
     else if (!row) regionHint = "이 지역 자료 없음";
     else if (diff == null) regionHint = "비교 불가";
-    else if (Math.abs(diff) < 1) regionHint = "전국과 같은 수준";
-    else regionHint = "전국보다 " + Math.round(Math.abs(diff)) + "% " + (diff > 0 ? "높음" : "낮음");
+    else if (Math.abs(diff) < 1) regionHint = natWord + "과 같은 수준";
+    else regionHint = natWord + "보다 " + Math.round(Math.abs(diff)) + "% " + (diff > 0 ? "높음" : "낮음");
 
     var clRows = (it.by_cl || []).slice().sort(function (a, b) { return b.median - a.median; });
     var spread = clRows.length > 1 && clRows[clRows.length - 1].median
@@ -612,11 +614,12 @@
       '<span class="hint">' + esc(hint || "") + "</span></div>";
   }
 
-  function regionRowHtml(r, s, max) {
+  function regionRowHtml(r, s, max, natWord) {
     var d = s.median ? ((r.median - s.median) / s.median) * 100 : null;
     var on = r.sido === state.sido;
+    var tip = (natWord || "전국 중간값") + " 대비 " + pct(d);
     return '<button type="button" class="srow' + (on ? " on" : "") + '" data-sido="' + esc(r.sido) +
-      '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      '" aria-pressed="' + (on ? "true" : "false") + '" title="' + esc(tip) + '" aria-label="' + esc(r.sido + " " + tip) + '">' +
       '<span class="sname">' + esc(r.sido) + "</span>" +
       '<span class="sbar"><i style="width:' + Math.max(3, (r.median / max) * 100).toFixed(1) + '%"></i></span>' +
       '<span class="sval">' + money(r.median) + "</span>" +
@@ -643,7 +646,8 @@
     }
     var list = regionExpanded ? rows : visible;
 
-    el.region.innerHTML = list.map(function (r) { return regionRowHtml(r, s, max); }).join("");
+    var natWord = isVariant(it) ? "전국 대표값" : "전국 중간값";
+    el.region.innerHTML = list.map(function (r) { return regionRowHtml(r, s, max, natWord); }).join("");
 
     var hiddenCount = rows.length - visible.length;
     if (el.regionToggle && rows.length > TOP_REGIONS && hiddenCount > 0) {
@@ -662,7 +666,7 @@
       });
       var parts = [];
       if (rows.length > 1 && rows[0].median && rows[rows.length - 1].median) {
-        parts.push("가장 높은 " + rows[0].sido + " " + money(rows[0].median) + ", 가장 낮은 " +
+        parts.push((isVariant(it) ? "시·도 대표값" : "시·도 중간값") + "이 가장 높은 곳은 " + rows[0].sido + " " + money(rows[0].median) + ", 가장 낮은 곳은 " +
           rows[rows.length - 1].sido + " " + money(rows[rows.length - 1].median) + " (" +
           (rows[0].median / rows[rows.length - 1].median).toFixed(1) + "배).");
       }
@@ -670,7 +674,7 @@
         parts.push("표시되지 않은 지역: " + missing.join(", "));
       }
       parts.push(state.sido
-        ? state.sido + "을 기준으로 요약과 가격 체크가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
+        ? state.sido + josaEul(state.sido) + " 기준으로 요약과 가격 체크가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
         : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
       var capS = capSentence(capFor(it));
       if (capS) parts.push(capS);
@@ -763,7 +767,7 @@
       parts.push('<details class="variants"><summary>' + esc(vkind) + '별 전국 중간값 ' +
         it.variants.length + "개 보기</summary><div class=\"table-wrap\"><table>" +
         '<thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th>' +
-        '<th scope="col">코드별 평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
+        '<th scope="col">코드별 평균</th><th scope="col">코드별 전국 신고 최저~최고</th></tr></thead><tbody>' +
         it.variants.map(function (v) {
           return '<tr><th scope="row">' + esc(v.name) + '</th><td class="num">' + money(v.median) +
             '</td><td class="num">' + money(v.avg) + '</td><td class="num range">' +
@@ -797,6 +801,9 @@
 
   /* ── 신고 가격 기준선 비교 ────────────────────────────── */
   function gaugeHtml(o) {
+    var loTxt = o.loLabel != null ? o.loLabel : money(o.lo);
+    var hiTxt = o.hiLabel != null ? o.hiLabel : money(o.hi);
+    var medTxt = o.medLabel != null ? o.medLabel : "전국 중간값";
     return '<div class="q-gauge" aria-hidden="true">' +
       '<div class="q-track">' +
         '<span class="q-zone" style="width:' + o.medPos.toFixed(1) + '%"></span>' +
@@ -805,10 +812,10 @@
         (o.avgPos != null ? '<span class="q-avg" style="left:' + o.avgPos.toFixed(1) + '%"></span>' : "") +
         (o.dotPos != null ? '<span class="q-dot ' + o.tone + '" style="left:' + o.dotPos.toFixed(1) + '%"></span>' : "") +
       "</div>" +
-      '<div class="q-scale"><span>최저 <b>' + money(o.lo) + "</b></span>" +
-        "<span>최고 <b>" + money(o.hi) + "</b></span></div>" +
-      '<div class="q-legend"><span><i class="lg-med"></i>중간값 ' + money(o.med) + "</span>" +
-        (o.avg != null ? '<span><i class="lg-avg"></i>평균 ' + money(o.avg) + "</span>" : "") +
+      '<div class="q-scale"><span>전국 신고 최저 <b>' + loTxt + "</b></span>" +
+        "<span>전국 신고 최고 <b>" + hiTxt + "</b></span></div>" +
+      '<div class="q-legend"><span><i class="lg-med"></i>' + esc(medTxt) + " " + money(o.med) + "</span>" +
+        (o.avg != null ? '<span><i class="lg-avg"></i>전국 평균 ' + money(o.avg) + "</span>" : "") +
       "</div>" +
       "</div>";
   }
@@ -845,7 +852,7 @@
     if (!cur) {
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       el.quoteOut.innerHTML =
-        '<p class="q-lead">' + esc(it.name) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 판정이 뒤집힐 수 있습니다. " +
+        '<p class="q-lead">' + esc(it.name) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 결과가 달라질 수 있습니다. " +
         esc(kind) + josaEul(kind) + " 고르면 그 " + esc(kind) + "의 전국 중간값과 비교합니다.</p>" +
         '<div class="q-presets">' + variants.map(function (v, i) {
           return '<button type="button" data-variant="' + i + '">' + esc(v.name) + " " + money(v.median) + "</button>";
@@ -860,6 +867,8 @@
     var hi = cur.max != null ? cur.max : Math.round(base * 1.8);
     if (hi <= lo) hi = lo + 1;
     var medPos = clamp(((base - lo) / (hi - lo)) * 100);
+    var loLabel = cur.min != null ? money(cur.min) : "미공개";
+    var hiLabel = cur.max != null ? money(cur.max) : "미공개";
     var head =
       '<p class="q-lead">' + esc(it.name) + " · " + esc(cur.name) + "의 전국 중간값은 <strong>" + money(base) +
       "</strong>입니다.</p>" +
@@ -870,7 +879,7 @@
 
     if (state.quote == null) {
       el.quoteOut.innerHTML = head +
-        gaugeHtml({ lo: lo, hi: hi, med: base, avg: null, medPos: medPos, avgPos: null, dotPos: null, tone: "mid" });
+        gaugeHtml({ lo: lo, hi: hi, loLabel: loLabel, hiLabel: hiLabel, med: base, medLabel: "전국 중간값", avg: null, medPos: medPos, avgPos: null, dotPos: null, tone: "mid" });
       return;
     }
     if (!quoteStarted) {
@@ -882,28 +891,28 @@
 
     var v = state.quote;
     var dMed = base ? ((v - base) / base) * 100 : null;
-    var verdict, tone, tag;
-    if (dMed != null && dMed <= -10) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; tag = "낮음"; }
-    else if (dMed != null && dMed < -3) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; tag = "낮음"; }
-    else if (dMed != null && Math.abs(dMed) <= 10) { verdict = "중간값과 비슷한 수준입니다"; tone = "mid"; tag = "중간"; }
-    else { verdict = "중간값보다 높은 편입니다"; tone = "up"; tag = "높음"; }
-
-    var pos = ((v - lo) / (hi - lo)) * 100;
     var pct1 = function (d) {
       if (d == null || !isFinite(d)) return "–";
       var r = Math.round(d * 10) / 10;
       if (r === 0) return "0%";
       return (r > 0 ? "+" : "\u2212") + Math.abs(r).toFixed(1).replace(".0", "") + "%";
     };
+    var absTxt = pct1(dMed == null ? null : Math.abs(dMed)).replace("+", "");
+    var diffv = v - base;
+    var rel = diffv === 0 ? "과 같습니다" : (diffv > 0 ? "보다 " + money(diffv) + "(" + absTxt + ") 높습니다" : "보다 " + money(-diffv) + "(" + absTxt + ") 낮습니다");
+    var badge = "전국 중간값 " + pct1(dMed);
+
+    var pos = ((v - lo) / (hi - lo)) * 100;
     el.quoteOut.innerHTML = head +
       '<div class="q-verdict-row">' +
-        '<span class="q-badge ' + tone + '">' + tag + "</span>" +
-        '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
+        '<span class="q-badge mid">' + esc(badge) + "</span>" +
+        '<p class="q-verdict mid">' + money(v) + "은 " + esc(cur.name) + "의 전국 중간값 " + money(base) + rel + ".</p>" +
       "</div>" +
-      gaugeHtml({ lo: lo, hi: hi, med: base, avg: null, medPos: medPos, avgPos: null, dotPos: clamp(pos), tone: tone }) +
-      '<dl class="q-compare"><div><dt>' + esc(cur.name) + " 중간값</dt><dd>" + money(base) +
+      gaugeHtml({ lo: lo, hi: hi, loLabel: loLabel, hiLabel: hiLabel, med: base, medLabel: "전국 중간값", avg: null, medPos: medPos, avgPos: null, dotPos: clamp(pos), tone: "mid" }) +
+      (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 ' + esc(cur.name) + "의 전국 신고 범위(" + loLabel + "~" + hiLabel + ") 밖에 있습니다.</p>" : "") +
+      '<dl class="q-compare"><div><dt>' + esc(cur.name) + " 전국 중간값</dt><dd>" + money(base) +
         ' <span class="q-delta ' + deltaClass(dMed) + '">' + pct1(dMed) + "</span></dd></div></dl>" +
-      '<p class="q-caveat">' + esc(kind) + "를 바꾸면 입력 금액과 결과가 초기화됩니다.</p>";
+      '<p class="q-caveat">' + esc(kind) + "를 바꾸면 입력 금액과 결과가 초기화됩니다. 이 비교는 심평원 신고 통계와의 상대 위치 비교이며, 가격의 적정성·불법 여부를 판단하지 않습니다.</p>";
   }
 
   function renderPlainQuote(it) {
@@ -921,19 +930,30 @@
     var lo = s.min != null ? s.min : Math.round(med * 0.5);
     var hi = s.max != null ? s.max : Math.round(med * 1.8);
     if (hi <= lo) hi = lo + 1;
+    var loLabel = s.min != null ? money(s.min) : "미공개";
+    var hiLabel = s.max != null ? money(s.max) : "미공개";
     var medPos = clamp(((med - lo) / (hi - lo)) * 100);
     var avgPos = s.avg != null ? clamp(((s.avg - lo) / (hi - lo)) * 100) : null;
 
+    var rangeLine = "";
+    if (hasRegion) {
+      var rlo = row.min != null ? money(row.min) : "미공개";
+      var rhi = row.max != null ? money(row.max) : "미공개";
+      rangeLine = '<p class="q-range">' + esc(state.sido) + " 신고 최저 " + rlo + " ~ " + esc(state.sido) + " 신고 최고 " + rhi + " (심평원 시·도 통계)</p>";
+    }
+
     if (state.quote == null) {
-      var presets = [[med, "중간값"], [s.avg, "평균"], [s.max, "최고가"]]
+      var presets = [[med, medLabel], [s.avg, "전국 평균"], [s.max, "전국 최고가"]]
         .filter(function (p) { return p[0]; });
       el.quoteOut.innerHTML = capLine +
         '<p class="q-lead">' + esc(it.name) + "의 " + esc(medLabel) + "은 <strong>" + money(med) +
-          "</strong>입니다. 안내받은 금액을 넣으면 최저와 최고 사이 어디쯤인지 표시해 드립니다.</p>" +
+          "</strong>입니다. 안내받은 금액을 넣으면 전국 신고 최저 " + loLabel + "~전국 신고 최고 " + hiLabel +
+          " 범위에서 어디쯤인지 " + esc(medLabel) + " 기준으로 표시해 드립니다.</p>" +
         '<div class="q-presets">' + presets.map(function (p) {
-          return '<button type="button" data-quote="' + p[0] + '">' + p[1] + " " + money(p[0]) + "</button>";
+          return '<button type="button" data-quote="' + p[0] + '">' + esc(p[1]) + " " + money(p[0]) + "</button>";
         }).join("") + "</div>" +
-        gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: null, tone: "mid" });
+        gaugeHtml({ lo: lo, hi: hi, loLabel: loLabel, hiLabel: hiLabel, med: med, medLabel: medLabel, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: null, tone: "mid" }) +
+        rangeLine;
       return;
     }
     if (!quoteStarted) {
@@ -947,15 +967,13 @@
     var dMed = med ? ((v - med) / med) * 100 : null;
     var dNat = s.median ? ((v - s.median) / s.median) * 100 : null;
     var dAvg = s.avg ? ((v - s.avg) / s.avg) * 100 : null;
-    var verdict, tone, tag;
-    if (s.min != null && v <= s.min) { verdict = "공개된 최저 신고가보다 낮습니다"; tone = "down"; tag = "낮음"; }
-    else if (dMed != null && dMed <= -20) { verdict = "중간값보다 확실히 낮은 편입니다"; tone = "down"; tag = "낮음"; }
-    else if (dMed != null && dMed < -5) { verdict = "중간값보다 조금 낮습니다"; tone = "down"; tag = "낮음"; }
-    else if (dMed != null && Math.abs(dMed) <= 5) { verdict = "중간값과 거의 같은 수준입니다"; tone = "mid"; tag = "중간"; }
-    else if (s.max != null && v >= s.max) { verdict = "공개된 최고 신고가에 가깝습니다"; tone = "up"; tag = "높음"; }
-    else if (dAvg != null && Math.abs(dAvg) <= 1) { verdict = "전국 평균과 거의 같은 수준입니다"; tone = "mid"; tag = "중간"; }
-    else if (s.avg != null && v < s.avg) { verdict = "중간값보다 높지만 평균 아래입니다"; tone = "mid"; tag = "중간"; }
-    else { verdict = "평균보다 높은 편입니다"; tone = "up"; tag = "높음"; }
+    var diffv = v - med;
+    var absRound = dMed == null ? 0 : Math.abs(Math.round(dMed));
+    var rel = diffv === 0 ? "과 같습니다" : (diffv > 0 ? "보다 " + money(diffv) + "(" + absRound + "%) 높습니다" : "보다 " + money(-diffv) + "(" + absRound + "%) 낮습니다");
+    var badge = medLabel + " " + pct(dMed);
+    var sentence = money(v) + "은 " + esc(medLabel) + " " + money(med) + rel;
+    if (hasRegion && dNat != null) sentence += " (전국 중간값 " + money(s.median) + " 대비 " + pct(dNat) + ")";
+    sentence += ".";
 
     var pos = ((v - lo) / (hi - lo)) * 100;
     var clamped = clamp(pos);
@@ -971,13 +989,15 @@
 
     el.quoteOut.innerHTML = capLine +
       '<div class="q-verdict-row">' +
-        '<span class="q-badge ' + tone + '">' + tag + "</span>" +
-        '<p class="q-verdict ' + tone + '">' + esc(verdict) + "</p>" +
+        '<span class="q-badge mid">' + esc(badge) + "</span>" +
+        '<p class="q-verdict mid">' + sentence + "</p>" +
       "</div>" +
       capWarn +
-      gaugeHtml({ lo: lo, hi: hi, med: med, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: clamped, tone: tone }) +
-      (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 공개된 신고 범위 밖에 있습니다.</p>' : "") +
-      '<dl class="q-compare">' + rows.join("") + "</dl>";
+      gaugeHtml({ lo: lo, hi: hi, loLabel: loLabel, hiLabel: hiLabel, med: med, medLabel: medLabel, avg: s.avg, medPos: medPos, avgPos: avgPos, dotPos: clamped, tone: "mid" }) +
+      (pos < 0 || pos > 100 ? '<p class="q-out">입력한 금액이 전국 신고 범위(' + loLabel + "~" + hiLabel + ") 밖에 있습니다.</p>" : "") +
+      '<dl class="q-compare">' + rows.join("") + "</dl>" +
+      rangeLine +
+      '<p class="q-caveat">이 비교는 심평원 신고 통계와의 상대 위치 비교이며, 가격의 적정성·불법 여부를 판단하지 않습니다.</p>';
 
     function cmp(d) {
       return d == null ? "" : ' <span class="q-delta ' + deltaClass(d) + '">' + pct(d) + "</span>";

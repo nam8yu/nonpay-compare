@@ -205,10 +205,11 @@ def summary_html(item: dict, sidos: list[str]) -> str:
     ])
 
 
-def _region_row(r: dict, s: dict, max_median: int) -> str:
+def _region_row(r: dict, s: dict, max_median: int, nat_word: str = "전국 중간값") -> str:
     d = ((r["median"] - s["median"]) / s["median"] * 100) if s.get("median") else None
+    tip = f"{nat_word} 대비 {pct(d)}"
     return ('<button type="button" class="srow" data-sido="' + esc(r["sido"]) +
-            '" aria-pressed="false">' +
+            '" aria-pressed="false" title="' + esc(tip) + '" aria-label="' + esc(r["sido"] + " " + tip) + '">' +
             '<span class="sname">' + esc(r["sido"]) + "</span>" +
             '<span class="sbar"><i style="width:' +
             f"{max(3, r['median'] / max_median * 100):.1f}" + '%"></i></span>' +
@@ -223,7 +224,8 @@ def region_html(item: dict) -> str:
     if not rows:
         return '<p class="plain">이 항목은 지역별 통계가 없습니다.</p>'
     max_median = max(r["median"] for r in rows)
-    return "".join(_region_row(r, s, max_median) for r in rows[:TOP_REGIONS])
+    nat_word = "전국 대표값" if is_variant(item) else "전국 중간값"
+    return "".join(_region_row(r, s, max_median, nat_word) for r in rows[:TOP_REGIONS])
 
 
 def region_note_html(item: dict, sidos: list[str]) -> str:
@@ -232,8 +234,9 @@ def region_note_html(item: dict, sidos: list[str]) -> str:
         return ""
     parts = []
     if len(rows) > 1 and rows[0]["median"] and rows[-1]["median"]:
-        parts.append("가장 높은 " + rows[0]["sido"] + " " + money(rows[0]["median"]) +
-                     ", 가장 낮은 " + rows[-1]["sido"] + " " + money(rows[-1]["median"]) +
+        base_word = "시·도 대표값" if is_variant(item) else "시·도 중간값"
+        parts.append(base_word + "이 가장 높은 곳은 " + rows[0]["sido"] + " " + money(rows[0]["median"]) +
+                     ", 가장 낮은 곳은 " + rows[-1]["sido"] + " " + money(rows[-1]["median"]) +
                      " (" + f"{rows[0]['median'] / rows[-1]['median']:.1f}" + "배).")
     missing = [name for name in sidos if name not in {r["sido"] for r in rows}]
     if missing:
@@ -358,7 +361,7 @@ def detail_html(item: dict, items: list[dict]) -> str:
         parts.append('<details class="variants"><summary>' + esc(vkind) + '별 전국 중간값 ' +
                      str(len(variants)) + '개 보기</summary><div class="table-wrap"><table>' +
                      '<thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th>' +
-                     '<th scope="col">코드별 평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
+                     '<th scope="col">코드별 평균</th><th scope="col">코드별 전국 신고 최저~최고</th></tr></thead><tbody>' +
                      rows + "</tbody></table></div></details>")
 
     sibs = [x for x in items if x["category"] == item["category"] and x["id"] != item["id"]]
@@ -391,6 +394,9 @@ def quick_html(items_by_id: dict) -> str:
 
 def gauge_html(o: dict) -> str:
     med_pos = f"{o['medPos']:.1f}"
+    lo_txt = o.get("loLabel") if o.get("loLabel") is not None else money(o["lo"])
+    hi_txt = o.get("hiLabel") if o.get("hiLabel") is not None else money(o["hi"])
+    med_txt = o.get("medLabel") or "전국 중간값"
     return ('<div class="q-gauge" aria-hidden="true">' +
             '<div class="q-track">' +
             '<span class="q-zone" style="width:' + med_pos + '%"></span>' +
@@ -398,10 +404,10 @@ def gauge_html(o: dict) -> str:
             '<span class="q-med" style="left:' + med_pos + '%"></span>' +
             ('<span class="q-avg" style="left:' + f"{o['avgPos']:.1f}" + '%"></span>' if o.get("avgPos") is not None else "") +
             "</div>" +
-            '<div class="q-scale"><span>최저 <b>' + money(o["lo"]) + "</b></span>" +
-            "<span>최고 <b>" + money(o["hi"]) + "</b></span></div>" +
-            '<div class="q-legend"><span><i class="lg-med"></i>중간값 ' + money(o["med"]) + "</span>" +
-            ('<span><i class="lg-avg"></i>평균 ' + money(o["avg"]) + "</span>" if o.get("avg") is not None else "") +
+            '<div class="q-scale"><span>전국 신고 최저 <b>' + lo_txt + "</b></span>" +
+            "<span>전국 신고 최고 <b>" + hi_txt + "</b></span></div>" +
+            '<div class="q-legend"><span><i class="lg-med"></i>' + esc(med_txt) + ' ' + money(o["med"]) + "</span>" +
+            ('<span><i class="lg-avg"></i>전국 평균 ' + money(o["avg"]) + "</span>" if o.get("avg") is not None else "") +
             "</div></div>")
 
 
@@ -419,18 +425,22 @@ def quote_html(item: dict) -> str:
     hi = s.get("max") if s.get("max") is not None else js_round(med * 1.8)
     if hi <= lo:
         hi = lo + 1
+    lo_label = money(s.get("min")) if s.get("min") is not None else "미공개"
+    hi_label = money(s.get("max")) if s.get("max") is not None else "미공개"
     med_pos = clamp((med - lo) / (hi - lo) * 100)
     avg_pos = clamp((s["avg"] - lo) / (hi - lo) * 100) if s.get("avg") is not None else None
-    presets = [(med, "중간값"), (s.get("avg"), "평균"), (s.get("max"), "최고가")]
-    presets = [(v, label) for v, label in presets if v]
+    presets = [("전국 중간값", med), ("전국 평균", s.get("avg")), ("전국 최고가", s.get("max"))]
+    presets = [(label, v) for label, v in presets if v]
     cap = statutory_caps.by_slug(item.get("slug") or item["id"])
     cap_line = statutory_caps.quote_cap_line_html(cap) if cap else ""
     return cap_line + ('<p class="q-lead">' + esc(item["name"]) + "의 " + "전국 중간값" + "은 <strong>" + money(med) +
-            "</strong>입니다. 안내받은 금액을 넣으면 최저와 최고 사이 어디쯤인지 표시해 드립니다.</p>" +
+            "</strong>입니다. 안내받은 금액을 넣으면 전국 신고 최저 " + lo_label + "~전국 신고 최고 " + hi_label +
+            " 범위에서 어디쯤인지 전국 중간값 기준으로 표시해 드립니다.</p>" +
             '<div class="q-presets">' + "".join(
                 '<button type="button" data-quote="' + str(v) + '">' + label + " " + money(v) + "</button>"
-                for v, label in presets) + "</div>" +
-            gauge_html({"lo": lo, "hi": hi, "med": med, "avg": s.get("avg"),
+                for label, v in presets) + "</div>" +
+            gauge_html({"lo": lo, "hi": hi, "loLabel": lo_label, "hiLabel": hi_label,
+                        "med": med, "medLabel": "전국 중간값", "avg": s.get("avg"),
                         "medPos": med_pos, "avgPos": avg_pos}))
 
 
@@ -442,8 +452,9 @@ def all_table_html(items: list[dict]) -> str:
             groups[it["category"]] = []
             order.append(it["category"])
         groups[it["category"]].append(it)
-    out = ['<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(† 코드 여러 개는 대표값)</th>'
-           '<th scope="col">전국 평균</th><th scope="col">신고 범위</th></tr></thead>']
+    out = ['<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(‘대표값’ 배지 '
+           + str(sum(1 for it in items if is_variant(it))) + '개 항목)</th>'
+           '<th scope="col">전국 평균</th><th scope="col">전국 신고 최저~최고</th></tr></thead>']
     for cat in order:
         out.append('<tbody><tr class="grp"><th scope="colgroup" colspan="4">' + esc(cat) + "</th></tr>")
         for it in groups[cat]:
@@ -451,7 +462,7 @@ def all_table_html(items: list[dict]) -> str:
             cap = statutory_caps.by_slug(it.get("slug") or it["id"])
             rng = (money(s.get("min")) + " ~ " + money(s.get("max"))
                    if s.get("min") is not None
-                   else ("최고 " + money(s.get("max")) if s.get("max") is not None else "–"))
+                   else ("전국 최고 " + money(s.get("max")) if s.get("max") is not None else "–"))
             if cap and s.get("max") is not None and s["max"] > cap["cap"]:
                 rng += " " + statutory_caps.badge_html()
             item_cell = ('<button type="button" class="linkish" data-item="' + esc(it["id"]) + '">' +

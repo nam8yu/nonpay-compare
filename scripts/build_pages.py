@@ -521,8 +521,8 @@ def np_compose(slug: str, e: dict, s: dict) -> dict:
     if x:
         a, b = [s["types"][k] for k in NP_CL_TYPES[:2]]
         intro += (f" 같은 항목·단위·포함 범위를 가정한 계산 예시입니다. 가상 금액 {_np_won(x)}은"
-                  f" 병원 중간값({_np_won(a)})보다 {_np_compare(x, a, '고')},"
-                  f" 종합병원 중간값({_np_won(b)})보다 {_np_compare(x, b, '습니다')}.")
+                  f" 종별 병원 중간값({_np_won(a)})보다 {_np_compare(x, a, '고')},"
+                  f" 종별 종합병원 중간값({_np_won(b)})보다 {_np_compare(x, b, '습니다')}.")
     return {
         "slug": slug, "group": g, "lead": intro, "question": e["question"], "example": x,
         "actions": np_actions(slug, g),
@@ -721,7 +721,7 @@ ITEM_META_DESC_TMPL = {
     ),
     "room_2p": (
         "상급병실료 차액 2인실 1일 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
-        "시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 전국 신고 범위는 {min}~{max}입니다. "
         "2·3인실 건강보험 적용과 급여·비급여 구분 확인법을 정리했습니다."
     ),
     "mri_knee": (
@@ -736,12 +736,12 @@ ITEM_META_DESC_TMPL = {
     ),
     "hpv": (
         "가다실9 기준 HPV 백신 1회 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
-        "시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 전국 신고 범위는 {min}~{max}입니다. "
         "여러 회를 묶은 금액과 구분해 1회 가격을 확인하세요."
     ),
     "flu": (
         "독감(인플루엔자) 예방접종 1회 전국 대표값(백신별 중간값 {nv}개의 중앙값)은 2026년 심평원 통계 기준 {median}입니다. "
-        "시·도는 {sido_lo}~{sido_hi}, 신고 범위는 {min}~{max}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}, 전국 신고 범위는 {min}~{max}입니다. "
         "가격과 지원 대상 여부를 정리했습니다."
     ),
     "implant": (
@@ -1600,7 +1600,7 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
         pre, post = '  <section class="wrap">\n    <div class="ic-check" id="check">\n', "\n  </section>" + after
     html_text = pre + f"""      <div class="ic-check-in">
         <{htag}>안내받은 금액, 같은 {kind}의 신고 가격과 비교해 보기</{htag}>
-        <p class="ic-check-desc">이 항목은 {kind}마다 코드와 가격이 달라 하나의 대표값으로 비교하면 판정이 뒤집힐 수 있습니다.
+        <p class="ic-check-desc">이 항목은 {kind}마다 코드와 가격이 달라 하나의 대표값으로 비교하면 결과가 달라질 수 있습니다.
           {obj} 먼저 고르면 그 {kind}의 전국 중간값과 비교합니다. 이 사이트는 {kind}별 시·도 통계를 표시하지 않아 전국 값과만 비교하며,
           {obj} 바꾸면 입력 금액과 결과가 초기화됩니다.</p>
         <div class="ic-fields">
@@ -1654,13 +1654,6 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
     amount.disabled = true;
     out.innerHTML = empty;
   }
-  function verdict(v, base) {
-    if (!base) return ["mid", "비교 기준 없음"];
-    var r = v / base;
-    if (r <= 0.9) return ["low", "중간값보다 낮음"];
-    if (r >= 1.1) return ["high", "중간값보다 높음"];
-    return ["mid", "중간값과 비슷"];
-  }
   function render() {
     var v = variant();
     if (!v) { out.innerHTML = empty; return; }
@@ -1674,24 +1667,23 @@ def variant_compare_block(item: dict, variants: list[dict], with_hira: bool = Tr
     clearTimeout(resultTimer);
     resultTimer = setTimeout(function () { track("quote_compare_result"); }, 600);
     formatAmount();
-    var vd = verdict(val, v.median);
     var diff = val - v.median;
     var pctv = v.median ? ((diff / v.median) * 100) : 0;
     var abs = Math.abs(pctv);
     var absTxt = (Math.round(abs * 10) / 10).toFixed(1).replace(".0", "");
-    var tail = diff === 0 ? "와 같습니다." : (diff > 0 ? "보다 " + fmt(diff) + "(" + absTxt + "%) 높습니다." : "보다 " + fmt(-diff) + "(" + absTxt + "%) 낮습니다.");
+    var tail = diff === 0 ? "과 같습니다." : (diff > 0 ? "보다 " + fmt(diff) + "(" + absTxt + "%) 높습니다." : "보다 " + fmt(-diff) + "(" + absTxt + "%) 낮습니다.");
+    var badge = "전국 중간값 " + (diff === 0 ? "0%" : (diff > 0 ? "+" : "\u2212") + absTxt + "%");
     var lo = Math.min(v.min || 0, val), hi = Math.max(v.max || 0, val);
     var span = hi - lo || 1;
     var pos = function (x) { return Math.max(1.5, Math.min(98.5, ((x - lo) / span) * 100)); };
-    var label = vd[0] === "low" ? "낮음" : (vd[0] === "high" ? "높음" : "비슷");
     out.innerHTML =
-      '<div class="ic-verdict ' + vd[0] + '"><span class="ic-badge">' + label + '</span>' +
+      '<div class="ic-verdict mid"><span class="ic-badge">' + badge + '</span>' +
       '<p><strong>' + fmt(val) + '</strong>은 ' + v.name + '의 전국 중간값 ' + fmt(v.median) + tail + '</p></div>' +
       '<div class="ic-gauge"><div class="ic-track">' +
       '<span class="ic-med" style="left:' + pos(v.median) + '%"></span>' +
-      '<span class="ic-dot ' + vd[0] + '" style="left:' + pos(val) + '%"></span></div>' +
-      '<div class="ic-scale"><span>최저 <b>' + fmt(v.min) + '</b></span><span>중간값 <b>' + fmt(v.median) + '</b></span><span>최고 <b>' + fmt(v.max) + '</b></span></div></div>' +
-      '<p class="ic-caveat">' + v.name + ' 기준 비교입니다. 실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다.</p>' +
+      '<span class="ic-dot mid" style="left:' + pos(val) + '%"></span></div>' +
+      '<div class="ic-scale"><span>전국 신고 최저 <b>' + fmt(v.min) + '</b></span><span>전국 중간값 <b>' + fmt(v.median) + '</b></span><span>전국 신고 최고 <b>' + fmt(v.max) + '</b></span></div></div>' +
+      '<p class="ic-caveat">이 결과는 심평원 신고 통계와의 상대 비교이며, 가격의 적정성·불법 여부를 판단하지 않습니다. ' + v.name + ' 기준 비교입니다. 실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다.</p>' +
       '<p class="ic-copy-row"><button type="button" class="ic-copy" data-copy="1">결과 복사</button></p>';
   }
   sel.addEventListener("change", function () {
@@ -1882,6 +1874,17 @@ def _org_cell(hospitals: int, rows: int, small: bool = False) -> str:
             f'<span class="so-r">{rows:,}건</span></span>{badge}')
 
 
+def _range_text(lo, hi) -> str:
+    """신고 최저~최고 셀 문구. 최저가 공개되지 않은 행(min=None)은 0원 등으로 대체하지 않고 '최저 미공개'로 둔다."""
+    if lo in (None, "") and hi in (None, ""):
+        return "–"
+    if lo in (None, ""):
+        return f"최저 미공개 · 최고 {won(hi)}"
+    if hi in (None, ""):
+        return f"최저 {won(lo)} · 최고 미공개"
+    return f"{won(lo)} ~ {won(hi)}"
+
+
 def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
                     converted: bool = False, base_note: str | None = None) -> tuple[str, str, str]:
     """시·도별 표(공개 통계) + 표 상단 집계 범위 + 표 아래 각주. 일반 항목·도수치료 참고자료가 함께 쓴다.
@@ -1910,7 +1913,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
       <th scope="row">전국</th>
       <td class="num med"><span class="ic-bar" style="--w:100"></span><b>{won(median)}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(avg)}</td>'}
-      <td class="num range{' has-cap' if _cap_over(hi) else ''}" data-label="신고">{won(lo)} ~ {won(hi)}{_cap_badge(hi)}</td>
+      <td class="num range{' has-cap' if _cap_over(hi) else ''}" data-label="신고">{_range_text(lo, hi)}{_cap_badge(hi)}</td>
       <td class="num" data-label="전국 대비">기준</td>
       <td class="num so-cell" data-label="신고 의료기관">{_org_cell(m['hospitals'], m['rows'])}</td>
     </tr>"""]
@@ -1926,7 +1929,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
       <th scope="row">{esc(r['sido'])}</th>
       <td class="num med"><span class="ic-bar" style="--w:{w}"></span><b>{won(r['median'])}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
-      <td class="num range{' has-cap' if _cap_over(r.get('max')) else ''}" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}{_cap_badge(r.get('max'))}</td>
+      <td class="num range{' has-cap' if _cap_over(r.get('max')) else ''}" data-label="신고">{_range_text(r.get('min'), r.get('max'))}{_cap_badge(r.get('max'))}</td>
       <td class="num" data-label="전국 대비">{diff}</td>
       <td class="num so-cell" data-label="신고 의료기관">{_org_cell(c['hospitals'], c['rows'], small)}</td>
     </tr>""")
@@ -2171,7 +2174,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
         <th scope="row">{esc(r['cl'])}</th>
         <td class="num med"><b>{won(r['median'])}</b></td>
         <td class="num" data-label="평균">{won(r.get('avg'))}</td>
-        <td class="num range" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}</td>
+        <td class="num range" data-label="신고">{_range_text(r.get('min'), r.get('max'))}</td>
         <td class="num" data-label="전국 대비">{pct(r['median'], median)}</td>
       </tr>""" for r in by_cl)
         cl_block = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
@@ -2288,7 +2291,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
       <div><dt>수집일</dt><dd>{esc(hm_c['collected'])} (원자료를 받아 이 사이트에 반영한 날)</dd></div>
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or name)}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
-      <div><dt>계산 방식</dt><dd>심평원 공개 중간값·평균·최저·최고를 그대로 표시(전환 전 비급여 신고값)</dd></div>
+      <div><dt>계산 방식</dt><dd>심평원 공개 전국 통계(중간값·평균·전국 신고 최저·최고)를 그대로 표시(전환 전 비급여 신고값)</dd></div>
     </dl>
     <p class="ic-links-inline"><a href="../methodology.html">산출 기준 자세히 보기</a> ·
       <a href="../corrections.html">오류 정정 요청</a></p>
@@ -2447,7 +2450,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
       <th scope="row">{esc(r['cl'])}</th>
       <td class="num med"><b>{won(r['median'])}</b></td>
       {'' if var_item else f'<td class="num" data-label="평균">{won(r.get("avg"))}</td>'}
-      <td class="num range{' has-cap' if r_over else ''}" data-label="신고">{won(r.get('min'))} ~ {won(r.get('max'))}{(' ' + statutory_caps.badge_html()) if r_over else ''}</td>
+      <td class="num range{' has-cap' if r_over else ''}" data-label="신고">{_range_text(r.get('min'), r.get('max'))}{(' ' + statutory_caps.badge_html()) if r_over else ''}</td>
       <td class="num" data-label="전국 대비">{pct(r['median'], median)}</td>
     </tr>""")
         cl_table = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
@@ -2476,16 +2479,16 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         vrows = "".join(
             f"""<tr><th scope="row">{esc(v['name'])}</th><td class="num med">{won(v['median'])}</td>
             <td class="num" data-label="평균">{won(v.get('avg'))}</td>
-            <td class="num range" data-label="신고">{won(v.get('min'))} ~ {won(v.get('max'))}</td></tr>"""
+            <td class="num range" data-label="신고">{_range_text(v.get('min'), v.get('max'))}</td></tr>"""
             for v in variants
         )
         variant_block = f"""{v_open}
       {v_heading}
-      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값이고, 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
+      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값이고, 전국 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
       <div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
-          <caption class="sr-only">{name} 코드별 전국 중간값·평균·신고 범위</caption>
-          <thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th><th scope="col">코드별 평균</th><th scope="col">신고 최저~최고</th></tr></thead>
+          <caption class="sr-only">{name} 코드별 전국 중간값·평균·전국 신고 범위</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th><th scope="col">코드별 평균</th><th scope="col">코드별 전국 신고 최저~최고</th></tr></thead>
           <tbody>{vrows}</tbody>
         </table>
       </div>
@@ -2523,9 +2526,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         cl_heading = "병원 종별 중간값"
 
     sido_map = {r["sido"]: r["median"] for r in by_sido}
+    sido_range = {r["sido"]: [r.get("min"), r.get("max")] for r in by_sido}
     check_data = {
         "name": name, "median": median, "avg": avg, "min": lo, "max": hi,
-        "bySido": sido_map, "unit": item.get("unit", ""),
+        "bySido": sido_map, "bySidoRange": sido_range, "unit": item.get("unit", ""),
     }
     if cap_meta:
         # 비제증명 페이지에는 상한 관련 문자열·클래스가 한 글자도 남지 않도록 값 자체를 여기서만 싣는다.
@@ -2567,11 +2571,11 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         "재료비·마취비·검사비·부가세 포함 여부가 병원마다 달라 실제 청구액과 다를 수 있습니다.",
         "<strong>병원급 이상만 수록.</strong> 동네 의원·치과의원·한의원은 원자료에 없습니다. "
         "해당 항목을 의원급에서 받는다면 이 금액은 참고 기준일 뿐입니다.",
-        ("<strong>최저·최고는 특수 조건을 포함합니다.</strong> 코드별 신고값 전체에서 가장 낮은 값과 가장 높은 값이라, "
-         "이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 판단은 대표값을 기준으로 하세요."
+        ("<strong>전국 신고 최저·최고는 특수 조건을 포함합니다.</strong> 전국 기준 코드별 신고값 전체에서 가장 낮은 값과 가장 높은 값이라, "
+         "이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 비교는 대표값을 기준으로 하세요."
          if var_item else
-         "<strong>최저·최고는 특수 조건을 포함합니다.</strong> 신고된 값 가운데 가장 낮은 값과 높은 값이라, "
-         "이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 판단은 중간값을 기준으로 하세요."),
+         "<strong>전국 신고 최저·최고는 특수 조건을 포함합니다.</strong> 전국에서 신고된 값 가운데 가장 낮은 값과 높은 값이라, "
+         "이벤트 가격이나 특수 장비·재료 가격이 섞여 있을 수 있습니다. 비교는 중간값을 기준으로 하세요."),
         f"<strong>기준일 {dot(std)}</strong> 비급여 가격은 수시로 바뀌고, 변경은 다음 공개 때 반영됩니다. "
         "방문 전에 병원의 비급여 고지나 원무과에 한 번 더 확인하세요.",
     ]
@@ -2699,6 +2703,127 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     else:
         cap_js_defs = cap_js_warn_use = cap_js_row_use = cap_js_copy = ""
     p3_script_tail = ("\n" + P3_SCRIPT) if p3 else ""
+    if var_item:
+        # 복수 코드 항목은 variant 비교 스크립트만 쓴다(미실행 단일 코드 스크립트를 남기지 않는다).
+        compare_script = ""
+    else:
+        compare_script = f"""<script>
+(function () {{
+  var D = {json.dumps(check_data, ensure_ascii=False)};
+  var amount = document.getElementById("ic-amount");
+  var sido = document.getElementById("ic-sido");
+  var out = document.getElementById("ic-result");
+  var clear = document.getElementById("ic-clear");
+  if (!amount || !out) return;
+  var track = function (name) {{ if (typeof window.gtag === "function") window.gtag("event", name); }};
+  var started = false, resultTimer = null;
+  var fmt = function (n) {{ return Number(n).toLocaleString("ko-KR") + "원"; }};
+  // 입력 중 콤마를 다시 쓰면서 커서가 끝으로 튀지 않게, 커서 앞 숫자 개수를 기준으로 자리를 되찾는다.
+  function formatAmount() {{
+    var pos = amount.selectionStart || 0;
+    var before = amount.value.slice(0, pos).replace(/[^0-9]/g, "").length;
+    var digits = amount.value.replace(/[^0-9]/g, "").slice(0, 12);
+    var text = digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "";
+    if (text === amount.value) return;
+    amount.value = text;
+    var i = 0, seen = 0;
+    while (i < text.length && seen < before) {{ if (/[0-9]/.test(text.charAt(i))) seen++; i++; }}
+    try {{ amount.setSelectionRange(i, i); }} catch (e) {{}}
+  }}
+  // 초기 HTML 에 이미 같은 선택지가 있으므로 다시 그린다(중복 방지 — JS off ↔ JS on 선택지 일치).
+  sido.innerHTML = '<option value="">전국</option>';
+  Object.keys(D.bySido).forEach(function (name) {{
+    var o = document.createElement("option");
+    o.value = name; o.textContent = name;
+    sido.appendChild(o);
+  }});
+  function pctSigned(n) {{
+    if (n == null || !isFinite(n)) return "–";
+    var r = Math.round(n);
+    return r === 0 ? "0%" : (r > 0 ? "+" : "\\u2212") + Math.abs(r) + "%";
+  }}
+  function rangeLine(region) {{
+    if (region === "전국") return "";
+    var r = (D.bySidoRange || {{}})[region];
+    if (!r) return "";
+    var rlo = r[0] != null ? fmt(r[0]) : "미공개";
+    var rhi = r[1] != null ? fmt(r[1]) : "미공개";
+    return '<p class="ic-range-line">' + region + ' 신고 최저 ' + rlo + ' ~ ' + region + ' 신고 최고 ' + rhi + ' (심평원 시·도 통계)</p>';
+  }}
+  function render() {{
+    var digits = amount.value.replace(/[^0-9]/g, "");
+    var region = sido.value || "전국";
+    var base = region === "전국" ? D.median : D.bySido[region];
+    var label = region === "전국" ? "전국 중간값" : region + " 중간값";
+    if (!digits) {{
+      out.innerHTML = '<p class="ic-empty">금액을 입력하면 ' + label + ' <b>' + fmt(base) + '</b>과 비교한 위치가 표시됩니다.</p>' + rangeLine(region);
+      return;
+    }}
+    var v = parseInt(digits, 10);
+    if (!started) {{ started = true; track("quote_compare_start"); }}
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(function () {{ track("quote_compare_result"); }}, 600);
+    formatAmount();
+    var diff = v - base;
+    var pctv = base ? Math.round((diff / base) * 100) : 0;
+    var abs = Math.abs(pctv);
+    var badge = label + " " + pctSigned(pctv);
+    var cmp = diff === 0 ? "과 같습니다" : (diff > 0 ? "보다 " + fmt(diff) + "(" + abs + "%) 높습니다" : "보다 " + fmt(-diff) + "(" + abs + "%) 낮습니다");
+    var full = '<strong>' + fmt(v) + '</strong>은 ' + label + ' ' + fmt(base) + cmp;
+    if (region !== "전국") {{
+      var pNat = D.median ? Math.round(((v - D.median) / D.median) * 100) : 0;
+      full += '(전국 중간값 ' + fmt(D.median) + ' 대비 ' + pctSigned(pNat) + ')';
+    }}
+    full += '.';
+    var lo = Math.min(D.min != null ? D.min : v, v), hi = Math.max(D.max != null ? D.max : v, v);
+    var span = hi - lo || 1;
+    var pos = function (x) {{ return Math.max(1.5, Math.min(98.5, ((x - lo) / span) * 100)); }};
+    var outOfRange = (D.min != null && v < D.min) || (D.max != null && v > D.max);
+    var loTxt = D.min != null ? fmt(D.min) : "미공개";
+    var hiTxt = D.max != null ? fmt(D.max) : "미공개";
+{cap_js_defs}    out.innerHTML =
+      '<div class="ic-verdict mid"><span class="ic-badge">' + badge + '</span>' +
+      '<p>' + full + '</p></div>' +
+{cap_js_warn_use}      '<div class="ic-gauge"><div class="ic-track">' +
+      '<span class="ic-med" style="left:' + pos(D.median) + '%"></span>' +
+      (region !== "전국" ? '<span class="ic-regmed" style="left:' + pos(base) + '%"></span>' : '') +
+      '<span class="ic-dot mid" style="left:' + pos(v) + '%"></span></div>' +
+      '<div class="ic-scale"><span>전국 신고 최저 <b>' + loTxt + '</b></span><span>전국 중간값 <b>' + fmt(D.median) + '</b></span><span>전국 신고 최고 <b>' + hiTxt + '</b></span></div>' +
+      (region !== "전국" ? '<div class="ic-legend"><span><i class="ic-lg-region"></i>' + region + ' 중간값 ' + fmt(base) + '</span></div>' : '') +
+      '</div>' +
+      (outOfRange ? '<p class="ic-range-out">입력한 금액이 전국 신고 범위(' + loTxt + '~' + hiTxt + ') 밖에 있습니다.</p>' : '') +
+      rangeLine(region) +
+{cap_js_row_use}      '<p class="ic-caveat">이 결과는 심평원 신고 통계와의 상대 비교이며, 가격의 적정성·불법 여부를 판단하지 않습니다. 실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다. 이 결과는 참고용입니다.</p>' +
+      '<p class="ic-copy-row"><button type="button" class="ic-copy" data-copy="1">결과 복사</button></p>';
+  }}
+  amount.addEventListener("input", render);
+  sido.addEventListener("change", render);
+  clear.addEventListener("click", function () {{ amount.value = ""; render(); amount.focus(); }});
+  out.addEventListener("click", function (e) {{
+    var btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    var digits = amount.value.replace(/[^0-9]/g, "");
+    if (!digits) return;
+    var v = parseInt(digits, 10);
+    var region = sido.value || "전국";
+    var base = region === "전국" ? D.median : D.bySido[region];
+    var p = base ? Math.round(((v - base) / base) * 100) : 0;
+    var line = (D.name || "비급여 항목") + " " + fmt(v) + " · " + region + " 중간값 " + fmt(base) +
+      " 대비 " + (p > 0 ? "+" : "") + p + "%";
+    if (region !== "전국" && D.median) {{
+      var pn = Math.round(((v - D.median) / D.median) * 100);
+      line += " (전국 중간값 " + fmt(D.median) + " 대비 " + (pn > 0 ? "+" : "") + pn + "%)";
+    }}
+    line += " (심평원 신고 통계 기준, 진료비 지도)";
+{cap_js_copy}    var done = function () {{ btn.textContent = "복사됨"; track("result_copy"); }};
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+      navigator.clipboard.writeText(line).then(done, function () {{}});
+    }}
+  }});
+  var hira = document.getElementById("ic-hira");
+  if (hira) hira.addEventListener("click", function () {{ track("outbound_hira"); }});
+}})();
+</script>"""
     return head(title, desc, url, "../", "article", ld, tabs=tabs_html,
                 extra_head=(P3_STYLE if p3 else "")) + f"""
 <main id="main">
@@ -2759,7 +2884,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
       {dates_dl(std, hm)}{cap_src_rows}
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or item['name'])}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
-      <div><dt>계산 방식</dt><dd>{'전국 대표값과 지역·종별 대표값은 공개된 코드별 중간값의 중앙값(신고 최저~최고는 코드별 신고값 전체의 범위, 코드를 합친 통합 평균 미표시)' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 중간값·평균·최저·최고를 그대로 표시'}</dd></div>
+      <div><dt>계산 방식</dt><dd>{'전국 대표값과 지역·종별 대표값은 공개된 코드별 중간값의 중앙값(전국 신고 최저~최고는 코드별 신고값 전체의 범위, 코드를 합친 통합 평균 미표시)' if (item.get('stats') or {}).get('basis') == 'variant_median' else '심평원 공개 전국 통계(중간값·평균·전국 신고 최저·최고)를 그대로 표시'}</dd></div>
     </dl>
     <p class="ic-links-inline"><a href="../methodology.html">산출 기준 자세히 보기</a> ·
       <a href="../corrections.html">오류 정정 요청</a></p>
@@ -2776,101 +2901,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     </div>
   </section>
 </main>
-<script>
-(function () {{
-  var D = {json.dumps(check_data, ensure_ascii=False)};
-  var amount = document.getElementById("ic-amount");
-  var sido = document.getElementById("ic-sido");
-  var out = document.getElementById("ic-result");
-  var clear = document.getElementById("ic-clear");
-  if (!amount || !out) return;
-  var track = function (name) {{ if (typeof window.gtag === "function") window.gtag("event", name); }};
-  var started = false, resultTimer = null;
-  var fmt = function (n) {{ return Number(n).toLocaleString("ko-KR") + "원"; }};
-  // 입력 중 콤마를 다시 쓰면서 커서가 끝으로 튀지 않게, 커서 앞 숫자 개수를 기준으로 자리를 되찾는다.
-  function formatAmount() {{
-    var pos = amount.selectionStart || 0;
-    var before = amount.value.slice(0, pos).replace(/[^0-9]/g, "").length;
-    var digits = amount.value.replace(/[^0-9]/g, "").slice(0, 12);
-    var text = digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "";
-    if (text === amount.value) return;
-    amount.value = text;
-    var i = 0, seen = 0;
-    while (i < text.length && seen < before) {{ if (/[0-9]/.test(text.charAt(i))) seen++; i++; }}
-    try {{ amount.setSelectionRange(i, i); }} catch (e) {{}}
-  }}
-  // 초기 HTML 에 이미 같은 선택지가 있으므로 다시 그린다(중복 방지 — JS off ↔ JS on 선택지 일치).
-  sido.innerHTML = '<option value="">전국</option>';
-  Object.keys(D.bySido).forEach(function (name) {{
-    var o = document.createElement("option");
-    o.value = name; o.textContent = name;
-    sido.appendChild(o);
-  }});
-  function verdict(v, base) {{
-    if (!base) return ["mid", "비교 기준 없음"];
-    var r = v / base;
-    if (r <= 0.9) return ["low", "중간값보다 낮음"];
-    if (r >= 1.1) return ["high", "중간값보다 높음"];
-    return ["mid", "중간값과 비슷"];
-  }}
-  function render() {{
-    var digits = amount.value.replace(/[^0-9]/g, "");
-    if (!digits) {{
-      out.innerHTML = '<p class="ic-empty">금액을 입력하면 전국 중간값 <b>' + fmt(D.median) + '</b>과 비교한 위치가 표시됩니다.</p>';
-      return;
-    }}
-    var v = parseInt(digits, 10);
-    if (!started) {{ started = true; track("quote_compare_start"); }}
-    clearTimeout(resultTimer);
-    resultTimer = setTimeout(function () {{ track("quote_compare_result"); }}, 600);
-    formatAmount();
-    var region = sido.value || "전국";
-    var base = region === "전국" ? D.median : D.bySido[region];
-    var vd = verdict(v, base);
-    var diff = v - base;
-    var pctv = base ? Math.round((diff / base) * 100) : 0;
-    var abs = Math.abs(pctv);
-    var msg = region === "전국"
-      ? "전국 중간값 " + fmt(base)
-      : region + " 중간값 " + fmt(base) + " (전국 " + fmt(D.median) + ")";
-    var tail = diff === 0 ? "와 같습니다." : (diff > 0 ? "보다 " + fmt(diff) + "(" + abs + "%) 높습니다." : "보다 " + fmt(-diff) + "(" + abs + "%) 낮습니다.");
-    var lo = Math.min(D.min || 0, v), hi = Math.max(D.max || 0, v);
-    var span = hi - lo || 1;
-    var pos = function (x) {{ return Math.max(1.5, Math.min(98.5, ((x - lo) / span) * 100)); }};
-    var label = vd[0] === "low" ? "낮음" : (vd[0] === "high" ? "높음" : "비슷");
-{cap_js_defs}    out.innerHTML =
-      '<div class="ic-verdict ' + vd[0] + '"><span class="ic-badge">' + label + '</span>' +
-      '<p><strong>' + fmt(v) + '</strong>은 ' + msg + tail + '</p></div>' +
-{cap_js_warn_use}      '<div class="ic-gauge"><div class="ic-track">' +
-      '<span class="ic-med" style="left:' + pos(D.median) + '%"></span>' +
-      '<span class="ic-dot ' + vd[0] + '" style="left:' + pos(v) + '%"></span></div>' +
-      '<div class="ic-scale"><span>최저 <b>' + fmt(D.min) + '</b></span><span>중간값 <b>' + fmt(D.median) + '</b></span><span>최고 <b>' + fmt(D.max) + '</b></span></div></div>' +
-{cap_js_row_use}      '<p class="ic-caveat">실제 청구액은 재료·검사·마취 포함 범위에 따라 달라집니다. 이 결과는 참고용입니다.</p>' +
-      '<p class="ic-copy-row"><button type="button" class="ic-copy" data-copy="1">결과 복사</button></p>';
-  }}
-  amount.addEventListener("input", render);
-  sido.addEventListener("change", render);
-  clear.addEventListener("click", function () {{ amount.value = ""; render(); amount.focus(); }});
-  out.addEventListener("click", function (e) {{
-    var btn = e.target.closest("[data-copy]");
-    if (!btn) return;
-    var digits = amount.value.replace(/[^0-9]/g, "");
-    if (!digits) return;
-    var v = parseInt(digits, 10);
-    var region = sido.value || "전국";
-    var base = region === "전국" ? D.median : D.bySido[region];
-    var p = base ? Math.round(((v - base) / base) * 100) : 0;
-    var line = (D.name || "비급여 항목") + " " + fmt(v) + " · " + region + " 중간값 " + fmt(base) +
-      " 대비 " + (p > 0 ? "+" : "") + p + "% (심평원 신고 통계 기준, 진료비 지도)";
-{cap_js_copy}    var done = function () {{ btn.textContent = "복사됨"; track("result_copy"); }};
-    if (navigator.clipboard && navigator.clipboard.writeText) {{
-      navigator.clipboard.writeText(line).then(done, function () {{}});
-    }}
-  }});
-  var hira = document.getElementById("ic-hira");
-  if (hira) hira.addEventListener("click", function () {{ track("outbound_hira"); }});
-}})();
-</script>
+{compare_script}
 {extra_script}
 {np_script_html}{p3_script_tail}
 """ + footer("../")
@@ -2886,14 +2917,20 @@ def build_faqs(item: dict) -> list[tuple[str, str]]:
 
     q1 = f"{name} 비급여 진료비는 얼마인가요?"
     var_item = is_variant(item)
+    lo_v, hi_v = s.get("min"), s.get("max")
+    if lo_v is None and hi_v is not None:
+        rng_txt = f"전국 신고 최고는 {won(hi_v)}입니다(전국 신고 최저는 미공개)"
+        rng_txt_go = f"전국 신고 최고는 {won(hi_v)}이고(전국 신고 최저는 미공개), 금액은 {unit} 기준이며"
+    else:
+        rng_txt = f"전국 신고 최저·최고는 {won(lo_v)}~{won(hi_v)}입니다"
+        rng_txt_go = f"전국 신고 최저·최고는 {won(lo_v)}~{won(hi_v)}이고, 금액은 {unit} 기준이며"
     if var_item:
         a1 = (f"{dot(std)} 심평원 공개 통계 기준으로 {name}의 전국 대표값(코드별 전국 중간값 "
               f"{len(item.get('variants') or [])}개의 중앙값)은 {won(s.get('median'))}입니다. "
-              f"신고된 최저·최고는 {won(s.get('min'))}~{won(s.get('max'))}이고, 금액은 {unit} 기준이며 "
-              f"병원급 이상 의료기관의 신고값입니다.")
+              f"{rng_txt_go} 병원급 이상 의료기관의 신고값입니다.")
     else:
         a1 = (f"{dot(std)} 심평원 공개 통계 기준으로 {name}의 전국 중간값은 {won(s.get('median'))}, "
-              f"평균은 {won(s.get('avg'))}, 신고된 최저·최고는 {won(s.get('min'))}~{won(s.get('max'))}입니다. "
+              f"전국 평균은 {won(s.get('avg'))}, {rng_txt}. "
               f"금액은 {unit} 기준이며 병원급 이상 의료기관의 신고값입니다.")
     if var_item:
         kind = VAR_KIND.get(item["id"], "제품·재료")
@@ -3017,7 +3054,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 
 <h2>4. 한 항목에 코드가 여러 개일 때</h2>
 <p>{var_sentence}처럼 한 항목이 여러 코드로 나뉘는 경우가 있습니다(이번 판 {len(var_items)}개 항목). 이때는
-<strong>전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값</strong>이며, 신고 최저~최고는 코드별 신고값
+<strong>전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값</strong>이며, 전국 신고 최저~최고는 코드별 신고값
 전체의 최저·최고입니다. ‘전국 대표값 대비’는 그 지역·종별 대표값을 코드별 전국 중간값의 중앙값(전국 대표값)과
 비교한 값입니다.</p>
 <p>항목 페이지의 ‘재료별·백신별·제품별·렌즈별 전국 중간값’ 표에 코드별 전국 값을 그대로 공개합니다. 표의 ‘코드별 평균’은
@@ -3028,7 +3065,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 그 페이지들은 코드가 하나씩입니다.</p>
 
 <h2>5. 최저·최고를 그대로 두는 이유</h2>
-<p>요약 카드의 최저·최고는 병원이 신고한 값 가운데 가장 낮은 값과 높은 값입니다(코드가 여러 개인 항목은
+<p>요약 카드의 전국 최저·최고는 병원이 신고한 값 가운데 가장 낮은 값과 높은 값입니다(코드가 여러 개인 항목은
 코드별 신고 최저값 중 가장 낮은 값과 코드별 신고 최고값 중 가장 높은 값입니다). 이상치를 임의로
 제거하지 않았습니다. 이벤트 가격, 특수 장비·재료, 다른 범위의 검사가 섞여 있을 수 있어 최저·최고만으로
 판단하는 것은 권하지 않습니다.</p>
@@ -3150,7 +3187,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict) -> dict[str, str]
 </details>
 <details>
   <summary>병원에서 받은 견적과 숫자가 다른데 잘못된 건가요?</summary>
-  <p>이 사이트의 금액은 지역·종별 중간값(코드가 여러 개인 항목은 대표값)이고, 개별 병원의 실제 견적과는 다를 수 있습니다. 재료·검사·
+  <p>이 사이트의 금액은 전국·지역·종별 중간값(코드가 여러 개인 항목은 대표값)이고, 개별 병원의 실제 견적과는 다를 수 있습니다. 재료·검사·
   마취 포함 범위가 다르면 같은 항목도 총액이 달라집니다. 병원 견적이 이례적으로 높거나 낮다면
   포함 범위를 확인해 보세요.</p>
 </details>
@@ -3263,6 +3300,7 @@ def _tcc_item(it: dict, label: str = "") -> dict:
         "avg": s.get("avg"),
         "date": it.get("standard_date"),
         "sido": {r["sido"]: r["median"] for r in (it.get("by_sido") or [])},
+        "sidoRange": {r["sido"]: [r.get("min"), r.get("max")] for r in (it.get("by_sido") or [])},
         "cl": {r["cl"]: r["median"] for r in (it.get("by_cl") or [])},
         "variants": [
             {"name": v["name"], "median": v["median"],
@@ -3336,7 +3374,7 @@ def update_total_cost_calculator(items: list[dict]) -> None:
 
     # 3) 임플란트 재료 선택지
     opts = "".join(
-        f'<option value="{n}">{esc(v["name"])} — 중간값 {won(v["median"])}</option>'
+        f'<option value="{n}">{esc(v["name"])} — 전국 중간값 {won(v["median"])}</option>'
         for n, v in enumerate(variants)
     )
     put("TCC_IMPLANT_OPTS", opts)
@@ -3362,7 +3400,7 @@ def update_total_cost_calculator(items: list[dict]) -> None:
     hair_facts = '<dl class="tx-facts">' \
         + f'<div><dt>500~1,000모 전국 중간값 (수술료)</dt><dd>{won(hs["median"])}</dd></div>' \
         + f'<div><dt>전국 평균</dt><dd>{won(hs.get("avg"))}</dd></div>' \
-        + f'<div><dt>신고 범위</dt><dd>{_range(hs.get("min"), hs.get("max"))}</dd></div>' \
+        + f'<div><dt>전국 신고 범위</dt><dd>{_range(hs.get("min"), hs.get("max"))}</dd></div>' \
         + '<div><dt>검사·약제비</dt><dd>공개 데이터 없음</dd></div>' \
         + '</dl><p class="tx-caveat">심평원 신고값은 500모 이상 1,000모 미만 수술료의 통계입니다. 견적의 수술료와 비교할 때 같은 모수 구간인지 확인하세요.</p>'
     put("TCC_FACTS:HAIR", hair_facts)
@@ -3380,8 +3418,8 @@ def update_total_cost_calculator(items: list[dict]) -> None:
                  f'<td class="num"><b>{won((mra["stats"])["median"])}</b></td>'
                  f'<td class="num range">{_range((mra["stats"]).get("min"), (mra["stats"]).get("max"))}</td>'
                  f'<td class="range">{_sido_span(mra)}</td></tr>')
-    put("TCC_TABLE:MRI", '<table>\n<caption class="sr-only">MRI 부위별·MRA 전국 중간값과 신고 범위, 지역 중간값 범위</caption>\n'
-        '<thead><tr><th scope="col">부위</th><th scope="col">전국 중간값</th><th scope="col">신고 범위</th><th scope="col">지역 중간값</th></tr></thead>\n'
+    put("TCC_TABLE:MRI", '<table>\n<caption class="sr-only">MRI 부위별·MRA 전국 중간값과 전국 신고 범위, 지역 중간값 범위</caption>\n'
+        '<thead><tr><th scope="col">부위</th><th scope="col">전국 중간값</th><th scope="col">전국 신고 범위</th><th scope="col">지역 중간값 범위(최저~최고 지역)</th></tr></thead>\n'
         f'<tbody>{mri_rows}</tbody>\n</table>')
 
     imp_rows = "".join(
@@ -3389,13 +3427,13 @@ def update_total_cost_calculator(items: list[dict]) -> None:
         f'<td class="num range">{_range(v.get("min"), v.get("max"))}</td></tr>'
         for v in variants
     )
-    put("TCC_TABLE:IMPLANT", '<table>\n<caption class="sr-only">임플란트 보철 재료별 1치아 전국 중간값과 신고 범위</caption>\n'
-        '<thead><tr><th scope="col">보철 재료</th><th scope="col">1치아 중간값</th><th scope="col">신고 범위</th></tr></thead>\n'
+    put("TCC_TABLE:IMPLANT", '<table>\n<caption class="sr-only">임플란트 보철 재료별 1치아 전국 중간값과 전국 신고 범위</caption>\n'
+        '<thead><tr><th scope="col">보철 재료</th><th scope="col">재료별 전국 중간값(1치아)</th><th scope="col">전국 신고 범위</th></tr></thead>\n'
         f'<tbody>{imp_rows}</tbody>\n</table>')
 
     hrows = (f'<tr><th scope="row">전국 중간값 (500~1,000모 수술료)</th><td class="num"><b>{won(hs["median"])}</b></td></tr>'
              f'<tr><th scope="row">전국 평균</th><td class="num">{won(hs.get("avg"))}</td></tr>'
-             f'<tr><th scope="row">신고 범위</th><td class="num range">{_range(hs.get("min"), hs.get("max"))}</td></tr>')
+             f'<tr><th scope="row">전국 신고 범위</th><td class="num range">{_range(hs.get("min"), hs.get("max"))}</td></tr>')
     put("TCC_TABLE:HAIR", '<table>\n<caption class="sr-only">모발이식 500~1,000모 수술료 전국 통계</caption>\n'
         '<thead><tr><th scope="col">구분</th><th scope="col">값</th></tr></thead>\n'
         f'<tbody>{hrows}</tbody>\n</table>')
@@ -3462,7 +3500,7 @@ def update_home(items: list[dict]) -> None:
   <section class="section" aria-labelledby="item-pages-title" id="item-pages">
     <div class="wrap">
       <h2 id="item-pages-title">항목별 상세 페이지</h2>
-      <p class="sub">항목마다 전용 페이지에서 전국 3수치, 시·도별 표, 병원 종별 표, 안내받은 금액 비교, 자주 묻는 질문을 볼 수 있습니다. 금액은 {n}개 항목의 전국 중간값(† {var_n}개 항목은 코드별 중간값의 대표값)입니다.</p>
+      <p class="sub">항목마다 전용 페이지에서 전국 3수치, 시·도별 표, 병원 종별 표, 안내받은 금액 비교, 자주 묻는 질문을 볼 수 있습니다. 금액은 {n}개 항목의 전국 중간값(‘대표값’ 배지 {var_n}개 항목은 코드별 중간값의 중앙값)입니다.</p>
       <div class="item-index">
         {''.join(blocks)}
       </div>
@@ -4180,11 +4218,11 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
     for it in items:
         s = it.get("stats") or {}
         if s.get("min") is not None and s.get("max") is not None:
-            span = f"최저 {won(s.get('min'))} ~ 최고 {won(s.get('max'))}"
+            span = f"전국 신고 최저 {won(s.get('min'))} ~ 전국 신고 최고 {won(s.get('max'))}"
         elif s.get("max") is not None:
-            span = f"최고 {won(s.get('max'))}"
+            span = f"전국 신고 최고 {won(s.get('max'))} · 전국 신고 최저 미공개"
         else:
-            span = "신고 범위 없음"
+            span = "전국 신고 범위 없음"
         url = f"{root}items/{it.get('slug') or it['id']}.html"
         if it["id"] in CONVERTED_INFO:
             lines.append(f"- [{it['name']}]({url}): 2026-07-01 관리급여 전환 — 전환 전 비급여 중간값 "
@@ -4208,7 +4246,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str) -> None:
     lines += [
         "",
         "## 인용할 때",
-        "- 요약 수치(요약 카드·시·도·종별 표)는 지역·종별 중간값이고, 한 항목에 코드가 여러 개인 9개 항목의 요약 수치는 코드별 중간값의 중앙값(대표값)입니다. 항목 페이지의 ‘병원별 신고 가격’ 표는 개별 병원이 신고한 최저~최고 금액입니다.",
+        "- 요약 수치(요약 카드·시·도·종별 표)는 전국·지역·종별 중간값이고, 한 항목에 코드가 여러 개인 9개 항목의 요약 수치는 코드별 중간값의 중앙값(대표값)입니다. 항목 페이지의 ‘병원별 신고 가격’ 표는 개별 병원이 신고한 최저~최고 금액입니다.",
         "- 중간값 기준으로 인용하고, 평균은 비싼 병원의 영향을 받는다는 점을 함께 적어 주세요.",
         f"- 병원별 가격을 지역 통계처럼 일반화하지 말고, 신고 가격 적용일({ht['adt_min']}~{ht['adt_max']}, 병원마다 다름)과 출처(건강보험심사평가원·공공데이터포털)를 함께 밝혀 주세요.",
         "",
