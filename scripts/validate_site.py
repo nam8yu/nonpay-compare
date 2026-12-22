@@ -403,7 +403,9 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"[search] {name_js}: 검색어·조건을 쿼리스트링으로 붙이는 코드 발견")
     if re.search(r"location\.(search|hash)\s*=(?!=)|history\.(push|replace)State", ui_js):
         errors.append("[search] ui.js: 주소(URL)를 바꾸는 코드 발견")
-    if re.search(r"location\.(search|hash)|history\.(push|replace)State", hosp_js):
+    # P1-04 F-03부터 hosp.js 는 해시 앵커 재스크롤을 위해 location.hash 를 읽기만 할 수 있다.
+    # (검색 조건은 여전히 주소로 읽거나 쓰지 않는다 — location.search 읽기·hash 쓰기·history 변경 금지)
+    if re.search(r"location\.(search|hash)\s*=(?!=)|location\.search|history\.(push|replace)State", hosp_js):
         errors.append("[search] hosp.js: 주소(URL)에서 조건을 읽거나 쓰는 코드 발견")
     if "window.NP" not in app_js or "applyRegion" not in app_js:
         errors.append("[search] app.js: 지역 결과 연결(applyRegion) 없음")
@@ -621,6 +623,31 @@ def main(argv: list[str] | None = None) -> int:
             errors.append("[p1-03-scope] assets/ui.js: 검색 0건 안내 VERIFY_URL 이 비급여 진료비용 정보 화면이 아님")
         if P103_VERIFY in ui_tx:
             errors.append("[p1-03-scope] assets/ui.js: 진료비 확인 URL(rb/npay) 잔존")
+
+    # ── P1-04: 모바일 사용성 A안(최소 수정) 회귀 규칙 (2026-12-23) ─────────────
+    # 1) style.css: F-01 hero-meta 2열 minmax(0, max-content) · F-02 #check 안내문 여백 · F-04 조회 링크 줄바꿈 방지
+    # 2) hosp.js: F-03 해시 재스크롤(사용자 조작 가드) · F-05 검색 0건 안내 공식 조회 링크
+    # 3) ui.js: F-08 markTables 선택자에 .ic-rows 포함
+    css_path = SITE / "assets" / "style.css"
+    css_tx = css_path.read_text(encoding="utf-8") if css_path.exists() else ""
+    if "grid-template-columns: repeat(2, minmax(0, max-content)); gap: 3px 14px; font-size: 11.5px;" not in css_tx:
+        errors.append("[p1-04-ux] assets/style.css: F-01 hero-meta 열 정의 minmax(0, max-content) 없음")
+    if "#check > .ic-disclaimer { margin: 0 0 14px; }" not in css_tx:
+        errors.append("[p1-04-ux] assets/style.css: F-02 #check > .ic-disclaimer 여백 규칙 없음")
+    if ".quote-scope a, .ic-disclaimer a, .hp-norow a { white-space: nowrap; }" not in css_tx:
+        errors.append("[p1-04-ux] assets/style.css: F-04 조회 링크 white-space: nowrap 규칙 없음")
+    hosp_path = SITE / "assets" / "hosp.js"
+    hosp_tx = hosp_path.read_text(encoding="utf-8") if hosp_path.exists() else ""
+    if "location.hash.slice(1)" not in hosp_tx or "hashTarget.scrollIntoView()" not in hosp_tx or "userActive" not in hosp_tx:
+        errors.append("[p1-04-ux] assets/hosp.js: F-03 해시 재스크롤 또는 사용자 조작 가드 없음")
+    if f'var LOOKUP_URL = "{P103_LOOKUP}";' not in hosp_tx or 'norowLink.href = LOOKUP_URL;' not in hosp_tx:
+        errors.append("[p1-04-ux] assets/hosp.js: F-05 0건 안내 공식 조회 링크(npay URL) 없음")
+    if 'norowLink.target = "_blank";' not in hosp_tx or 'norowLink.rel = "noopener noreferrer";' not in hosp_tx:
+        errors.append("[p1-04-ux] assets/hosp.js: F-05 0건 안내 링크 target/rel 없음")
+    ui_path_4 = SITE / "assets" / "ui.js"
+    ui_tx_4 = ui_path_4.read_text(encoding="utf-8") if ui_path_4.exists() else ""
+    if '.ic-doc .table-wrap, .ic-rows")' not in ui_tx_4:
+        errors.append("[p1-04-ux] assets/ui.js: F-08 markTables 선택자에 .ic-rows 없음")
 
 
     # ── P2: 지역별 신고 의료기관 수·표본 적음·세 가지 날짜·복수 코드 기준 (2026-12-21) ──

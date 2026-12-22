@@ -597,7 +597,8 @@
 
   /* ── 가이드 표 좌우 넘김 안내 ──────────────────────────── */
   function markTables() {
-    var wraps = document.querySelectorAll(".prose .table-wrap, .ic-doc .table-wrap");
+    /* P1-04 F-08: 항목 페이지 병원별 표(.ic-rows)도 넓을 때 좌우 넘김 안내를 붙인다. */
+    var wraps = document.querySelectorAll(".prose .table-wrap, .ic-doc .table-wrap, .ic-rows");
     for (var i = 0; i < wraps.length; i++) {
       var w = wraps[i];
       var t = w.querySelector("table");

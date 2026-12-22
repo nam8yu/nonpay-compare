@@ -815,7 +815,8 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
   .hero { padding: 16px 0 10px; }
   .hero h1 { font-size: 25px; max-width: none; margin-bottom: 8px; }
   .hero .lede { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; }
-  .hero-meta { display: grid; grid-template-columns: repeat(2, max-content); gap: 3px 14px; font-size: 11.5px; }
+  .hero-meta { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 3px 14px; font-size: 11.5px; }
+  .hero-meta span { min-width: 0; flex-wrap: wrap; }
   .hero-meta span + span::before { display: none; }
   .hero-meta span.opt { display: none; }
   .hero-note { font-size: 11px; margin-top: 5px; }
@@ -1008,6 +1009,12 @@ th { font-weight: 600; color: var(--ink); font-size: 12.5px; border-bottom-color
 .ic-disclaimer { flex: 1 1 320px; margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 .ic-disclaimer.quote-scope { margin: 0 0 12px; padding: 0 2px; }
 .ic-disclaimer strong { color: var(--ink-2); font-weight: 600; }
+/* P1-04 F-04: ‘병·의원으로 조회하기’ 링크가 중점(·)에서 줄바꿈되지 않게 한다(0건 안내 링크 포함). */
+.quote-scope a, .ic-disclaimer a, .hp-norow a { white-space: nowrap; }
+/* P1-04 F-02: P3 #check 인라인 안내문과 ④ 제목 사이 여백 (모바일에서 0px로 붙던 문제) */
+@media (max-width: 767px) {
+  #check > .ic-disclaimer { margin: 0 0 14px; }
+}
 .ic-hira-btn {
   display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
   padding: 10px 15px; border-radius: 10px; border: 1px solid var(--accent-line);

@@ -47,6 +47,15 @@
   // 통합 검색에서 온 병원명은 이름이 정확히 같은 기관만 보여 준다(부분 일치로 다른 병원이 섞이지 않게).
   var exactQ = null;
 
+  // P1-04 F-05: 검색 0건 안내에서 안내하는 심평원 공식 ‘병·의원으로 조회하기’ 주소.
+  var LOOKUP_URL = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000";
+
+  // P1-04 F-03: 병원 목록을 불러와 그린 뒤 해시 앵커를 다시 맞추되, 사용자가 이미 스크롤·조작한 경우는 건드리지 않는다.
+  var userActive = false;
+  ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (ev) {
+    window.addEventListener(ev, function () { userActive = true; }, { passive: true, once: true });
+  });
+
   function won(n) { return fmt.format(n) + "원"; }
 
   // 0원 신고는 무료를 뜻하지 않을 수 있어 금액 대신 '병원 확인 필요'로 표시한다.
@@ -220,7 +229,15 @@
       shown = 0;
       listEl.textContent = "";
       if (matched.length === 0) {
-        listEl.appendChild(mk("p", "hp-norow", "조건에 맞는 병원이 없습니다. 검색어나 필터를 바꿔 보세요."));
+        // P1-04 F-05: 0건일 때도 공식 조회 링크를 바로 볼 수 있게 한다.
+        var norow = mk("p", "hp-norow", "조건에 맞는 병원이 없습니다. 검색어나 필터를 바꿔 보세요. ");
+        var norowLink = mk("a", "hp-norow-link", "심평원 ‘병·의원으로 조회하기’");
+        norowLink.href = LOOKUP_URL;
+        norowLink.target = "_blank";
+        norowLink.rel = "noopener noreferrer";
+        norow.appendChild(norowLink);
+        norow.appendChild(document.createTextNode("에서 확인하세요."));
+        listEl.appendChild(norow);
       }
     }
     if (matched.length > 0) {
@@ -278,6 +295,16 @@
       setTimeout(function () { if (section.scrollIntoView) section.scrollIntoView({ block: "start" }); }, 30);
     } else if (missed.length) {
       handoffNote("이 항목에는 " + missed.join("·") + " 지역의 병원별 신고 자료가 없습니다.");
+    } else if (location.hash && !userActive) {
+      // P1-04 F-03: 초기 해시 스크롤이 JSON 렌더 전에 실행되면 짧은 문서 높이에 멈춘다.
+      // 첫 렌더 뒤 한 번만 대상 위치로 다시 맞춘다(사용자 조작이 없을 때만).
+      var hashId = location.hash.slice(1);
+      var hashTarget = hashId && document.getElementById(hashId);
+      if (hashTarget) {
+        requestAnimationFrame(function () {
+          if (!userActive) hashTarget.scrollIntoView();
+        });
+      }
     }
   }
 
