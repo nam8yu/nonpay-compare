@@ -335,7 +335,7 @@ def detail_html(item: dict, items: list[dict]) -> str:
         parts.append('<p class="cap-note">' + statutory_caps.badge_html() +
                      ' <span class="cap-note-text">전국 최고 신고액 ' + money(s.get("max")) +
                      "은 고시 상한 " + money(cap["cap"]) + "을 초과한 신고값입니다. " +
-                     esc(reg["notice_text"]) + "</span></p>")
+                     esc(statutory_caps.notice_body()) + "</span></p>")
 
     variants = item.get("variants") or []
     if variants:

@@ -114,6 +114,19 @@ def notice_text() -> str:
     return regulation()["notice_text"]
 
 
+_NOTICE_HEAD = "고시 상한을 초과하는 신고값입니다. "
+
+
+def notice_body() -> str:
+    """notice_text 에서 첫 문장 ‘고시 상한을 초과하는 신고값입니다.’를 뺀 나머지.
+
+    바로 앞 문장이 이미 ‘…은 고시 상한 …을 초과한 신고값입니다.’ 라고 말하는 곳에서만 쓴다.
+    같은 뜻의 문장이 연달아 두 번 찍히지 않게 하려는 것이며, 법적 조건·주의 문구는 그대로 둔다.
+    """
+    text = regulation()["notice_text"]
+    return text[len(_NOTICE_HEAD):] if text.startswith(_NOTICE_HEAD) else text
+
+
 def badge_text() -> str:
     return regulation()["badge_text"]
 
@@ -152,7 +165,7 @@ def table_cap_note(meta: dict, scope: str, over_count: int) -> str:
             f"‘{meta['schedule_name']}’ 상한 {won(meta['cap'])}이 적용되는 제증명 항목입니다. ")
     if over_count > 0:
         base += (f"‘확인 필요’가 붙은 {scope} 신고 범위에는 상한을 초과하는 신고값이 포함되어 있습니다. "
-                 f"{reg['notice_text']}")
+                 f"{notice_body()}")
     else:
         base += (f"{scope} 표의 신고 최고액은 상한 이내입니다. "
                  f"상한을 초과하는 병원은 병원별 신고 가격 카드의 ‘확인 필요’ 표시에서 확인할 수 있습니다. "
@@ -187,7 +200,7 @@ def cap_box_html(meta: dict, hi) -> str:
     if over:
         warn = (f'<p class="cap-box-warn">{badge_html()} '
                 f'<span class="cap-box-warn-t">이 항목의 전국 최고 신고액 {won(hi)}은 고시 상한 '
-                f'{won(meta["cap"])}을 초과한 신고값입니다. {esc(reg["notice_text"])}</span></p>')
+                f'{won(meta["cap"])}을 초과한 신고값입니다. {esc(notice_body())}</span></p>')
     head_badge = badge_html() if over else ""
     return (
         f'<div class="cap-box" id="statutory-cap" aria-label="보건복지부 고시 상한">\n'

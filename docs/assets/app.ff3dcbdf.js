@@ -76,6 +76,14 @@
     if (!reg) return "";
     return '<span class="cap-badge" title="' + esc(reg.badge_title) + '">' + esc(reg.badge_text) + '</span>';
   }
+  /* 앞 문장이 이미 ‘…은 고시 상한 …을 초과한 신고값입니다.’ 라고 말할 때는
+     notice_text 첫 문장을 빼고 뒤 본문만 쓴다(같은 문장이 연달아 두 번 찍히지 않게). */
+  function capNoticeBody() {
+    var reg = capReg();
+    var t = (reg && reg.notice_text) || "";
+    var head = "고시 상한을 초과하는 신고값입니다. ";
+    return t.indexOf(head) === 0 ? t.slice(head.length) : t;
+  }
   function capSentence(cap) {
     var reg = capReg();
     if (!cap || !reg) return "";
@@ -721,7 +729,7 @@
       parts.push('<p class="cap-note">' + capBadgeHtml() +
         ' <span class="cap-note-text">전국 최고 신고액 ' + money(s.max) +
         "은 고시 상한 " + money(cap.cap) + "을 초과한 신고값입니다. " +
-        esc(dreg.notice_text) + "</span></p>");
+        esc(capNoticeBody()) + "</span></p>");
     }
 
     if (it.variants && it.variants.length) {

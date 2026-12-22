@@ -758,6 +758,9 @@ def main() -> int:
         errors.append("[cap-meta] 발령일/시행일 불일치")
     if reg.get("notice_text") != CAP_NOTICE:
         errors.append("[cap-meta] 권장 안내 문구 원문과 다름")
+    CAP_NOTICE_HEAD = "고시 상한을 초과하는 신고값입니다. "
+    if _sc.notice_body() != CAP_NOTICE[len(CAP_NOTICE_HEAD):]:
+        errors.append("[cap-meta] 안내문 본문(앞 중복 문장 제외)이 권장 안내문과 다름")
     if reg.get("badge_text") != CAP_BADGE:
         errors.append("[cap-meta] 배지 문구 불일치")
     if not isinstance(reg.get("history"), list) or len(reg["history"]) < 3:
@@ -840,6 +843,9 @@ def main() -> int:
                     errors.append(f"[cap-html] {rel}: '{frag}' 없음")
             if text.count('id="statutory-cap"') != 1:
                 errors.append(f"[cap-html] {rel}: statutory-cap 박스 개수 이상")
+            for dup in (f"초과한 신고값입니다. {CAP_NOTICE}", f"포함되어 있습니다. {CAP_NOTICE}"):
+                if dup in text:
+                    errors.append(f"[cap-html] {rel}: 초과 안내문 문장 중복('{dup[:24]}…')")
             mnum = re.search(r'<div class="ic-num is-over">.*?전국 최고 \(신고\).*?</div>', text, re.S)
             if not mnum or CAP_BADGE not in mnum.group(0):
                 errors.append(f"[cap-html] {rel}: 전국 최고 카드 확인 필요 배지 없음")
