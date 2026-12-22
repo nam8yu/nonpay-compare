@@ -28,7 +28,8 @@
   var VAR_KIND = {
     implant: "재료", inlay: "재료", crown: "재료",
     dreamlens: "제품", shingles: "백신", flu: "백신",
-    pneumococcal: "백신", hep_a: "백신", chickenpox: "백신"
+    pneumococcal: "백신", hep_a: "백신", chickenpox: "백신",
+    cataract_iol: "렌즈"
   };
   function isVariant(it) { return !!(it && it.stats && it.stats.basis === "variant_median"); }
   function isConverted(it) { return !!(it && has(CONVERTED, it.id) && CONVERTED[it.id]); }
@@ -54,6 +55,10 @@
   function subject(word) {
     var last = String(word || "").charCodeAt(String(word || "").length - 1) - 0xac00;
     return last >= 0 && last < 11172 && last % 28 !== 0 ? "이" : "가";
+  }
+  function josaEul(word) {
+    var last = String(word || "").charCodeAt(String(word || "").length - 1) - 0xac00;
+    return last >= 0 && last < 11172 && last % 28 !== 0 ? "을" : "를";
   }
   function deltaClass(n) {
     if (n == null) return "mid";
@@ -370,7 +375,9 @@
       if (!groups[it.category]) { groups[it.category] = []; order.push(it.category); }
       groups[it.category].push(it);
     });
-    el.table.innerHTML = order.map(function (cat) {
+    el.table.innerHTML = '<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(† 코드 여러 개는 대표값)</th>' +
+      '<th scope="col">전국 평균</th><th scope="col">신고 범위</th></tr></thead>' +
+      order.map(function (cat) {
       var body = groups[cat].map(function (it) {
         var s = it.stats || {};
         var cap = capFor(it);
@@ -380,7 +387,8 @@
           : (s.max != null ? "최고 " + money(s.max) : "–"));
         if (cap && s.max != null && s.max > cap.cap) rng += " " + capBadgeHtml();
         return "<tr><td>" + itemCell + "</td>" +
-          '<td class="num">' + (isConverted(it) ? "관리급여" : money(s.median)) + "</td>" +
+          '<td class="num">' + (isConverted(it) ? "관리급여" : money(s.median) +
+            (isVariant(it) ? ' <span class="badge mid">대표값</span>' : "")) + "</td>" +
           '<td class="num">' + (isConverted(it) || isVariant(it) ? "–" : money(s.avg)) + "</td>" +
           '<td class="num range">' + rng + "</td></tr>";
       }).join("");
@@ -509,9 +517,26 @@
   }
 
   /* ── 렌더 ─────────────────────────────────────────────── */
+  function setSectionTitles(it) {
+    var vari = isVariant(it);
+    var rt = document.getElementById("region-title");
+    if (rt) rt.textContent = vari ? "시·도별 대표값" : "시·도별 중간값";
+    var rs = document.getElementById("region-sub");
+    if (rs) rs.textContent = vari
+      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 씁니다."
+      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다.";
+    var ct = document.getElementById("cl-title");
+    if (ct) ct.textContent = vari ? "병원 종별 대표값" : "병원 종별 중간값";
+    var cs = document.getElementById("cl-sub");
+    if (cs) cs.textContent = vari
+      ? "상급종합·종합병원·병원의 차이입니다. 코드가 여러 개인 항목은 종별 대표값(코드별 중간값의 중앙값)을 씁니다."
+      : "상급종합·종합병원·병원의 차이입니다.";
+  }
+
   function render() {
     var it = own(items, state.item);
     if (!it) return;
+    setSectionTitles(it);
     renderSummary(it);
     renderRegion(it);
     renderCl(it);
@@ -567,14 +592,15 @@
       return;
     }
     var kind = own(VAR_KIND, it.id) || "제품·재료";
-    var third = isVariant(it)
+    var vari = isVariant(it);
+    var third = vari
       ? stat("대표값 계산", kind + "별 중간값", "코드 " + ((s.code_count || (it.variants || []).length)) + "개의 중앙값")
       : stat("전국 평균", money(s.avg), "평균은 비싼 병원 쪽으로 끌립니다");
     el.summary.innerHTML = [
-      stat("전국 중간값", money(s.median), isVariant(it) ? kind + "별 중간값의 중앙값" : "병원급 이상 신고값의 중간"),
+      stat(vari ? "전국 대표값" : "전국 중간값", money(s.median), vari ? kind + "별 중간값의 중앙값" : "병원급 이상 신고값의 중간"),
       state.sido
-        ? stat(state.sido + " 중간값", regionMed != null ? money(regionMed) : "–", regionHint)
-        : stat("시·도 중간값", sidos.length + "개 지역", "지역을 고르면 전국과 비교"),
+        ? stat(state.sido + (vari ? " 대표값" : " 중간값"), regionMed != null ? money(regionMed) : "–", regionHint)
+        : stat(vari ? "시·도별 대표값" : "시·도 중간값", sidos.length + "개 지역", "지역을 고르면 전국과 비교"),
       third,
       stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
@@ -671,7 +697,7 @@
         '<strong class="cl-price">' + money(r.median) + "</strong></div>" +
         '<div class="clbar"><i style="width:' + Math.max(4, (r.median / max) * 100).toFixed(1) + '%"></i></div>' +
         '<div class="cl-foot"><span class="badge ' + deltaClass(d) + '">' + pct(d) + "</span>" +
-        '<span class="cl-note">전국 중간값 대비</span></div>' +
+        '<span class="cl-note">' + (isVariant(it) ? "전국 대표값 대비" : "전국 중간값 대비") + "</span></div>" +
         "</div>";
     }).join("");
     if (el.clInsight) {
@@ -683,7 +709,7 @@
           (one.min != null && one.min === one.max
             ? " 신고된 값이 " + money(one.median) + " 하나뿐이라 참고용으로만 보세요." : "");
       } else if (hi.median === lo.median && hi.cl !== lo.cl) {
-        el.clInsight.textContent = "공개된 종별 중간값이 모두 " + money(hi.median) + "으로 같습니다.";
+        el.clInsight.textContent = "공개된 종별 " + (isVariant(it) ? "대표값" : "중간값") + "이 모두 " + money(hi.median) + "으로 같습니다.";
       } else if (hi.min != null && hi.min === hi.max && hi.median === hi.avg) {
         el.clInsight.textContent = hi.cl + " 통계가 한 가지 값(" + money(hi.median) +
           ")으로만 모여 있어 참고용입니다.";
@@ -733,10 +759,11 @@
     }
 
     if (it.variants && it.variants.length) {
-      parts.push('<details class="variants"><summary>제품·재료별 전국 중간값 ' +
+      var vkind = own(VAR_KIND, it.id) || "제품·재료";
+      parts.push('<details class="variants"><summary>' + esc(vkind) + '별 전국 중간값 ' +
         it.variants.length + "개 보기</summary><div class=\"table-wrap\"><table>" +
-        '<thead><tr><th scope="col">구분</th><th scope="col">중간값</th>' +
-        '<th scope="col">평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
+        '<thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th>' +
+        '<th scope="col">코드별 평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
         it.variants.map(function (v) {
           return '<tr><th scope="row">' + esc(v.name) + '</th><td class="num">' + money(v.median) +
             '</td><td class="num">' + money(v.avg) + '</td><td class="num range">' +
@@ -819,11 +846,11 @@
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       el.quoteOut.innerHTML =
         '<p class="q-lead">' + esc(it.name) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 판정이 뒤집힐 수 있습니다. " +
-        esc(kind) + "를 고르면 그 " + esc(kind) + "의 전국 중간값과 비교합니다.</p>" +
+        esc(kind) + josaEul(kind) + " 고르면 그 " + esc(kind) + "의 전국 중간값과 비교합니다.</p>" +
         '<div class="q-presets">' + variants.map(function (v, i) {
           return '<button type="button" data-variant="' + i + '">' + esc(v.name) + " " + money(v.median) + "</button>";
         }).join("") + "</div>" +
-        '<p class="q-caveat">' + esc(kind) + "별 지역 통계는 공개되지 않아 전국 값과만 비교합니다.</p>";
+        '<p class="q-caveat">이 사이트는 ' + esc(kind) + "별 시·도 통계를 표시하지 않아 전국 값과만 비교합니다.</p>";
       return;
     }
     if (el.quote) el.quote.disabled = false;

@@ -143,6 +143,14 @@ def subject(word: str) -> str:
     return "이" if 0 <= last < 11172 and last % 28 != 0 else "가"
 
 
+def josaEul(word: str) -> str:
+    """받침에 따라 을/를 (재료→를·백신→을·제품→을·렌즈→를)."""
+    if not word:
+        return "를"
+    last = ord(word[-1]) - 0xAC00
+    return "을" if 0 <= last < 11172 and last % 28 != 0 else "를"
+
+
 def delta_class(n) -> str:
     if n is None:
         return "mid"
@@ -190,8 +198,8 @@ def summary_html(item: dict, sidos: list[str]) -> str:
         third = stat("전국 평균", money(s.get("avg")), "평균은 비싼 병원 쪽으로 끌립니다")
         first_hint = "병원급 이상 신고값의 중간"
     return "".join([
-        stat("전국 중간값", money(s.get("median")), first_hint),
-        stat("시·도 중간값", f"{len(sidos)}개 지역", "지역을 고르면 전국과 비교"),
+        stat("전국 대표값" if is_variant(item) else "전국 중간값", money(s.get("median")), first_hint),
+        stat("시·도별 대표값" if is_variant(item) else "시·도 중간값", f"{len(sidos)}개 지역", "지역을 고르면 전국과 비교"),
         third,
         stat("종별 격차", f"{spread:.1f}배" if spread else "–", spread_hint),
     ])
@@ -261,7 +269,7 @@ def cl_html(item: dict) -> str:
                    f"{max(4, r['median'] / max_median * 100):.1f}" + '%"></i></div>' +
                    '<div class="cl-foot"><span class="badge ' + delta_class(d) + '">' +
                    pct(d) + "</span>" +
-                   '<span class="cl-note">전국 중간값 대비</span></div>' +
+                   '<span class="cl-note">' + ("전국 대표값 대비" if is_variant(item) else "전국 중간값 대비") + "</span></div>" +
                    "</div>")
     return "".join(out)
 
@@ -278,7 +286,7 @@ def cl_insight_html(item: dict) -> str:
         if one.get("min") is not None and one.get("min") == one.get("max"):
             text += " 신고된 값이 " + money(one["median"]) + " 하나뿐이라 참고용으로만 보세요."
     elif hi["median"] == lo["median"] and hi["cl"] != lo["cl"]:
-        text = "공개된 종별 중간값이 모두 " + money(hi["median"]) + "으로 같습니다."
+        text = "공개된 종별 " + ("대표값" if is_variant(item) else "중간값") + "이 모두 " + money(hi["median"]) + "으로 같습니다."
     elif hi.get("min") is not None and hi.get("min") == hi.get("max") and hi["median"] == hi["avg"]:
         text = (hi["cl"] + " 통계가 한 가지 값(" + money(hi["median"]) +
                 ")으로만 모여 있어 참고용입니다.")
@@ -339,6 +347,7 @@ def detail_html(item: dict, items: list[dict]) -> str:
 
     variants = item.get("variants") or []
     if variants:
+        vkind = VAR_KIND.get(item["id"], "제품·재료")
         rows = "".join(
             '<tr><th scope="row">' + esc(v["name"]) + '</th><td class="num">' + money(v["median"]) +
             '</td><td class="num">' + money(v.get("avg")) + '</td><td class="num range">' +
@@ -346,10 +355,10 @@ def detail_html(item: dict, items: list[dict]) -> str:
             "</td></tr>"
             for v in variants
         )
-        parts.append('<details class="variants"><summary>제품·재료별 전국 중간값 ' +
+        parts.append('<details class="variants"><summary>' + esc(vkind) + '별 전국 중간값 ' +
                      str(len(variants)) + '개 보기</summary><div class="table-wrap"><table>' +
-                     '<thead><tr><th scope="col">구분</th><th scope="col">중간값</th>' +
-                     '<th scope="col">평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
+                     '<thead><tr><th scope="col">구분</th><th scope="col">코드별 전국 중간값</th>' +
+                     '<th scope="col">코드별 평균</th><th scope="col">신고 범위</th></tr></thead><tbody>' +
                      rows + "</tbody></table></div></details>")
 
     sibs = [x for x in items if x["category"] == item["category"] and x["id"] != item["id"]]
@@ -404,7 +413,7 @@ def quote_html(item: dict) -> str:
     if is_variant(item):
         kind = VAR_KIND.get(item["id"], "제품·재료")
         return ('<p class="q-lead">' + esc(item["name"]) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 " +
-                '비교하지 않습니다. 항목 페이지에서 " + esc(kind) + "를 고른 뒤 비교하세요.</p>')
+                '비교하지 않습니다. 항목 페이지에서 ' + esc(kind) + josaEul(kind) + ' 고른 뒤 비교하세요.</p>')
     med = s.get("median")
     lo = s.get("min") if s.get("min") is not None else js_round(med * 0.5)
     hi = s.get("max") if s.get("max") is not None else js_round(med * 1.8)
@@ -433,7 +442,7 @@ def all_table_html(items: list[dict]) -> str:
             groups[it["category"]] = []
             order.append(it["category"])
         groups[it["category"]].append(it)
-    out = ['<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값</th>'
+    out = ['<thead><tr><th scope="col">항목</th><th scope="col">전국 중간값(† 코드 여러 개는 대표값)</th>'
            '<th scope="col">전국 평균</th><th scope="col">신고 범위</th></tr></thead>']
     for cat in order:
         out.append('<tbody><tr class="grp"><th scope="colgroup" colspan="4">' + esc(cat) + "</th></tr>")
@@ -449,7 +458,8 @@ def all_table_html(items: list[dict]) -> str:
                          esc(it["name"]) + "</button>" +
                          (" " + statutory_caps.cap_ref_html(cap) if cap else ""))
             out.append("<tr><td>" + item_cell + "</td>" +
-                       '<td class="num">' + ("관리급여" if is_converted(it) else money(s.get("median"))) + "</td>" +
+                       '<td class="num">' + ("관리급여" if is_converted(it) else
+                                              money(s.get("median")) + (' <span class="badge mid">대표값</span>' if is_variant(it) else "")) + "</td>" +
                        '<td class="num">' + ("–" if (is_converted(it) or is_variant(it)) else money(s.get("avg"))) + "</td>" +
                        '<td class="num range">' + rng + "</td></tr>")
         out.append("</tbody>")
@@ -520,6 +530,7 @@ VAR_KIND = {
     "implant": "재료", "inlay": "재료", "crown": "재료",
     "dreamlens": "제품", "shingles": "백신", "flu": "백신",
     "pneumococcal": "백신", "hep_a": "백신", "chickenpox": "백신",
+    "cataract_iol": "렌즈",
 }
 
 

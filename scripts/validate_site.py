@@ -40,6 +40,7 @@ TYPOS = {
     "어떻해": "어떻게", "설겆이": "설거지", "뒷치다": "뒤치다", "부딧": "부딪",
     "깨끗히": "깨끗이", "곰곰히": "곰곰이", "단번에": "단번에", "쓰래기": "쓰레기",
     "했슴": "했습니다", "그러므로": "그러므로", "로서": "로서", "로써": "로써",
+    "제품를": "제품을", "백신를": "백신을",
 }
 
 
@@ -657,7 +658,7 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append(f"[p2-table] {rel} {region}: 표본 적음 배지 {badge} ≠ 기대 {small} (기관 {c['hospitals']}곳)")
         # 4) 복수 코드 항목 기준 문구
         if var_item:
-            for frag in ("전국 대표값과 지역·종별 중간값은 코드별 중간값의 중앙값", "코드별 평균", "통합 평균은 표시하지 않습니다"):
+            for frag in ("전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값", "코드별 평균", "통합 평균은 표시하지 않습니다"):
                 if frag not in text:
                     errors.append(f"[p2-var] {rel}: '{frag}' 없음")
         else:
@@ -695,6 +696,114 @@ def main(argv: list[str] | None = None) -> int:
     for frag in ("통계 기준일", "신고 가격 적용일", "수집일", "stdDate", "adtFrDd", "표본 적음"):
         if frag not in meth:
             errors.append(f"[p2-meth] methodology.html: '{frag}' 없음")
+
+    # ── P0-03: 복수 코드 항목 '대표값' 표기 회귀 검사 (2026-12-22) ──────────
+    P03_KIND = {
+        "implant": "재료", "inlay": "재료", "crown": "재료",
+        "dreamlens": "제품", "shingles": "백신", "flu": "백신",
+        "pneumococcal": "백신", "hep_a": "백신", "chickenpox": "백신",
+        "cataract_iol": "렌즈",
+    }
+    p03_stat = {"var": 0, "single": 0, "label": 0, "home": 0, "llms": 0}
+    sh_src = (ROOT / "scripts" / "static_home.py").read_text(encoding="utf-8")
+    bp_src = (ROOT / "scripts" / "build_pages.py").read_text(encoding="utf-8")
+    for it in DATA["items"]:
+        slug = it.get("slug") or it["id"]
+        page = SITE / "items" / f"{slug}.html"
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8")
+        is_var = (it.get("stats") or {}).get("basis") == "variant_median"
+        if is_var:
+            p03_stat["var"] += 1
+            kind = P03_KIND.get(it["id"], "")
+            h1m = re.search(r"<h1>(.*?)</h1>", text, re.S)
+            if not h1m or "대표값" not in h1m.group(1):
+                errors.append(f"[p03-label] {slug}: h1 에 '대표값' 없음")
+            for frag, tag in (
+                ("<span class=\"label\">전국 대표값 (기준)</span>", "카드 라벨"),
+                ("시·도별 대표값<", "시·도 섹션 제목"),
+                ("병원 종별 대표값<", "종별 섹션 제목"),
+                ("<th scope=\"col\">대표값</th>", "표 헤더 대표값"),
+                ("전국 대표값 대비", "표 헤더 전국 대표값 대비"),
+                (f"{kind}별 전국 중간값", "변형 표 제목"),
+                ("코드별 전국 중간값", "변형 표 헤더"),
+                ("코드별 신고 최저값 중 가장 낮음", "최저 힌트"),
+                ("코드별 신고 최고값 중 가장 높음", "최고 힌트"),
+                ("시·도 통계를 표시하지 않아", "비교 위젯 사실 문구"),
+                ("전국 대표값(코드별 전국 중간값", "FAQ A1 대표값"),
+                ("시·도의 대표값", "FAQ A2 대표값"),
+                ("‘전국 대표값 대비’", "시·도·종별 각주 대표값"),
+            ):
+                if frag not in text:
+                    errors.append(f"[p03-label] {slug}: {tag} '{frag}' 없음")
+            if "전국 중간값 대비</th>" in text:
+                errors.append(f"[p03-label] {slug}: 표 헤더에 옛 '전국 중간값 대비' 잔존")
+            for bad in ("제품를", "백신를", "지역 통계는 공개되지 않아", "제품·재료별 전국 중간값"):
+                if bad in text:
+                    errors.append(f"[p03-fact] {slug}: 금지 문구 '{bad}' 잔존")
+            if kind != "재료" and "재료를 고르면 그 재료의" in text:
+                errors.append(f"[p03-josa] {slug}: JS 하드코딩 '재료를 고르면 그 재료의' 잔존")
+            if f"\"kind\": \"{kind}\"" not in text or "\"kindObj\"" not in text:
+                errors.append(f"[p03-josa] {slug}: 비교 위젯 payload 에 kind/kindObj 없음")
+            if "Dataset" not in text or "대표값(코드별 중간값의 중앙값)·신고 최저~최고와 코드별 전국 중간값·코드별 평균" not in text:
+                errors.append(f"[p03-label] {slug}: JSON-LD Dataset 설명에 대표값·코드별 평균 없음")
+            p03_stat["label"] += 1
+        else:
+            p03_stat["single"] += 1
+            if it["id"] == "dose":
+                continue
+            if "2026년 지역별 중간값</h1>" not in text:
+                errors.append(f"[p03-single] {slug}: 단일 코드 h1 문구가 바뀜")
+            if "<span class=\"label\">전국 중간값 (기준)</span>" not in text:
+                errors.append(f"[p03-single] {slug}: 단일 코드 카드 라벨이 바뀜")
+            if "전국 대표값 (기준)" in text:
+                errors.append(f"[p03-single] {slug}: 단일 코드에 '대표값' 카드 라벨 혼입")
+    all_site_text = ("\n".join(p.read_text(encoding="utf-8") for p in pages) + "\n" + app_js +
+                     "\n" + sh_src)
+    for bad in ("지역 통계는 공개되지 않아", "제품를", "백신를", "제품·재료별 전국 중간값"):
+        if bad in all_site_text:
+            errors.append(f"[p03-fact] 사이트에 금지 문구 '{bad}' 잔존")
+    for nm, src, pat in (("app.js", app_js, r'cataract_iol:\s*"렌즈"'),
+                         ("static_home.py", sh_src, r'"cataract_iol":\s*"렌즈"'),
+                         ("build_pages.py", bp_src, r'VAR_KIND\s*=\s*\{[^}]*"cataract_iol":\s*"렌즈"')):
+        if not re.search(pat, src, re.S):
+            errors.append(f"[p03-kind] {nm}: VAR_KIND 에 cataract_iol: 렌즈 없음")
+    for tok in ("전국 중간값(† 코드 여러 개는 대표값)", "코드별 중간값의 중앙값(대표값)",
+                "† 표시 9개 항목", "‘대표값’ 표시", "코드가 여러 개인 항목은 대표값"):
+        if tok not in home:
+            errors.append(f"[p03-home] index.html: '{tok}' 없음")
+    badge_n = home.count('<span class="badge mid">대표값</span>')
+    if badge_n != p03_stat["var"]:
+        errors.append(f"[p03-home] index.html: 대표값 배지 {badge_n}개 ≠ 복수 코드 {p03_stat['var']}개")
+    if "† 표시 9개 항목" not in home:
+        errors.append("[p03-home] index.html: 전체 표 각주 '† 표시 9개 항목' 없음")
+    for tok in ("전국 대표값 대비", "시·도별 대표값", "병원 종별 대표값", "코드별 전국 중간값",
+                "시·도 통계를 표시하지 않아"):
+        if tok not in app_js:
+            errors.append(f"[p03-home] app.js: '{tok}' 없음")
+    for tok in ("전국 대표값 대비", "시·도별 대표값", "코드별 전국 중간값", "별 전국 중간값"):
+        if tok not in sh_src:
+            errors.append(f"[p03-home] static_home.py: '{tok}' 없음")
+    if '항목 페이지에서 " + esc(kind) + "를' in sh_src:
+        errors.append("[p03-home] static_home.py: quote_html 문자열 리터럴 버그 잔존")
+    llms_src = (SITE / "llms.txt").read_text(encoding="utf-8")
+    if "## 항목별 전국 중간값(대표값)" not in llms_src:
+        errors.append("[p03-llms] llms.txt: 제목 '(대표값)' 없음")
+    for it in DATA["items"]:
+        if (it.get("stats") or {}).get("basis") == "variant_median":
+            line = next((ln for ln in llms_src.splitlines() if ln.startswith(f"- [{it['name']}](")), "")
+            if "전국 대표값(코드별 전국 중간값" not in line:
+                errors.append(f"[p03-llms] llms.txt: {it['name']} 줄에 대표값 표기 없음")
+    for frag in ("코드가 여러 개인 항목은 코드별 중간값의 중앙값(대표값)",
+                 "‘재료별·백신별·제품별·렌즈별 전국 중간값’", "‘전국 대표값 대비’"):
+        if frag not in meth:
+            errors.append(f"[p03-label] methodology.html: '{frag}' 없음")
+    if p03_stat["var"] != 9:
+        errors.append(f"[p03] 복수 코드 항목 {p03_stat['var']}개 ≠ 9개")
+    if p03_stat["var"] + p03_stat["single"] != len(DATA["items"]):
+        errors.append(f"[p03] 항목 페이지 {p03_stat['var'] + p03_stat['single']}개 ≠ {len(DATA['items'])}개")
+
     for frag in (f"통계 {want_collected}", f"병원별 신고 가격 {want_collected}",
                  f"{want_adm}~{want_adx}", f"{p2_small}쌍", f"{var_count}개 항목"):
         if frag not in meth:
@@ -1093,6 +1202,8 @@ def main(argv: list[str] | None = None) -> int:
           f"병원별 행 {_p0_sum['checked']['hosp_rows']:,}")
     print(f"P0-02 검수 후보 {len(_p0_review)}건 (치명 0) — " +
           " · ".join(f"{k} {v}" for k, v in _p0_sum["review"]["by_rule"].items()))
+    print(f"P0-03 대표값 표기 검사: 복수 코드 {p03_stat['var']}개 · 단일 코드 {p03_stat['single']}개 · "
+          f"라벨 통과 {p03_stat['label']}/{p03_stat['var']} · 홈 대표값 배지 {badge_n}개 · llms.txt 대표값 표기 확인")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")
