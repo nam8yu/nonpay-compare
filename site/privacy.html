@@ -95,8 +95,8 @@ gtag('config', 'G-460PKM71KB');
             </tr>
             <tr>
               <td>자동 수집</td>
-              <td>접속 IP, 브라우저·기기 정보, 방문 일시, 방문 페이지(주소의 검색 조건 포함 가능), 유입 경로</td>
-              <td>호스팅·CDN 사업자(Cloudflare 포함), 통계 분석 도구(Google Analytics 4·Cloudflare Web Analytics), 광고 사업자(광고 게재 시)의 접속 기록</td>
+              <td>접속 IP, 쿠키 식별자, 브라우저·기기 정보, 방문 일시, 방문 페이지(주소의 검색 조건 포함 가능), 유입 경로</td>
+              <td>호스팅·CDN 사업자(Cloudflare 포함), 통계 분석 도구(Google Analytics 4·Cloudflare Web Analytics), 광고 사업자(광고 게재 시)의 접속 기록과 쿠키·웹 비콘</td>
             </tr>
             <tr>
               <td>수집하지 않는 것</td>
@@ -134,7 +134,7 @@ gtag('config', 'G-460PKM71KB');
         사이트 자체는 로그인 유지나 맞춤 기능을 위한 쿠키를 사용하지 않습니다.
         다만 방문자 수와 페이지 조회, 어떤 항목·지역을 많이 찾는지 같은 이용 행태를 파악하기 위해
         <strong>Google Analytics 4(GA4)</strong>를 사용하며, 이 과정에서 Google이 <code>_ga</code> 등 통계용 쿠키를 설정합니다.
-        광고를 위해 제3자 사업자가 쿠키를 설정하는 경우는 아래 4항에서 따로 안내합니다.
+        광고를 위해 제3자 사업자가 쿠키를 설정·읽거나 웹 비콘·IP 주소 등으로 정보를 수집하는 경우는 아래 4항에서 따로 안내합니다.
       </p>
       <p>
         GA4로는 익명화된 통계 정보만 수집하며, 이름·전화번호·이메일·진료 기록처럼 개인을 직접 식별하는 정보는 저장하지 않습니다.
@@ -175,9 +175,16 @@ gtag('config', 'G-460PKM71KB');
       <p>
         현재 게재 중인 광고는 없습니다. 사이트는 서버·도메인 비용을 충당하기 위해 Google AdSense 승인 후 광고를 게재할 수 있으며,
         이때 Google을 포함한 제3자 공급업체는 이용자의 이전 방문 기록을 바탕으로 광고를 표시하기 위해 쿠키를 사용합니다.
+        Google의 광고 쿠키 사용으로 Google과 그 파트너는 이용자의 이 사이트 및/또는 인터넷상의 다른 사이트 방문 기록을 토대로 광고를 게재할 수 있습니다.
+        제3자 공급업체는 이용자의 이 사이트 방문 등을 바탕으로 광고를 게재하기 위해 쿠키를 삽입하거나 읽을 수 있으며, 웹 비콘이나 IP 주소 등을 통해 정보를 수집할 수 있습니다.
+      </p>
+      <p>
+        광고 쿠키는 <code>doubleclick.net</code> 등 Google 도메인에 설정될 수 있으며, 현재 Google 외 제3자 광고 네트워크는 사용하지 않습니다.
+        Google 외의 제3자 광고 네트워크를 사용하게 되면 이 페이지에 먼저 반영합니다.
       </p>
       <ul>
         <li>Google의 광고 쿠키 사용에 대한 자세한 내용: <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">policies.google.com/technologies/ads</a></li>
+        <li>Google이 파트너 사이트·앱의 정보를 사용하는 방법: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">policies.google.com/technologies/partner-sites</a></li>
         <li>맞춤 광고 해제: <a href="https://adssettings.google.com" target="_blank" rel="noopener">adssettings.google.com</a></li>
         <li>제3자 공급업체의 맞춤 광고 일괄 해제: <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">aboutads.info/choices</a></li>
       </ul>
@@ -216,7 +223,7 @@ gtag('config', 'G-460PKM71KB');
             <tr><th scope="col">개정일</th><th scope="col">주요 변경</th></tr>
           </thead>
           <tbody>
-            <tr><td style="white-space:nowrap">2026-12-23</td><td>Cloudflare Web Analytics 비콘·Cloudflare CDN·이메일 난독화, 통합 검색 조건의 <code>sessionStorage</code> 임시 전달, GA4 기능 이벤트 구분값 기재 — 기능 이벤트 목록을 실제 전송하는 15종과 일치시키고 자동 ‘page_view’·‘scroll’ 안내 추가. 광고 문구를 현재 상태(현재 광고 없음, 승인 후 게재 가능)로 정리.</td></tr>
+            <tr><td style="white-space:nowrap">2026-12-23</td><td>Cloudflare Web Analytics 비콘·Cloudflare CDN·이메일 난독화, 통합 검색 조건의 <code>sessionStorage</code> 임시 전달, GA4 기능 이벤트 구분값 기재 — 기능 이벤트 목록을 실제 전송하는 15종과 일치시키고 자동 ‘page_view’·‘scroll’ 안내 추가. 광고 문구를 현재 상태(현재 광고 없음, 승인 후 게재 가능)로 정리. 애드센스 공식 ‘필수 콘텐츠’에 맞춰 Google과 그 파트너의 광고 쿠키 사용(이 사이트 및 인터넷상의 다른 사이트 방문 기록), 제3자 공급업체의 쿠키 삽입·읽기와 웹 비콘·IP 주소 수집 고지, <code>policies.google.com/technologies/partner-sites</code> 안내 링크, <code>doubleclick.net</code> 등 Google 도메인 광고 쿠키 안내를 추가하고 개인정보 보호책임자 표기를 보완.</td></tr>
             <tr><td style="white-space:nowrap">2026-12-19</td><td>병원별 신고 가격 표의 병원명 검색어·필터가 서버로 전송·저장되지 않고 주소(URL)에도 남지 않는다는 내용 추가.</td></tr>
             <tr><td style="white-space:nowrap">2026-12-18</td><td>검색 조건이 주소(URL)에 표시되어 Google Analytics 4에 방문 페이지 주소의 일부로 수집될 수 있다는 내용 보완(제1항).</td></tr>
             <tr><td style="white-space:nowrap">2026-12-02</td><td>처리방침 최초 시행.</td></tr>
@@ -224,9 +231,12 @@ gtag('config', 'G-460PKM71KB');
         </table>
       </div>
 
-      <h2>10. 문의처</h2>
+      <h2>10. 개인정보 보호책임자 및 문의처</h2>
       <p>
-        개인정보 관련 문의: <a href="mailto:nam8yu@gmail.com">nam8yu@gmail.com</a>
+        개인정보 보호책임자: 운영자(비의료인 개인) · 연락처: <a href="mailto:nam8yu@gmail.com">nam8yu@gmail.com</a>
+      </p>
+      <p>
+        개인정보 관련 문의는 위 이메일로 보내 주시면 접수 후 영업일 3일 이내에 1차 회신합니다.
       </p>
     </div>
   </div>
