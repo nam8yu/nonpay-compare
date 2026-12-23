@@ -389,6 +389,11 @@ def man(value) -> str:
     return f"{man_}만 {rest:,}원"
 
 
+def man_won(value) -> str:
+    """본문 표기와 같은 단위 띄어쓰기(49만 원)로 줄여 쓴다 — 총비용 계산기 칩 전용."""
+    return man(value).replace("만원", "만 원")
+
+
 # ── 편집 문안(첫 화면 문단·다음 행동) 2026-12-18 ──────────────────────
 # 편집 원본은 data/editorial.json 하나다. 수치는 실제 data/nonpay.json 에서만 채운다
 # (키트의 sample_stats.json 같은 시험자료는 읽지 않는다).
@@ -671,7 +676,7 @@ ITEM_TITLE = {
     "us_breast": "유방 초음파 비용 2026 — 중간값 {m}",
     "us_breast_detail": "유방 정밀초음파 2026 — 중간값 {m}",
     "endo_sedation": "수면내시경 진정료 2026 — 중간값 {m}",
-    "implant": "임플란트 2026 — 재료별 중간값 대표값 {m}",
+    "implant": "임플란트 2026 — 재료별 중간값의 대표값 {m}",
     "crown": "지르코니아 크라운 2026 — 중간값 {m}",
     "room_1p": "1인실 병실료 2026 — 1일 중간값 {m}",
     "room_2p": "2인실 병실료 2026 — 1일 중간값 {m}",
@@ -692,10 +697,10 @@ ITEM_TITLE = {
     "pharmacopuncture": "약침 비용 2026 — 1회 중간값 {m}",
     "lasik": "라식 비용 2026 — 중간값 {m}",
     "lasek": "라섹 비용 2026 — 중간값 {m}",
-    "dreamlens": "드림렌즈 가격 2026 — 제품별 중간값 대표값 {m}",
+    "dreamlens": "드림렌즈 가격 2026 — 제품별 중간값의 대표값 {m}",
     "hair_transplant": "모발이식 비용 2026 — 중간값 {m}",
     "resin_filling": "레진 충전 2026 — 1면 중간값 {m}",
-    "inlay": "인레이 비용 2026 — 재료별 중간값 대표값 {m}",
+    "inlay": "인레이 비용 2026 — 재료별 중간값의 대표값 {m}",
     "cataract_iol": "백내장 다초점 인공수정체 2026 — 렌즈별 대표값 {m}",
 }
 
@@ -1991,7 +1996,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
             base_note = ("신고 자료가 없는 지역은 표에 나오지 않습니다. 이 항목은 여러 코드(재료·제품·백신·렌즈)로 나뉘어, "
                          "지역·종별 대표값은 그 지역·종별에서 공개된 코드별 중간값의 중앙값이고 신고 최저~최고는 "
                          "코드별 신고값 전체의 최저·최고입니다. ‘전국 대표값 대비’는 그 지역·종별 대표값을 "
-                         "코드별 전국 중간값의 중앙값(전국 대표값)과 비교한 값입니다. 코드를 합친 전통 평균은 표시하지 않습니다.")
+                         "코드별 전국 중간값의 중앙값(전국 대표값)과 비교한 값입니다. 코드를 합친 통합 평균은 표시하지 않습니다.")
         else:
             base_note = ("신고 자료가 없는 지역은 표에 나오지 않습니다. 평균은 비싼 병원의 영향을 받기 쉬워, "
                          "판단은 중간값을 기준으로 하세요.")
@@ -2657,7 +2662,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
       <p class="ic-sub">{sido_sub}</p>
       {sido_scope}
       {sido_table}
-      <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
+      <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위·전국 대비' if var_item else '평균·신고 범위'}·신고 의료기관 수를 볼 수 있습니다.</p>
       <p class="table-note">{sido_note}</p>
     </div>
     <div class="p3-sub">
@@ -2698,7 +2703,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     <p class="ic-sub">{sido_sub}</p>
     {sido_scope}
     {sido_table}
-    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위와 전국 대비' if var_item else '평균과 신고 범위'}와 신고 의료기관 수를 볼 수 있습니다.</p>
+    <p class="ic-swipe">표가 화면보다 넓으면 좌우로 넘겨 {'신고 범위·전국 대비' if var_item else '평균·신고 범위'}·신고 의료기관 수를 볼 수 있습니다.</p>
     <p class="table-note">{sido_note}</p>
   </section>
 
@@ -3407,7 +3412,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None
   <li><strong>0원으로 신고된 {ht['zero']}건</strong>은 무료를 뜻하지 않을 수 있어 금액 대신 ‘병원 확인 필요’로 표시했습니다. 행 자체는 지우지 않았습니다.</li>
   <li><strong>병원 홈페이지 링크</strong>는 원자료에 등록된 주소가 http/https 주소일 때만 병원명 옆에 붙입니다.</li>
   <li><strong>검색·필터는 브라우저 안에서만</strong> 동작합니다. 입력한 병원명은 서버로 보내지 않고 주소(URL)에도 쓰지 않습니다.</li>
-  <li>병원별 표의 신고 가격 적용일(<code>adtFrDd</code>)과 위 지역·종별 통계의 통계 기준일(<code>stdDate</code>)은 서로 다른 필드입니다.</li>
+  <li>병원별 표의 신고 가격 적용일(<code>adtFrDd</code>)과 위 지역·종별 통계의 기준일(<code>stdDate</code>)은 서로 다른 필드입니다.</li>
 </ul>
 
 <h2>7. 포함 범위와 한계</h2>
@@ -3724,7 +3729,7 @@ def update_total_cost_calculator(items: list[dict]) -> None:
     # 2) MRI 부위 칩
     chips = "".join(
         f'<button type="button" data-part="{i}" aria-pressed="{"true" if i == TCC_PARTS[0] else "false"}">'
-        f'{esc(TCC_CHIP.get(i, by[i]["name"]))} {(by[i].get("stats") or {}).get("median") and man((by[i]["stats"])["median"]) or "–"}</button>'
+        f'{esc(TCC_CHIP.get(i, by[i]["name"]))} {(by[i].get("stats") or {}).get("median") and man_won((by[i]["stats"])["median"]) or "–"}</button>'
         for i in TCC_PARTS
     )
     put("TCC_PARTS", chips)
@@ -4264,7 +4269,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
     extra = f"""<p>표 1~3이 종별·지역 차이의 요약이라면, 아래 9~12절에서는 종별 중간값의 순서가 뒤집히는 항목(표 4), 같은 종별 안에서도 갈리는 가격 폭(표 5), 공개 종별 통계에 없는 4개 종별(표 6), 진료 전에 확인할 체크리스트를 다룹니다.</p>
 
       <h2 id="s9">9. 종별 순서가 뒤집히는 항목 — {n_ranked}개 항목 전수 비교</h2>
-      <p>종별 중간값(코드가 여러 개인 항목은 종별 대표값)이 2개 이상 공개된 {n_with_cl}개 항목에서 관리급여로 전환된 도수치료(전환 전 통계)를 뺀 {n_ranked}개 항목을 모두 세어 봤습니다. 상급종합 중간값이 가장 높은 항목은 {len(hi_sup)}개(그중 {len(strict)}개가 상급종합 &gt; 종합병원 &gt; 병원 순)이고, 종별 ‘병원’ 중간값이 가장 높은 항목은 {len(hi_hosp)}개, 종합병원 중간값이 가장 높은 항목은 {len(hi_gen)}개, 두 개 이상 종별이 같은 값으로 가장 높은 항목은 {len(tie_top)}개입니다. 또한 최고와 최저의 차이가 1.05배 이하로 작은 항목이 {len(same)}개 있고, 상급종합 중간값이 최저 수준인 항목도 {len(sup_low)}개 있습니다. 종별 중간값이 정확히 같은 항목은 {esc(exact_txt)}입니다.</p>
+      <p>종별 중간값(코드가 여러 개인 항목은 종별 대표값)이 2개 이상 공개된 {n_with_cl}개 항목 가운데 관리급여로 전환된 도수치료(전환 전 통계)를 뺀 {n_ranked}개 항목을 모두 세어 봤습니다. 상급종합 중간값이 가장 높은 항목은 {len(hi_sup)}개(그중 {len(strict)}개가 상급종합 &gt; 종합병원 &gt; 병원 순)이고, 종별 ‘병원’ 중간값이 가장 높은 항목은 {len(hi_hosp)}개, 종합병원 중간값이 가장 높은 항목은 {len(hi_gen)}개, 두 개 이상 종별이 같은 값으로 가장 높은 항목은 {len(tie_top)}개입니다. 또한 최고와 최저의 차이가 1.05배 이하로 작은 항목이 {len(same)}개 있고, 상급종합 중간값이 가장 낮은 항목도 {len(sup_low)}개 있습니다. 종별 중간값이 정확히 같은 항목은 {esc(exact_txt)}입니다.</p>
 
       <section aria-labelledby="htp-t4">
         <h3 id="htp-t4">표 4. 종별 ‘병원’ 중간값이 가장 높은 {len(hi_hosp)}개 항목 — 2026년 종별 중간값</h3>
@@ -4476,7 +4481,7 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
          "항목별 시·도 표는 각 항목 페이지에 있습니다."),
         ("여기 나온 금액을 병원에 제시해도 되나요?",
          "금액은 병원이 신고한 값의 통계이며 고지의 효력이 없습니다. 실제 청구 금액은 그 병원의 비급여 고지가 "
-         "우선합니다. 상담할 때 '이 항목이 비급여로 얼마인지, 재료비·판독료·마취비가 포함인지'를 확인하는 데 "
+         "우선합니다. 상담할 때 ‘이 항목이 비급여로 얼마인지, 재료비·판독료·마취비가 포함인지’를 확인하는 데 "
          "쓰는 것이 적절합니다."),
     ]
     # 4번째 FAQ — 종별 순서 역전(9절·표 4와 같은 수치)
@@ -4589,7 +4594,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str, qrep: dict | N
         "",
         "## 주요 페이지",
         f"- [홈 — 항목·지역 비교]({root})",
-        f"- [의료비 세액공제 계산기 (2026년 귀속)]({root}tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준",
+        f"- [의료비 세액공제 계산기 (2026년 귀속)]({root}tools/medical-expense-credit.html): 총급여 3% 문턱·700만 원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준",
         f"- [총비용 계산기 — MRI·임플란트·모발이식]({root}tools/total-cost-calculator.html): 심평원 신고 중간값(임플란트는 재료별 중간값)으로 부위·재료·개수별 총비용 계산, 모발이식은 안내받은 견적 항목 합산",
         f"- [항목별 상세 {len(items)}편]({root}#item-pages)",
         f"- [가이드 12편]({root}guides/)",
@@ -4862,7 +4867,7 @@ def finalize_pages() -> None:
 # 항목명·동의어로 41개 항목을 클라이언트에서만 찾는다. 입력값은 서버·URL·GA4 로 보내지 않는다.
 SEARCH_SYNONYMS: dict[str, str] = {
     "dose": "도수 도수치료 물리치료 재활 운동치료",
-    "shockwave": "체외충격파 충격파 도자기 재활",
+    "shockwave": "체외충격파 충격파 집중형 방사형 재활",
     "prolo": "증식치료 프롤로 프롤로테라피 척추 주사",
     "prolo_limb": "증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치",
     "mri_brain": "MRI 뇌 머리 뇌MRI 자기공명 영상검사 엠알아이",

@@ -63,6 +63,17 @@
     var last = String(word || "").charCodeAt(String(word || "").length - 1) - 0xac00;
     return last >= 0 && last < 11172 && last % 28 !== 0 ? "을" : "를";
   }
+  /* 마지막 한글 글자의 받침으로 은/는을 고른다(괄호·영문·숫자 뒤는 건너뛴다).
+     예: 도수치료 (1회)→는 · 임플란트 (1치아)→는 · 드림렌즈 (각막교정렌즈)→는 ·
+     인레이 (재료별)→은 · 조절성 인공수정체 (다초점·난시교정 등)→은. */
+  function josaEunNeun(word) {
+    var s = String(word || "");
+    for (var i = s.length - 1; i >= 0; i--) {
+      var c = s.charCodeAt(i) - 0xac00;
+      if (c >= 0 && c < 11172) return c % 28 !== 0 ? "은" : "는";
+    }
+    return "는";
+  }
   function deltaClass(n) {
     if (n == null) return "mid";
     if (Math.abs(n) < 3) return "mid";
@@ -686,8 +697,8 @@
         parts.push("표시되지 않은 지역: " + missing.join(", "));
       }
       parts.push(state.sido
-        ? state.sido + josaEul(state.sido) + " 기준으로 요약과 가격 체크가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
-        : "지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.");
+        ? state.sido + josaEul(state.sido) + " 기준으로 요약과 신고 가격 기준선 비교가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."
+        : "지역 이름을 누르면 그 지역 기준으로 요약과 신고 가격 기준선 비교가 바뀝니다.");
       var capS = capSentence(capFor(it));
       if (capS) parts.push(capS);
       el.regionNote.textContent = parts.join(" ");
@@ -841,7 +852,7 @@
     if (isConverted(it)) {
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       el.quoteOut.innerHTML =
-        '<p class="q-lead">' + esc(it.name) + "은 2026년 7월 1일부터 <strong>관리급여</strong>로 전환되어 " +
+        '<p class="q-lead">' + esc(it.name) + josaEunNeun(it.name) + " 2026년 7월 1일부터 <strong>관리급여</strong>로 전환되어 " +
         "비급여 가격 비교를 제공하지 않습니다. 1회 수가와 본인부담률, 인정 기준은 " +
         '<a href="items/' + esc(it.slug || it.id) + '.html">항목 페이지</a>에서 확인하세요.</p>';
       return;
@@ -864,7 +875,7 @@
     if (!cur) {
       if (el.quote) { el.quote.value = ""; el.quote.disabled = true; }
       el.quoteOut.innerHTML =
-        '<p class="q-lead">' + esc(it.name) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 결과가 달라질 수 있습니다. " +
+        '<p class="q-lead">' + esc(it.name) + josaEunNeun(it.name) + " " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 비교하면 결과가 달라질 수 있습니다. " +
         esc(kind) + josaEul(kind) + " 고르면 그 " + esc(kind) + "의 전국 중간값과 비교합니다.</p>" +
         '<div class="q-presets">' + variants.map(function (v, i) {
           return '<button type="button" data-variant="' + i + '">' + esc(v.name) + " " + money(v.median) + "</button>";

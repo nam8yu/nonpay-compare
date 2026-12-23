@@ -17,7 +17,7 @@
 
 ## 주요 페이지
 - [홈 — 항목·지역 비교](https://nonpaycheck.com/)
-- [의료비 세액공제 계산기 (2026년 귀속)](https://nonpaycheck.com/tools/medical-expense-credit.html): 총급여 3% 문턱·700만원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준
+- [의료비 세액공제 계산기 (2026년 귀속)](https://nonpaycheck.com/tools/medical-expense-credit.html): 총급여 3% 문턱·700만 원 한도·실손보험금 차감 반영, 소득세법 제59조의4 제2항 기준
 - [총비용 계산기 — MRI·임플란트·모발이식](https://nonpaycheck.com/tools/total-cost-calculator.html): 심평원 신고 중간값(임플란트는 재료별 중간값)으로 부위·재료·개수별 총비용 계산, 모발이식은 안내받은 견적 항목 합산
 - [항목별 상세 41편](https://nonpaycheck.com/#item-pages)
 - [가이드 12편](https://nonpaycheck.com/guides/)

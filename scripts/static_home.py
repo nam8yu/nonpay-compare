@@ -151,6 +151,20 @@ def josaEul(word: str) -> str:
     return "을" if 0 <= last < 11172 and last % 28 != 0 else "를"
 
 
+def josaEunNeun(word: str) -> str:
+    """마지막 한글 글자의 받침으로 은/는을 고른다(괄호·영문·숫자 뒤는 건너뛴다).
+
+    예: 도수치료 (1회)→는 · 임플란트 (1치아)→는 · 드림렌즈 (각막교정렌즈)→는 ·
+    인레이 (재료별)→은 · 조절성 인공수정체 (다초점·난시교정 등)→은.
+    scripts/build_pages.py 의 josa_은는 과 같은 규칙이다.
+    """
+    for ch in reversed(str(word)):
+        code = ord(ch)
+        if 0xAC00 <= code <= 0xD7A3:
+            return "은" if (code - 0xAC00) % 28 else "는"
+    return "는"
+
+
 def delta_class(n) -> str:
     if n is None:
         return "mid"
@@ -241,7 +255,7 @@ def region_note_html(item: dict, sidos: list[str]) -> str:
     missing = [name for name in sidos if name not in {r["sido"] for r in rows}]
     if missing:
         parts.append("표시되지 않은 지역: " + ", ".join(missing))
-    parts.append("지역 이름을 누르면 그 지역 기준으로 요약과 가격 체크가 바뀝니다.")
+    parts.append("지역 이름을 누르면 그 지역 기준으로 요약과 신고 가격 기준선 비교가 바뀝니다.")
     cap = statutory_caps.by_slug(item.get("slug") or item["id"])
     if cap:
         parts.append(statutory_caps.cap_sentence(cap))
@@ -414,11 +428,11 @@ def gauge_html(o: dict) -> str:
 def quote_html(item: dict) -> str:
     s = item.get("stats") or {}
     if is_converted(item):
-        return ('<p class="q-lead">' + esc(item["name"]) + "은 2026년 7월 1일부터 <strong>관리급여</strong>로 " +
+        return ('<p class="q-lead">' + esc(item["name"]) + josaEunNeun(item["name"]) + " 2026년 7월 1일부터 <strong>관리급여</strong>로 " +
                 '전환되어 비급여 가격 비교를 제공하지 않습니다. 항목 페이지에서 1회 수가와 본인부담률을 확인하세요.</p>')
     if is_variant(item):
         kind = VAR_KIND.get(item["id"], "제품·재료")
-        return ('<p class="q-lead">' + esc(item["name"]) + "은 " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 " +
+        return ('<p class="q-lead">' + esc(item["name"]) + josaEunNeun(item["name"]) + " " + esc(kind) + "마다 중간값이 달라 하나의 대표값으로 " +
                 '비교하지 않습니다. 항목 페이지에서 ' + esc(kind) + josaEul(kind) + ' 고른 뒤 비교하세요.</p>')
     med = s.get("median")
     lo = s.get("min") if s.get("min") is not None else js_round(med * 0.5)

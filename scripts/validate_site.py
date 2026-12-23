@@ -42,7 +42,7 @@ TYPOS = {
     "어떻해": "어떻게", "설겆이": "설거지", "뒷치다": "뒤치다", "부딧": "부딪",
     "깨끗히": "깨끗이", "곰곰히": "곰곰이", "단번에": "단번에", "쓰래기": "쓰레기",
     "했슴": "했습니다", "그러므로": "그러므로", "로서": "로서", "로써": "로써",
-    "제품를": "제품을", "백신를": "백신을",
+    "제품를": "제품을", "백신를": "백신을", "전통 평균": "통합 평균",
 }
 
 
@@ -75,6 +75,36 @@ def without_correction_log(text: str) -> str:
     return CLOG_RE.sub("", text)
 
 
+# ── 문장 품질 경량 회귀 검사(2026-12-23) — 텍스트 노드 단위로 본다 ─────────
+# 태그 경계를 넘어 단어가 붙어 보이는 오탐(예: 제목 ‘통계’ + 부제 ‘통계 기준일’)을 막는다.
+DUPWORD_RE = re.compile(r"([가-힣]{2,})(?:의)?\s+\1(?=[\s의는은이가를을에와과.,]|$)")
+DUPJOSA_RE = re.compile(r"[가-힣]{2,5}(?:와|과) (?:[가-힣]{2} )?[가-힣]{2,4}(?:와|과) [가-힣]{2,}")
+DUPJOSA_ALLOW = ("진료과 선택과",)   # ‘진료과’(명사)의 ‘과’가 조사처럼 보이는 정상 문장
+FRAG_NOTE_RE = re.compile(r"뜻이며,\s*고시 상한을 초과하는 신고값")
+CONTRA_CAP_RE = re.compile(r"상한 이내입니다\..{0,160}?고시 상한을 초과하는 신고값입니다\.")
+
+
+class TextNodeParser(HTMLParser):
+    """script/style 을 뺀 텍스트 노드만 모은다."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.skip = 0
+        self.nodes: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.skip:
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.nodes.append(data)
+
+
 def expected_canonical(rel: str) -> str:
     if rel == "index.html":
         return SITE_URL + "/"
@@ -95,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pages = sorted(p for p in SITE.rglob("*.html"))
     rels = {resolve(p) for p in pages}
+    qa_stat = {"dupword": 0, "dupjosa": 0, "frag": 0}
     titles: dict[str, str] = {}
     descs: dict[str, str] = {}
     canon_by_rel: dict[str, str] = {}
@@ -220,6 +251,27 @@ def main(argv: list[str] | None = None) -> int:
         for wrong, right in TYPOS.items():
             if wrong in body_typo:
                 warnings.append(f"[spell] {rel}: '{wrong}' → '{right}'?")
+
+        # 문장 품질 경량 회귀(2026-12-23): 중복 어절(가운데 가운데)·중복 조사(…와 …와 …)·
+        # 파편 문장(‘…뜻이며, 고시 상한을 초과하는 신고값’)·모순 문장(‘상한 이내입니다 … 초과하는 신고값입니다’).
+        # 텍스트 노드 단위로 검사하고 CORRECTION_LOG 안쪽 과거 인용문은 제외한다.
+        tn = TextNodeParser()
+        tn.feed(without_correction_log(text))
+        for node in tn.nodes:
+            sn = re.sub(r"\s+", " ", node)
+            for m in DUPWORD_RE.finditer(sn):
+                qa_stat["dupword"] += 1
+                warnings.append(f"[copy] {rel}: 중복 어절 '{m.group(0)}'")
+            for m in DUPJOSA_RE.finditer(sn):
+                if not any(a in m.group(0) for a in DUPJOSA_ALLOW):
+                    qa_stat["dupjosa"] += 1
+                    warnings.append(f"[copy] {rel}: 중복 조사 '{m.group(0)}'")
+            if FRAG_NOTE_RE.search(sn):
+                qa_stat["frag"] += 1
+                warnings.append(f"[copy] {rel}: 파편 문장 '…뜻이며, 고시 상한을 초과하는 신고값'")
+            if CONTRA_CAP_RE.search(sn):
+                qa_stat["frag"] += 1
+                warnings.append(f"[copy] {rel}: 모순 문장 '상한 이내입니다 … 고시 상한을 초과하는 신고값입니다'")
 
         # 항목 페이지 수치
         if rel.startswith("items/"):
@@ -1511,8 +1563,10 @@ def main(argv: list[str] | None = None) -> int:
             if seen != len(DATA["items"]):
                 errors.append(f"[cap-home] 홈 표 행 {seen} ≠ 항목 {len(DATA['items'])}")
             cap_stat["home_rows"] = seen
-        if 'id="cap-home-note"' not in home or CAP_NOTICE not in home:
+        if 'id="cap-home-note"' not in home or CAP_NOTICE[len(CAP_NOTICE_HEAD):] not in home:
             errors.append("[cap-home] 홈 고시 안내 문단 없음")
+        if "병원이 신고한 최고액이 고시 상한을 초과한 값이 포함되어 있다는 뜻입니다." not in home:
+            errors.append("[cap-home] 홈 고시 안내 문단: ‘확인 필요’ 뜻 문장이 완결되지 않음")
         for tok in ("cap-badge", "cap-ref", "cap-note", "q-cap", "cap-warn", "cap-home-note", "고시 상한", "window.NP_CAPS"):
             if tok not in app_js:
                 errors.append(f"[cap-js] app.js: '{tok}' 없음")
@@ -2360,6 +2414,7 @@ def main(argv: list[str] | None = None) -> int:
           f"치명 0 · 검수 후보 {p203['review']}(비차단) · 한계 {p203['limits']}항목 · 렌더=계산 일치")
     print(f"P3-01 GA4 검사: 이벤트 {len(p301['events'] & GA_EVENTS_15_SET)}/15종 · 호출 {p301['calls']} · "
           f"ic-hira {p301['ic_hira']}/40쪽 · 체크리스트 복사 {p301['checklist']}/3쪽 · privacy §3 {p301['privacy']}/15종")
+    print(f"문장 품질 검사: 중복 어절 {qa_stat['dupword']} · 중복 조사 {qa_stat['dupjosa']} · 파편/모순 {qa_stat['frag']}")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
     print(f"오류 {len(errors)}건 · 경고 {len(warnings)}건")

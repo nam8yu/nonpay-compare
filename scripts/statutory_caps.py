@@ -132,8 +132,17 @@ def badge_text() -> str:
 
 
 def home_note() -> str:
+    """홈 고시 상한 각주 — ‘확인 필요’의 뜻을 완결 문장으로 맺고 권장 안내문의 본문만 잇는다.
+
+    예전에는 home_note_prefix(‘…뜻이며, ’로 끝남) 뒤에 notice_text 첫 문장
+    ‘고시 상한을 초과하는 신고값입니다.’를 그대로 붙여, 서술어가 목적어 없이 떠도는
+    파편 문장이 됐다(E4). notice_body()로 앞 중복 문장을 빼고 ‘뜻입니다.’로 끊는다.
+    """
     reg = regulation()
-    return reg["home_note_prefix"] + reg["notice_text"]
+    prefix = reg["home_note_prefix"]
+    if prefix.endswith("뜻이며, "):
+        prefix = prefix[: -len("뜻이며, ")] + "뜻입니다. "
+    return prefix + notice_body()
 
 
 def badge_html() -> str:
@@ -167,9 +176,11 @@ def table_cap_note(meta: dict, scope: str, over_count: int) -> str:
         base += (f"‘확인 필요’가 붙은 {scope} 신고 범위에는 상한을 초과하는 신고값이 포함되어 있습니다. "
                  f"{notice_body()}")
     else:
+        # 종별 표에 초과 신고가 없어도 notice_text 첫 문장(‘고시 상한을 초과하는 신고값입니다.’)을
+        # 그대로 붙이면 앞 문장 ‘상한 이내입니다.’와 모순된다(E5) — notice_body()만 붙인다.
         base += (f"{scope} 표의 신고 최고액은 상한 이내입니다. "
                  f"상한을 초과하는 병원은 병원별 신고 가격 카드의 ‘확인 필요’ 표시에서 확인할 수 있습니다. "
-                 f"{reg['notice_text']}")
+                 f"{notice_body()}")
     return base
 
 
