@@ -2084,7 +2084,7 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
                      f'<h2 id="hosp-title">병원별 신고 가격 확인</h2></div>')
     else:
         hosp_head = '<h2 id="hosp-title">병원별 신고 가격</h2>'
-    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}"{cap_attrs}>
+    return f"""<section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/{esc(slug)}.json" data-hp-rows="{m['rows']}" data-hp-hospitals="{m['hospitals']}" data-hp-codes="{m['codes']}" data-hp-link-status="../data/link-status.json"{cap_attrs}>
   {hosp_head}
   <p class="ic-sub">{esc(intro)}</p>{cap_summary_html}
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 {esc(m['adt_min'])} ~ {esc(m['adt_max'])} (병원마다 다름) · 수집일 {esc(m.get('collected', ''))}</p>

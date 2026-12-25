@@ -2680,6 +2680,87 @@ def main(argv: list[str] | None = None) -> int:
             errors.append("[up-10-links] link-check.yml: schedule/스크립트/아티팩트 누락")
     up["links"] = 1
 
+    # [link-badge] 2026-12-26 — 외부 링크 점검 배지(확실한 끊김 병원 URL만 · 원본 URL 보존)
+    #   · site/data/link-status.json: v·checked_at·note·urls(정렬·중복 없음)
+    #   · urls 는 병원별 슬림 JSON 의 실제 URL 문자열에만 있어야 한다(주소 수정·오타 방지)
+    #   · 시간 초과·접근 차단·SSL·애매한 4xx·수동 오탐 등 배지 제외 대상 표본은 절대 포함되면 안 된다
+    #   · 항목 페이지 #hosp 는 data-hp-link-status="../data/link-status.json" 을 갖고,
+    #     hosp.js·style.css 가 배지 문구·스타일을 구현한다.
+    LINK_BADGE_NEVER = (
+        "http://www.hdgh.co.kr/guide/payment.php?m_seq=1&s_seq=79",       # 수동 재확인 정상(현대병원)
+        "https://www.scmc.kr/treatmentguide/NonPayment/",               # SSL WRONG_SIGNATURE_TYPE
+        "http://www.samsunghospital.com/home/info/unInsuraList.do",     # blocked 401
+        "http://bareunyou.co.kr/main/guide3.php",                       # timeout
+        "https://www.comwel.or.kr/incheon/trea/none.jsp",               # HTTP 400
+        "https://www.ilsin.or.kr/info/noIn-cost.htm",                   # Connection reset
+        "https://misatntnhospital.co.kr/html/main.asp",                 # BadStatusLine(비정상 HTTP 응답)
+        "http://xn--9m1bn1oooa233a6pa75di63b.com/45/?q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&bmode=view&idx=175166522&t=board",  # 한글 Location 헤더 예외
+        "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000197953",  # site_ref 404(병원 링크 아님)
+    )
+    ls_stat = {"urls": 0, "pages": 0}
+    ls_path = SITE / "data" / "link-status.json"
+    ls_urls: list[str] = []
+    ls: dict = {}
+    if not ls_path.exists():
+        errors.append("[link-badge] site/data/link-status.json 없음")
+    else:
+        try:
+            _ls = json.loads(ls_path.read_text(encoding="utf-8"))
+            if isinstance(_ls, dict):
+                ls = _ls
+        except json.JSONDecodeError as exc:
+            errors.append(f"[link-badge] link-status.json JSON 오류 {exc}")
+    if ls_path.exists():
+        if ls.get("v") != 1:
+            errors.append("[link-badge] link-status.json 버전(v=1) 이상")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(ls.get("checked_at") or "")):
+            errors.append("[link-badge] link-status.json checked_at 날짜 형식 이상")
+        if not isinstance(ls.get("note"), str) or "자동 점검" not in ls.get("note", ""):
+            errors.append("[link-badge] link-status.json note(자동 점검 안내) 없음")
+        raw_urls = ls.get("urls")
+        if not isinstance(raw_urls, list) or not raw_urls or any(not isinstance(u, str) for u in raw_urls):
+            errors.append("[link-badge] link-status.json urls 목록 이상")
+        else:
+            ls_urls = raw_urls
+            ls_stat["urls"] = len(ls_urls)
+            if ls_urls != sorted(set(ls_urls)):
+                errors.append("[link-badge] link-status.json urls 정렬·중복 이상")
+    if ls_urls:
+        known: set[str] = set()
+        for hp in hosp_files:
+            try:
+                hd = json.loads(hp.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            for h in hd.get("hosp") or []:
+                if isinstance(h, list) and len(h) > 4 and isinstance(h[4], str):
+                    known.add(h[4])
+        orphan = [u for u in ls_urls if u not in known]
+        if orphan:
+            errors.append(f"[link-badge] link-status.json: 병원별 JSON 에 없는 URL {len(orphan)}건 (예: {orphan[0][:90]})")
+        ls_set = set(ls_urls)
+        bad_in = [u for u in LINK_BADGE_NEVER if u in ls_set]
+        if bad_in:
+            errors.append(f"[link-badge] link-status.json: 배지 제외 대상 URL {len(bad_in)}건 포함 (예: {bad_in[0][:90]})")
+    if "data-hp-link-status" not in hosp_js or "hp-link-badge" not in hosp_js:
+        errors.append("[link-badge] assets/hosp.js: 배지 구현(data-hp-link-status·hp-link-badge) 없음")
+    for tok in ("접속 확인 안 됨", "점검)", "자동 점검(해외 서버) 기준 접속 실패"):
+        if tok not in hosp_js:
+            errors.append(f"[link-badge] assets/hosp.js: '{tok}' 없음")
+    if 'a.target = "_blank"' not in hosp_js or 'a.rel = "noopener noreferrer"' not in hosp_js:
+        errors.append("[link-badge] assets/hosp.js: 링크 새 창 열기(target/rel) 없음")
+    if ".hp-link-badge" not in css_tx:
+        errors.append("[link-badge] assets/style.css: .hp-link-badge 스타일 없음")
+    for hp in hosp_files:
+        pg = SITE / "items" / f"{hp.stem}.html"
+        if not pg.exists():
+            continue
+        tx = pg.read_text(encoding="utf-8")
+        if 'data-hp-link-status="../data/link-status.json"' not in tx:
+            errors.append(f"[link-badge] items/{hp.stem}.html: data-hp-link-status 없음")
+        else:
+            ls_stat["pages"] += 1
+
     # [up-11-seo] 11번 — 메타·JSON-LD·FAQ·사이트맵·robots 유지 + 새 기능 메타
     if "병원 견적 A/B 비교" not in calc_html or "병원 견적 A/B 비교" not in home:
         errors.append("[up-11-seo] 견적 A/B 비교 메타·링크 없음(계산기·홈)")
@@ -2759,6 +2840,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"2026-12-25 개선 검사: 시군구 필터 {up['sggu']}쪽 · 카드 통합 {up['card']}/9 · 타일 {up['tiles']} · "
           f"모바일 {up['mobile']} · 의료기관 수(표본 적음 {up['counts']}쌍) · TCC {up['tcc']} · A/B {up['ab']} · "
           f"검색 {up['search']} · 링크 {up['links']} · SEO {up['seo']} · CI {up['ci']}")
+    print(f"링크 배지 검사: URL {ls_stat['urls']}건 · 항목 페이지 {ls_stat['pages']}/{len(hosp_files)}쪽 · "
+          f"제외 표본 {len(LINK_BADGE_NEVER)}건 미포함 확인")
     print(f"문장 품질 검사: 중복 어절 {qa_stat['dupword']} · 중복 조사 {qa_stat['dupjosa']} · 파편/모순 {qa_stat['frag']}")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")

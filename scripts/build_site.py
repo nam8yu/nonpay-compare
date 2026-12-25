@@ -6,7 +6,7 @@ site/ → docs/ 동기화 (콘텐츠 해시 파일명)
 GitHub Pages 는 `main` 브랜치의 `/docs` 폴더를 그대로 서빙한다.
 
 이 스크립트가 하는 일
-  1. `site/data/nonpay.js`, `site/assets/app.js`, `site/assets/hosp.js`, `site/assets/style.css` 와
+  1. `site/data/nonpay.js`, `site/data/link-status.json`, `site/assets/app.js`, `site/assets/hosp.js`, `site/assets/style.css` 와
      `site/data/hosp/*.json` 의 내용 해시를 구해 `docs/` 안에서 **파일 이름 자체**에 해시를 붙여 복사한다.
      (예: `data/nonpay.2f743539.js`, `assets/app.9f9e7189.js`, `data/hosp/mri-lumbar.1a2b3c4d.json`)
      GitHub Pages CDN 은 `?v=` 쿼리를 캐시 키로 쓰지 않아, 쿼리만 바꾸면 예전 파일이 계속
@@ -27,7 +27,10 @@ import sys
 from pathlib import Path
 
 # site/ 기준 경로 → docs/ 안에서 해시를 붙일 파일
-ASSETS = ["data/nonpay.js", "data/caps.js", "data/region_counts.js", "assets/app.js", "assets/hosp.js", "assets/ui.js", "assets/style.css"]
+# data/link-status.json(2026-12-26) — 외부 링크 점검 배지 대상 URL 목록. 항목 페이지 #hosp 섹션의
+# data-hp-link-status=\"../data/link-status.json\" 이 해시 파일명으로 바뀐다(hosp.js 가 fetch).
+ASSETS = ["data/nonpay.js", "data/caps.js", "data/region_counts.js", "data/link-status.json",
+          "assets/app.js", "assets/hosp.js", "assets/ui.js", "assets/style.css"]
 # 항목별 병원 가격 슬림 JSON(site/data/hosp/*.json)도 같은 방식으로 해시 파일명을 붙인다.
 # 그러지 않으면 데이터를 새로 올려도 GitHub Pages CDN 이 예전 JSON 을 계속 내려준다.
 HOSP_GLOB = "data/hosp/*.json"

@@ -89,6 +89,9 @@ GitHub Actions 워크플로 템플릿은 **`ops/github-workflows/`** 에 있습�
   매주 월요일 03:00 KST(일요일 18:00 UTC), 병원 홈페이지·비급여 고지·심평원 공개 정보 링크를 **한 번에 150개·순차·0.4초 간격·timeout 8초**로
   가볍게 점검해 보고서를 아티팩트로 남깁니다(수동 실행 가능).
   전체 점검은 운영자가 로컬에서: `python3 scripts/check_links.py --all --sleep 0.5 --out ../work/link-check-full.json`
+- 링크 점검 결과를 사이트 배지로 반영(2026-12-26): `python3 scripts/build_link_status.py --src ../work/link-check-full-<YYYYMMDD>.json`
+  → `site/data/link-status.json`(확실한 끊김 URL만: DNS 조회 실패·HTTP 404·연결 거부·5xx·URL 형식 오류; timeout·차단·SSL·애매한 4xx 제외)
+  → `build_pages.py` → `build_site.py` → `validate_site.py --no-review`(`[link-badge]` 검사). 점검 파일 이름에 날짜가 없으면 `--checked-at YYYY-MM-DD` 지정.
 
 ### 하드 게이트 켜기 (대표 1분)
 1. 워크플로 파일 설치: GitHub → 저장소 → **Add file → Create new file** 에서 경로 `.github/workflows/validate-and-deploy.yml` 로

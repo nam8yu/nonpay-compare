@@ -190,6 +190,7 @@ nonpay-compare/
 │  ├─ fetch_hira.py          통계 수집 (표준 라이브러리만, --from-cache 지원)
 │  ├─ merge_sources.py       기준일이 다른 두 수집 결과를 항목 단위로 병합
 │  ├─ build_hosp.py          병원별 신고 가격 슬림 JSON 41개 + manifest 생성
+│  ├─ build_link_status.py   링크 점검 JSON → 배지 대상 URL 목록(site/data/link-status.json, 2026-12-26)
 │  ├─ build_pages.py         항목 페이지 41개·신뢰 페이지·사이트맵·홈 색인 생성
 │  ├─ validate_site.py       배포 전 전수 검사 (링크·GA4·canonical·수치·사이트맵)
 │  └─ build_site.py          site/ → docs/ 동기화 + 에셋 버전 해시
@@ -234,6 +235,24 @@ python3 scripts/build_site.py     # docs/ 로 복사하며 hosp.js·data/hosp/*.
 - `minPrc`(또는 `maxPrc`)가 0인 행은 지우지 않고 0을 그대로 두며, 화면(hosp.js)에서 `병원 확인 필요`로 표시합니다.
 - 홈페이지 링크(`urlAddr`)는 `http://`·`https://` 스킴 + 호스트 + 공백 없음일 때만 남기고 나머지는 버립니다(`javascript:` 등 포함 제외). `세종시` 는 표시만 `세종` 으로 맞춥니다.
 - `data/hosp_manifest.json` 은 항목별 행·병원 수·적용일 범위·0원 행·SHA-256 요약으로 `validate_site.py` 가 대조합니다.
+
+### 6-2. 외부 링크 점검 배지 (2026-12-26 추가)
+
+`scripts/check_links.py --all` 점검 결과에서 **확실히 끊긴 병원 URL**(DNS 조회 실패 · HTTP 404 · 연결 거부 ·
+HTTP 5xx · URL 형식 오류)만 골라 `site/data/link-status.json` 에 따로 저장하고, 그 URL 의 병원 카드 링크
+옆에 회색 배지 `접속 확인 안 됨 (YYYY-MM-DD 점검)` 을 붙입니다(제목: `자동 점검(해외 서버) 기준 접속 실패. …`).
+원본 URL·금액·병원명은 고치지 않으며 링크는 그대로 새 창에서 열립니다. 시간 초과(timeout)·접근 차단(401/403/405/429/999)·
+SSL/TLS 오류·400/407/409·Connection reset·수동 재확인 정상(`www.hdgh.co.kr`)은 배지 대상에서 뺍니다.
+
+```bash
+python3 scripts/build_link_status.py --src ../work/link-check-full-20261225.json   # → site/data/link-status.json (checked_at 2026-12-25)
+python3 scripts/build_pages.py && python3 scripts/build_site.py                    # docs/ 에 해시 파일 link-status.<hash>.json 으로 반영
+python3 scripts/validate_site.py --no-review                                       # [link-badge] 검사 포함
+```
+
+- 점검 파일 이름에 8자리 날짜(예: `…20261225.json`)가 있으면 `checked_at` 이 그 날짜로 정해집니다. 다른 이름이면 `--checked-at YYYY-MM-DD` 를 줍니다.
+- `data-hp-link-status="../data/link-status.json"`(`#hosp` 섹션)을 `hosp.js` 가 `fetch` 해, 목록에 있는 링크에만 배지를 붙입니다. 파일을 못 읽으면 배지 없이 카드만 그립니다.
+- 교체 절차: 새 점검 JSON 으로 `build_link_status.py` 재실행 → `build_pages.py` → `build_site.py` → `validate_site.py --no-review` → 커밋·push.
 
 ---
 
@@ -339,4 +358,5 @@ python3 scripts/validate_site.py   # 오류 0건 확인 (종료코드 1이면 �
 - `main` push → Actions `validate-and-deploy`: `build_pages → build_site → validate_site --no-review → 재빌드 멱등성` 통과 시에만 `docs/` 를 Pages 로 배포합니다(deploy 잡은 `needs: validate`).
 - 저장소 Pages Source 가 `GitHub Actions`(build_type=workflow)이면 위 워크플로가 유일한 배포 경로가 되어 **검증 실패 시 배포가 차단**됩니다. 현재는 `main /docs` 레거시 빌드이므로 push 만으로 Pages 가 빌드되고, 워크플로는 검증만 수행합니다(deploy 잡은 건너뜀).
 - 외부 링크 정기 점검: `ops/github-workflows/link-check.yml`(매주 월요일 03:00 KST) · 로컬 `python3 scripts/check_links.py --limit 120 --out ../work/link-check.json`.
+- 링크 점검 배지 갱신: `python3 scripts/build_link_status.py --src ../work/link-check-full-<YYYYMMDD>.json && python3 scripts/build_pages.py && python3 scripts/build_site.py && python3 scripts/validate_site.py --no-review`.
 - 2027년 데이터 갱신은 `UPDATE_2027.md` 와 `python3 scripts/update_pipeline.py --fetch --hosp-src <체크포인트>` 를 따릅니다.

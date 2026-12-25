@@ -2101,6 +2101,8 @@ details.note--dates .note-body > p:last-child { margin-bottom: 0; }
 .hp-pill--sggu select { max-width: 170px; }
 .hp-site--nonpay { border-color: #c7d9fb; color: var(--app-blue-ink); background: #F3F7FF; }
 .hp-site--hira { border-color: #d9e6c9; color: #3f6212; background: #F6FAF0; }
+/* 링크 점검 배지(2026-12-26) — 자동 점검에서 확실히 끊긴 병원 링크에만 붙는 중립 회색 배지(링크 옆·줄바꿈 가능) */
+.hp-link-badge { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px; border: 1px solid #D9DEE5; border-radius: 999px; background: #F3F4F6; color: #5B6470; font-size: 10px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; white-space: nowrap; cursor: help; }
 .hp-prices { margin-top: auto; padding-top: 9px; border-top: 1px dashed var(--line); display: grid; gap: 5px; }
 .hp-prow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .hp-pcode { min-width: 0; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
@@ -2139,6 +2141,7 @@ details.note--fold .note-body > p:last-child { margin-bottom: 0; }
   .tx-reset, .tx-copy, .tx-print, .p3-btn { min-height: 44px; }
   .tx-chips button { min-height: 40px; }
   .hp-site { padding: 8px 10px; font-size: 11px; min-height: 36px; display: inline-flex; align-items: center; }
+  .hp-link-badge { white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .hp-prow b { font-size: 15px; }
   .linkish { min-height: 40px; }
   .scount { font-size: 10.5px; }

@@ -23,6 +23,9 @@
   if (!section) return;
   var src = section.getAttribute("data-hp-src") || "";
   if (!src) return;
+  // 링크 점검 배지 대상 URL 목록(2026-12-26) — build_pages.py 가 data-hp-link-status 로 가리킨다.
+  // 파일을 못 읽거나 항목이 없으면 배지를 그리지 않는다(카드·링크는 그대로).
+  var linkStatusSrc = section.getAttribute("data-hp-link-status") || "";
 
   var statusEl = document.getElementById("hp-status");
   var listEl = document.getElementById("hp-rows");
@@ -106,6 +109,35 @@
     try { full = decodeURIComponent(path); } catch (e) {}
     if (/npay|non_?pay|nonpayment|uninsured|self.?pay|비급여|진료비/.test(full)) return LINK_NONPAY;
     return LINK_HOME;
+  }
+
+  /* 링크 점검 배지(2026-12-26) — data/link-status.json 의 urls(확실히 끊긴 병원 URL)에 있는 링크에만
+     회색 배지 '접속 확인 안 됨 (YYYY-MM-DD 점검)' 을 붙인다. 원본 URL·링크 클릭 동작(새 창)은 그대로다.
+     점검 기준일은 파일의 checked_at 을 그대로 쓴다. */
+  var LINK_BADGE_TEXT = "접속 확인 안 됨";
+  var LINK_BADGE_NOTE = "자동 점검(해외 서버) 기준 접속 실패. 병원 사정에 따라 브라우저에서는 열릴 수 있습니다.";
+  var LS = null;   // { checkedAt, urls:{url:1}, note }
+  function loadLinkStatus() {
+    if (!linkStatusSrc || typeof window.fetch !== "function") return Promise.resolve(null);
+    return fetch(linkStatusSrc, { credentials: "omit" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (d) {
+        if (!d || typeof d.checked_at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.checked_at)) return null;
+        if (!Array.isArray(d.urls)) return null;
+        var urls = Object.create(null);
+        for (var i = 0; i < d.urls.length; i++) if (typeof d.urls[i] === "string") urls[d.urls[i]] = 1;
+        return { checkedAt: d.checked_at, urls: urls, note: (typeof d.note === "string" && d.note) ? d.note : LINK_BADGE_NOTE };
+      })
+      .catch(function () { return null; });
+  }
+  function linkBadge(url) {
+    if (!LS || !LS.urls[url]) return null;
+    var b = mk("span", "hp-link-badge", LINK_BADGE_TEXT + " (" + LS.checkedAt + " 점검)");
+    b.title = LS.note;
+    return b;
   }
 
   // 병원명 검색은 공백을 무시하고 소문자로 맞춘다("서울대 병원" → "서울대학교병원" 검색됨).
@@ -212,6 +244,8 @@
       a.title = kind.title;
       a.setAttribute("aria-label", h[0] + " " + kind.title + " (새 창)");
       top.appendChild(a);
+      var lb = linkBadge(url);
+      if (lb) top.appendChild(lb);
     }
     card.appendChild(top);
 
@@ -509,11 +543,14 @@
     fail();
     return;
   }
+  var statusPromise = loadLinkStatus();   // 배지 목록은 병원 자료와 함께 병렬로 불러온다(실패해도 cards 는 그린다).
   fetch(src, { credentials: "omit" })
     .then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     })
-    .then(function (data) { D = data; init(); })
+    .then(function (data) {
+      return statusPromise.then(function (ls) { D = data; LS = ls; init(); });
+    })
     .catch(fail);
 })();
