@@ -2035,3 +2035,183 @@ details.note--dates .note-body > p:last-child { margin-bottom: 0; }
   .dq-row { grid-template-columns: 1fr; gap: 1px; }
   .dq-row dt { padding-top: 0; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   2026-12-25 개선 — 홈 상단 기능 타일 · 시·도별 의료기관 수 · 병원 카드(항목별 가격·링크 구분) · 모바일 최적화
+   ───────────────────────────────────────────────────────────── */
+/* 홈 상단 주요 기능 타일 4개 */
+.feature-tiles { margin: 14px auto 12px; }
+.ft-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ft { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; background: #fff; border: 1px solid #E5EAF0; border-radius: 14px; box-shadow: var(--app-shadow); color: var(--ink); text-decoration: none; transition: border-color 0.15s var(--ease), background 0.15s var(--ease); min-width: 0; }
+.ft:hover { border-color: var(--app-blue); background: var(--accent-soft); }
+.ft:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
+.ft-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #EFF4FF; color: var(--app-blue); }
+.ft--region .ft-ico { background: #ECFDF3; color: #067647; }
+.ft--tcc .ft-ico { background: #FFF4E5; color: #B54708; }
+.ft--credit .ft-ico { background: #F4F0FF; color: #6941C6; }
+.ft-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ft-body b { font-size: 14px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; word-break: keep-all; }
+.ft-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 400px) {
+  .ft { min-height: 58px; padding: 10px 11px; gap: 8px; }
+  .ft-ico { width: 34px; height: 34px; border-radius: 10px; }
+  .ft-body b { font-size: 13px; }
+  .ft-sub { font-size: 11px; }
+}
+
+/* 좁은 화면(갤럭시 폴드 접힘 344~360px) 넘침 방지 — 의료비 세액공제 계산기 격자 */
+.tx-field { min-width: 0; }
+@media (max-width: 620px) {
+  .tx-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .tx-input, .tx-input input { min-width: 0; }
+  .tx-sub { font-size: 11.5px; }
+}
+/* 접이식 펼침(768~840px)은 터치 기기일 수 있어 상단 메뉴 터치 영역을 넉넉히 둔다. */
+@media (min-width: 768px) and (max-width: 960px) {
+  .ah-nav a { padding: 10px 0; }
+  .cat-chip { height: 36px; padding: 0 14px; }
+  .ah-tab { padding: 13px 0 12px; }
+  .hp-pill { height: 42px; }
+  .hp-reset { height: 42px; }
+}
+
+/* 시·도 행 — 이름 아래 신고 의료기관 수(ykiho 기준) + ‘표본 적음’(3곳 이하) */
+.srow { grid-template-columns: 86px minmax(30px, 1fr) auto 44px; min-height: 44px; }
+.sname { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.2; white-space: normal; }
+.sname-t { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.scount { font-size: 10px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.scount .ss-badge { margin-left: 0; padding: 0 4px; font-size: 9px; line-height: 1.55; }
+.srow.is-small .sname-t { color: var(--warn); }
+@media (max-width: 767px) {
+  .srow { grid-template-columns: 80px minmax(0, 1fr) auto 40px; gap: 6px; font-size: 12.5px; padding: 8px 6px; }
+  .sval { font-size: 12px; }
+  .sdelta { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .srow { grid-template-columns: 72px minmax(0, 1fr) auto 36px; gap: 5px; }
+  .sval { font-size: 11.5px; }
+  .scount { font-size: 9.5px; }
+}
+
+/* 병원 카드 — 세부 항목별 신고 가격 · 링크 구분 · 시군구 안내 */
+.hp-sggu-hint { margin: 0 2px 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.hp-pill--sggu select { max-width: 170px; }
+.hp-site--nonpay { border-color: #c7d9fb; color: var(--app-blue-ink); background: #F3F7FF; }
+.hp-site--hira { border-color: #d9e6c9; color: #3f6212; background: #F6FAF0; }
+.hp-prices { margin-top: auto; padding-top: 9px; border-top: 1px dashed var(--line); display: grid; gap: 5px; }
+.hp-prow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hp-pcode { min-width: 0; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.hp-prow b { flex: none; font-size: 14.5px; font-weight: 800; letter-spacing: -0.035em; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.hp-prow b.hp-check { color: var(--warn); font-weight: 700; font-size: 12.5px; }
+.hp-prices .hp-cap-warn { margin-top: 0; }
+
+/* 숫자를 읽는 규칙 01·02 접기(상세 설명과 핵심 요약 구분) */
+details.note--fold { display: block; }
+details.note--fold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+details.note--fold > summary::-webkit-details-marker { display: none; }
+details.note--fold > summary::after { content: "＋"; margin-left: auto; font-size: 13px; color: var(--muted); }
+details.note--fold[open] > summary::after { content: "−"; }
+details.note--fold .note-open { font-size: 12px; color: var(--muted); }
+details.note--fold .note-body { margin-top: 8px; }
+details.note--fold .note-body > p:last-child { margin-bottom: 0; }
+
+/* 모바일 터치 영역(≥40~44px)·글자 가독성 */
+@media (max-width: 767px) {
+  .ah-brand { min-height: 40px; }
+  .ah-quick a { height: 40px; min-width: 44px; padding: 0 13px; font-size: 12.5px; justify-content: center; }
+  .cat-chip { height: 40px; padding: 0 14px; font-size: 13px; }
+  .ah-tab { padding: 13px 0 12px; }
+  .ah-q { font-size: 16px; }
+  .ah-clr { width: 30px; height: 30px; }
+  .bh-more > summary { padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
+  .q-presets button, .quick button { min-height: 40px; }
+  .tcc-check { min-height: 44px; }
+  .tcc-check input[type="checkbox"] { width: 20px; height: 20px; }
+  .hp-pill { height: 44px; }
+  .hp-pill select, .hp-pill input { font-size: 16px; }
+  .hp-reset { height: 44px; min-width: 64px; }
+  .control, .field select, .field input { min-height: 44px; font-size: 16px; }
+  .quote-clear { min-height: 44px; min-width: 44px; }
+  .tcc-jump a { min-height: 40px; padding: 8px 12px; font-size: 12.5px; }
+  .tx-reset, .tx-copy, .tx-print, .p3-btn { min-height: 44px; }
+  .tx-chips button { min-height: 40px; }
+  .hp-site { padding: 8px 10px; font-size: 11px; min-height: 36px; display: inline-flex; align-items: center; }
+  .hp-prow b { font-size: 15px; }
+  .linkish { min-height: 40px; }
+  .scount { font-size: 10.5px; }
+}
+@media (max-width: 360px) {
+  .ah-quick a { padding: 0 10px; font-size: 12px; }
+  .ft-grid { gap: 6px; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   병원 견적 A/B 비교 · 결과 복사·인쇄(PDF) (2026-12-25, 7~8번)
+   ───────────────────────────────────────────────────────────── */
+.ab-calc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ab-form h3 { display: flex; align-items: center; gap: 8px; font-size: 15.5px; margin: 0 0 4px; }
+.ab-tag { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--app-blue); color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; letter-spacing: 0; }
+.ab-tag--b { background: #0F766E; }
+.ab-tag--a { background: var(--app-blue); }
+.ab-out { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.ab-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ab-col { min-width: 0; padding: 14px 14px 10px; border: 1px solid #E5EAF0; border-radius: 14px; background: var(--paper); }
+.ab-col .lbl { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.ab-col .val { display: block; margin: 4px 0 8px; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; word-break: keep-all; }
+.ab-col .tx-rows { border-top: 1px dashed var(--line); }
+.ab-col .tx-row { font-size: 11.5px; padding: 6px 0; gap: 8px; }
+.ab-col .tx-row .k { min-width: 0; overflow-wrap: anywhere; }
+.ab-col .tx-row b { flex: none; white-space: nowrap; }
+.ab-diff { margin: 0; padding: 11px 13px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--app-blue-ink); font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.5; }
+.ab-diff-note { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.ab-actions { flex-wrap: wrap; gap: 8px; }
+.tx-copy, .tx-print { font: inherit; font-size: 12.5px; min-height: 38px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink-2); font-weight: 600; }
+.tx-copy:hover, .tx-print:hover { border-color: var(--app-blue); color: var(--app-blue-ink); background: var(--accent-soft); }
+.tx-print { border-color: var(--app-blue); background: var(--app-blue); color: #fff; }
+.tx-print:hover { background: var(--app-blue-ink); color: #fff; }
+.ab-ck { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+.ab-ck a { color: var(--app-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; padding: 6px 2px; display: inline-block; }
+.ab-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: rgba(24, 30, 39, 0.94); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.6); }
+.ab-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.tx-load { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+.tx-mini { font: inherit; font-size: 11.5px; font-weight: 700; min-height: 34px; padding: 4px 11px; cursor: pointer; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink-2); }
+.tx-mini:hover { border-color: var(--app-blue); color: var(--app-blue-ink); background: var(--accent-soft); }
+.ab-print-sheet { display: none; }
+@media (max-width: 767px) {
+  .ab-toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .ab-sum { grid-template-columns: minmax(0, 1fr); }
+  .tx-mini { min-height: 40px; }
+}
+@media print {
+  body.print-ab { background: #fff !important; padding-bottom: 0 !important; }
+  body.print-ab > *:not(.ab-print-sheet) { display: none !important; }
+  body.print-ab > .ab-print-sheet { display: block !important; padding: 12mm 10mm; color: #111; }
+  .ab-print-sheet h1 { font-size: 19px; margin: 0 0 10px; letter-spacing: -0.03em; }
+  .ab-print-sheet p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; }
+  .ab-print-sheet .ab-print-foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 10.5px; color: #555; }
+}
+
+/* 통합 검색 0건 — 관련 항목·대체 검색어 칩 (2026-12-25, 9번) */
+.ah-words { margin: 4px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ah-words-l { flex: 1 1 100%; font-size: 11.5px; font-weight: 700; color: #6B7684; }
+.ah-word { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 11px; min-height: 32px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink-2); cursor: pointer; }
+.ah-word:hover { border-color: var(--app-blue); color: var(--app-blue-ink); background: var(--accent-soft); }
+.ah-opt.ah-sug { padding: 8px 10px; }
+@media (max-width: 767px) { .ah-word { min-height: 40px; padding: 6px 12px; font-size: 12.5px; } }
+
+/* 모바일 가독성·터치 보완 (2026-12-25) */
+@media (max-width: 767px) {
+  details.note--fold > summary { min-height: 44px; padding: 8px 0; align-items: center; }
+  #item-pages .item-links a { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+  .q-scale, .q-legend { font-size: 11px; }
+  .stat .hint, .ic-sum .ic-num .hint { font-size: 11px; }
+  .ic-sum .ic-num .label { font-size: 11.5px; }
+}
+
+/* 병원 견적 A/B 입력 2단 → 좁은 화면 1단 (위 .ab-calc 규칙보다 뒤에 둔다) */
+@media (max-width: 900px) {
+  .ab-calc { grid-template-columns: minmax(0, 1fr); }
+}

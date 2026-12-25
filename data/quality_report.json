@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "data_edition": "2026-12-20",
-  "validation_run_date": "2026-12-23",
+  "validation_run_date": "2026-12-25",
   "inputs": {
     "nonpay_sha256": "dffbab44bde607075c930fe60b4c58a505447324470c3359c8d4254165978749",
     "manifest_sha256": "92460af4829572a47365b818bfcd63d1093e1da3705ea57a0dac717b2b13758d",

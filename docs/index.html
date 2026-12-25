@@ -33,11 +33,12 @@ gtag('config', 'G-460PKM71KB');
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/style.0304d378.css">
+<link rel="stylesheet" href="assets/style.a115d6de.css">
 <!-- 첫 화면은 빌드 시점에 정적으로 그려 둔다(scripts/static_home.py). 스크립트는 파싱과 병행해 받는다. -->
 <script src="data/caps.103ec47e.js" defer></script>
 <script src="data/nonpay.64218d8a.js" defer></script>
-<script src="assets/app.5f30e662.js" defer></script>
+<script src="data/region_counts.59aca424.js" defer></script>
+<script src="assets/app.a9419432.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -148,7 +149,7 @@ gtag('config', 'G-460PKM71KB');
     </div>
     <div class="ah-search" role="search">
       <svg class="ah-sico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7684" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-      <input class="ah-q" id="site-q" type="search" placeholder="항목·병원·지역 검색" aria-label="비급여 항목·병원·지역 검색" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="site-q-list" aria-autocomplete="list" data-base="" data-hosp-index="data/search/hospitals.befb6674.json">
+      <input class="ah-q" id="site-q" type="search" placeholder="항목·병원·지역 검색" aria-label="비급여 항목·병원·지역 검색" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="site-q-list" aria-autocomplete="list" data-base="" data-hosp-index="data/search/hospitals.c162c622.json">
       <button type="button" class="ah-clr" id="site-q-clear" aria-label="검색어 지우기" hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="ah-dd" id="site-q-list" role="listbox" aria-label="검색 결과" hidden></div>
     </div>
@@ -187,6 +188,27 @@ gtag('config', 'G-460PKM71KB');
       <span id="home-adt-min" hidden><!-- HOME_STATIC:adt-min -->2026-09-03<!-- /HOME_STATIC:adt-min --></span>
       <span id="home-adt-max" hidden><!-- HOME_STATIC:adt-max -->2026-11-30<!-- /HOME_STATIC:adt-max --></span>
       <span id="home-collected" hidden><!-- HOME_STATIC:collected-raw -->2026-12-20<!-- /HOME_STATIC:collected-raw --></span>
+    </div>
+  </section>
+
+  <section class="wrap feature-tiles" aria-label="주요 기능 바로가기">
+    <div class="ft-grid">
+      <a class="ft ft--hosp" id="ql-hosp" href="items/mri-lumbar.html#hosp" data-np-route="hosp">
+        <span class="ft-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M12 8v3M10.5 9.5h3"/></svg></span>
+        <span class="ft-body"><b>병원별 신고 가격 조회</b><span class="ft-sub" id="ql-hosp-item">MRI (허리·요천추)</span></span>
+      </a>
+      <a class="ft ft--region" id="ft-region" href="#compare" data-np-route="region">
+        <span class="ft-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg></span>
+        <span class="ft-body"><b>지역별 진료비 비교</b><span class="ft-sub">시·도 중간값 · 신고 의료기관 수</span></span>
+      </a>
+      <a class="ft ft--tcc" id="ft-tcc" href="tools/total-cost-calculator.html" data-np-route="tcc">
+        <span class="ft-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18h2M12 18h2"/></svg></span>
+        <span class="ft-body"><b>총비용 계산기</b><span class="ft-sub">MRI·임플란트·모발이식 · 병원 견적 A/B 비교</span></span>
+      </a>
+      <a class="ft ft--credit" id="ft-credit" href="tools/medical-expense-credit.html" data-np-route="credit">
+        <span class="ft-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+        <span class="ft-body"><b>의료비 세액공제 계산기</b><span class="ft-sub">총급여 3% 문턱 · 700만 원 한도</span></span>
+      </a>
     </div>
   </section>
 
@@ -238,11 +260,11 @@ gtag('config', 'G-460PKM71KB');
       <div class="block block--region">
         <div class="block-head">
           <h3 id="region-title">시·도별 중간값</h3>
-          <p id="region-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다.</p>
+          <p id="region-sub">같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를, 오른쪽 %는 전국 중간값 대비 차이를 보여 줍니다. 지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, 3곳 이하는 ‘표본 적음’으로 표시합니다.</p>
         </div>
-        <div class="region-list" id="region-list"><!-- HOME_STATIC:region --><button type="button" class="srow" data-sido="제주" aria-pressed="false" title="전국 중간값 대비 +29%" aria-label="제주 전국 중간값 대비 +29%"><span class="sname">제주</span><span class="sbar"><i style="width:100.0%"></i></span><span class="sval">620,000원</span><span class="sdelta up">+29%</span></button><button type="button" class="srow" data-sido="울산" aria-pressed="false" title="전국 중간값 대비 +25%" aria-label="울산 전국 중간값 대비 +25%"><span class="sname">울산</span><span class="sbar"><i style="width:96.8%"></i></span><span class="sval">600,000원</span><span class="sdelta up">+25%</span></button><button type="button" class="srow" data-sido="전남광주" aria-pressed="false" title="전국 중간값 대비 +4%" aria-label="전남광주 전국 중간값 대비 +4%"><span class="sname">전남광주</span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">500,000원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="경북" aria-pressed="false" title="전국 중간값 대비 +4%" aria-label="경북 전국 중간값 대비 +4%"><span class="sname">경북</span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">500,000원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="부산" aria-pressed="false" title="전국 중간값 대비 +4%" aria-label="부산 전국 중간값 대비 +4%"><span class="sname">부산</span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">499,650원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="대구" aria-pressed="false" title="전국 중간값 대비 0%" aria-label="대구 전국 중간값 대비 0%"><span class="sname">대구</span><span class="sbar"><i style="width:77.4%"></i></span><span class="sval">480,000원</span><span class="sdelta mid">0%</span></button><!-- /HOME_STATIC:region --></div>
+        <div class="region-list" id="region-list"><!-- HOME_STATIC:region --><button type="button" class="srow" data-sido="제주" aria-pressed="false" title="전국 중간값 대비 +29% · 신고 의료기관 6곳 · 신고 6건" aria-label="제주 전국 중간값 대비 +29% · 신고 의료기관 6곳 · 신고 6건"><span class="sname"><span class="sname-t">제주</span><span class="scount">6곳</span></span><span class="sbar"><i style="width:100.0%"></i></span><span class="sval">620,000원</span><span class="sdelta up">+29%</span></button><button type="button" class="srow" data-sido="울산" aria-pressed="false" title="전국 중간값 대비 +25% · 신고 의료기관 22곳 · 신고 22건" aria-label="울산 전국 중간값 대비 +25% · 신고 의료기관 22곳 · 신고 22건"><span class="sname"><span class="sname-t">울산</span><span class="scount">22곳</span></span><span class="sbar"><i style="width:96.8%"></i></span><span class="sval">600,000원</span><span class="sdelta up">+25%</span></button><button type="button" class="srow" data-sido="전남광주" aria-pressed="false" title="전국 중간값 대비 +4% · 신고 의료기관 106곳 · 신고 106건" aria-label="전남광주 전국 중간값 대비 +4% · 신고 의료기관 106곳 · 신고 106건"><span class="sname"><span class="sname-t">전남광주</span><span class="scount">106곳</span></span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">500,000원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="경북" aria-pressed="false" title="전국 중간값 대비 +4% · 신고 의료기관 38곳 · 신고 38건" aria-label="경북 전국 중간값 대비 +4% · 신고 의료기관 38곳 · 신고 38건"><span class="sname"><span class="sname-t">경북</span><span class="scount">38곳</span></span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">500,000원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="부산" aria-pressed="false" title="전국 중간값 대비 +4% · 신고 의료기관 84곳 · 신고 84건" aria-label="부산 전국 중간값 대비 +4% · 신고 의료기관 84곳 · 신고 84건"><span class="sname"><span class="sname-t">부산</span><span class="scount">84곳</span></span><span class="sbar"><i style="width:80.6%"></i></span><span class="sval">499,650원</span><span class="sdelta up">+4%</span></button><button type="button" class="srow" data-sido="대구" aria-pressed="false" title="전국 중간값 대비 0% · 신고 의료기관 56곳 · 신고 56건" aria-label="대구 전국 중간값 대비 0% · 신고 의료기관 56곳 · 신고 56건"><span class="sname"><span class="sname-t">대구</span><span class="scount">56곳</span></span><span class="sbar"><i style="width:77.4%"></i></span><span class="sval">480,000원</span><span class="sdelta mid">0%</span></button><!-- /HOME_STATIC:region --></div>
         <button type="button" class="region-toggle" id="region-toggle" aria-expanded="false"><!-- HOME_STATIC:region-toggle -->16개 지역 전체 보기<!-- /HOME_STATIC:region-toggle --></button>
-        <p class="block-note" id="region-note"><!-- HOME_STATIC:region-note -->시·도 중간값이 가장 높은 곳은 제주 620,000원, 가장 낮은 곳은 충북 430,000원 (1.4배). 지역 이름을 누르면 그 지역 기준으로 요약과 신고 가격 기준선 비교가 바뀝니다.<!-- /HOME_STATIC:region-note --></p>
+        <p class="block-note" id="region-note"><!-- HOME_STATIC:region-note -->시·도 중간값이 가장 높은 곳은 제주 620,000원, 가장 낮은 곳은 충북 430,000원 (1.4배). 지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, 3곳 이하는 ‘표본 적음’으로 표시합니다. 이 항목의 ‘표본 적음’ 지역: 세종 3곳. 지역 이름을 누르면 그 지역 기준으로 요약과 신고 가격 기준선 비교가 바뀝니다.<!-- /HOME_STATIC:region-note --></p>
       </div>
 
       <div class="block block--cl">
@@ -263,46 +285,6 @@ gtag('config', 'G-460PKM71KB');
     <div class="block block--detail" id="item-detail"><!-- HOME_STATIC:detail --><div class="detail-grid"><div class="detail-main"><div class="detail-title"><h3>MRI (허리·요천추)</h3><span>영상검사 · 1회 기준</span></div><dl class="kv"><dt>심평원 항목명</dt><dd>자기공명영상진단료(MRI-기본검사)/척추-요천추/일반</dd><dt>통계 기준일</dt><dd>2026. 12. 2.</dd><dt>통계 코드</dt><dd class="code">HE1110000</dd></dl><p class="detail-note">허리 디스크·협착을 볼 때 가장 많이 찍는 검사입니다. 조영제 사용 여부와 병원 규모에 따라 금액이 크게 벌어집니다.</p><div class="related"><span class="related-label">같은 분류 다른 항목</span><div class="quick"><button type="button" data-item="mri_brain">MRI (뇌)</button><button type="button" data-item="mri_neck">MRI (목·경추)</button><button type="button" data-item="us_abdomen">복부 초음파 (상복부)</button><button type="button" data-item="us_thyroid">갑상선 초음파</button><button type="button" data-item="us_breast">유방 초음파 (일반)</button><button type="button" data-item="mri_shoulder">MRI (어깨·견관절)</button><button type="button" data-item="mri_knee">MRI (무릎·슬관절)</button><button type="button" data-item="mra_brain">MRA (뇌혈관)</button><button type="button" data-item="us_breast_detail">유방 정밀초음파</button></div></div></div><aside class="detail-guide"><span class="kicker">이 항목 더 알아보기</span><a class="guide-card" href="guides/mri-cost-guide.html"><span class="g-title">MRI 비용, 무엇이 가격을 가르나</span><span class="g-desc">부위·조영제·종별에 따른 차이와 2026년 지역별 중간값.</span><span class="g-more">가이드 읽기 →</span></a><a class="guide-alt" href="guides/insurance-claim.html"><span>실손보험 청구</span><b>서류와 기한 →</b></a></aside></div><!-- /HOME_STATIC:detail --></div>
   </section>
 
-  <nav class="quicklinks" aria-label="주요 기능 바로가기">
-    <div class="wrap">
-      <div class="ql-grid">
-        <a class="ql" id="ql-search" href="#site-q">통합 검색</a>
-        <a class="ql" id="ql-hosp" href="items/mri-lumbar.html#hosp">병원별 신고 가격 조회<span class="ql-sub" id="ql-hosp-item" aria-hidden="true">MRI (허리·요천추)</span></a>
-        <a class="ql" href="#compare">지역별 진료비 비교</a>
-        <a class="ql" href="tools/total-cost-calculator.html">총비용 계산기</a>
-        <a class="ql" href="tools/medical-expense-credit.html">의료비 세액공제 계산기</a>
-        <a class="ql" href="#item-pages">주요 비급여 항목</a>
-        <a class="ql" href="guides/">진료비 이용 가이드</a>
-      </div>
-    </div>
-  </nav>
-
-  <section class="section" aria-labelledby="tcc-band-title">
-    <div class="wrap">
-      <div class="tx-band">
-        <div>
-          <span class="kicker">총비용 계산기</span>
-          <h2 id="tcc-band-title">MRI·임플란트·모발이식, 총액으로 보기</h2>
-          <p>부위·재료·개수를 고르면 심평원 신고 중간값으로 예상 총비용을 계산합니다. 조영제·뼈이식처럼 공개 데이터에 없는 항목은 병원 견적을 더하고, 모발이식은 안내받은 견적 항목을 합산합니다.</p>
-        </div>
-        <a class="tx-band-cta" href="tools/total-cost-calculator.html">총비용 계산기 <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="tx-band-title">
-    <div class="wrap">
-      <div class="tx-band">
-        <div>
-          <span class="kicker">12월 연말정산</span>
-          <h2 id="tx-band-title">낸 병원비, 세금에서 얼마나 돌려받을까</h2>
-          <p>총급여의 3% 문턱과 700만 원 한도, 실손보험금 차감까지 반영해 예상 세액공제액을 바로 계산합니다. 올해 쓴 비급여 진료비도 공제 대상입니다.</p>
-        </div>
-        <a class="tx-band-cta" href="tools/medical-expense-credit.html">의료비 세액공제 계산기 <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  </section>
-
   <section class="section" aria-labelledby="read-title">
     <div class="wrap">
       <h2 id="read-title">숫자를 읽는 세 가지 규칙</h2>
@@ -315,18 +297,22 @@ gtag('config', 'G-460PKM71KB');
       </p>
       <p class="hero-note">의료기관 수는 <strong>요양기관 식별코드(ykiho) 기준</strong>이며, 병원급 이상 의료기관이 신고한 자료입니다. <a href="about.html">자료 소개</a> · <a href="methodology.html">세 가지 날짜와 산출 기준</a></p>
 
-      <div class="note">
-        <h3>01 · 중간값</h3>
+      <details class="note note--fold">
+        <summary><h3>01 · 중간값</h3><span class="note-open">평균 대신 중간값을 쓰는 이유</span></summary>
+        <div class="note-body">
         <p>비급여 가격은 비싼 병원 몇 곳이 평균을 쉽게 끌어올립니다. 그래서 이 사이트는 <strong>중간값</strong>을 기준으로 씁니다.
           코드가 여러 개인 항목은 대표값(코드별 중간값의 중앙값)을 기준으로 씁니다.
           금액이 다르면 검사 범위·재료·시술 방법·추가 비용 포함 여부를 확인하세요. 중간값과의 차이만으로 적정성을 판단할 수 없습니다.</p>
-      </div>
-      <div class="note">
-        <h3>02 · 지역과 종별</h3>
+        </div>
+      </details>
+      <details class="note note--fold">
+        <summary><h3>02 · 지역과 종별</h3><span class="note-open">상급종합이 항상 비싼 것은 아닙니다</span></summary>
+        <div class="note-body">
         <p>같은 검사라도 지역 중간값이 다르고, 상급종합·종합병원·병원 사이에도 차이가 있습니다.
           다만 <strong>상급종합병원이 항상 가장 비싼 것은 아닙니다.</strong> 항목에 따라 병원급이 더 비싼 경우도 있으니,
           표에서 두 기준을 함께 보세요.</p>
-      </div>
+        </div>
+      </details>
       <details class="note note--dates">
         <summary><h3>03 · 세 가지 날짜</h3><span class="note-open">통계 기준일 · 신고 가격 적용일 · 수집일의 값과 뜻</span></summary>
         <div class="note-body">
@@ -515,6 +501,6 @@ gtag('config', 'G-460PKM71KB');
 </footer>
 
 <nav class="tabbar" aria-label="빠른 이동"><a class="tb is-on" href="./" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>검색</span></a><a class="tb" href="tools/total-cost-calculator.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg><span>비교</span></a><a class="tb" href="guides/hospital-type-price.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><span>가이드</span></a></nav>
-<script src="assets/ui.f28cd37c.js" defer></script>
+<script src="assets/ui.8605423a.js" defer></script>
 </body>
 </html>
