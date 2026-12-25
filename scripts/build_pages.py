@@ -2060,17 +2060,19 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
       <select id="hp-code"><option value="">전체</option>{copts}</select>
     </div>"""
 
+    card_note = ("병원 1곳(요양기관 식별코드 ykiho 기준)당 카드 1개로 묶어 "
+                 + ("재료·세부 항목이 여러 개인 병원은 카드 안에 항목별 신고 가격을 모두 표시합니다. " if multi else ""))
     if converted:
         intro = (
             "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, "
             "급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
             f"병원급 이상 의료기관 {m['hospitals']:,}곳(요양기관 식별코드 ykiho 기준)이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
-            f"가나다순 카드로 정리했으며, {HOSP_CAUTION}")
+            f"가나다순 카드로 정리했으며, {card_note}{HOSP_CAUTION}")
     else:
         intro = (
             f"건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 "
             f"{m['hospitals']:,}곳(요양기관 식별코드 ykiho 기준)이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. "
-            f"순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. {HOSP_CAUTION}")
+            f"{card_note}순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. {HOSP_CAUTION}")
 
     zero_note = ""
     if m["zero"]:
@@ -2091,6 +2093,10 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
       <label for="hp-sido">시·도</label>
       <select id="hp-sido"><option value="">전체</option>{sido_opts}</select>
     </div>
+    <div class="hp-pill hp-pill--sggu">
+      <label for="hp-sggu">시군구</label>
+      <select id="hp-sggu" aria-describedby="hp-sggu-hint"><option value="">전체</option></select>
+    </div>
     <div class="hp-pill">
       <label for="hp-cl">종별</label>
       <select id="hp-cl"><option value="">전체</option>{cl_opts}</select>
@@ -2101,6 +2107,7 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
     </div>
     <button type="button" class="hp-reset" id="hp-reset">초기화</button>
   </div>
+  <p class="hp-sggu-hint" id="hp-sggu-hint">시·도를 고르면 그 지역의 시군구만 고를 수 있습니다(예: 인천 → 검단구).</p>
   <div class="hp-bar">
     <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
     <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">{esc(name)} 병원별 비급여 신고 가격, 신고 가격 적용일 {esc(m['adt_min'])}~{esc(m['adt_max'])}</span>순위·추천 아님</span>
@@ -2109,7 +2116,7 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
   <div class="hp-more-wrap">
     <button type="button" class="hp-more" id="hp-more" hidden>더 보기</button>
   </div>
-  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.{zero_note}</p>
+  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드는 요양기관 식별코드(ykiho) 기준으로 병원 1곳당 1개이며, 재료·세부 항목이 여러 개면 카드 안에 항목별 신고 가격을 나열합니다(신고 건수는 원자료 그대로). 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 링크는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시하고, 주소 경로에 따라 ‘병원 공식 홈페이지’·‘비급여 고지 페이지’·‘심평원 공개 정보’로 구분합니다.{zero_note}</p>
   <p class="ic-links-inline hp-verify">의원급 의료기관은 이 자료에 없습니다. 의원·치과의원·한의원 가격은 심평원 공식 <a href="{HOSP_VERIFY_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요. · <a href="../methodology.html">산출 기준</a></p>
   <noscript><p class="hp-noscript">병원별 가격 목록은 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
 </section>
@@ -2520,7 +2527,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         )
         variant_block = f"""{v_open}
       {v_heading}
-      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값이고, 전국 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
+      <p class="ic-sub">한 항목이 여러 코드로 나뉠 때 코드별 전국 값을 그대로 보여 줍니다. 전국 대표값과 지역·종별 대표값은 코드별 중간값의 중앙값이고, 지역·종별 대표값은 ‘{v_kind}별 전국 중간값’이 아니라 그 지역·종별에서 공개된 코드별 중간값의 중앙값입니다. 전국 신고 최저~최고는 코드별 신고값 전체의 최저·최고입니다. 표의 ‘코드별 평균’은 그 코드의 전국 평균이며, 코드를 합친 통합 평균은 표시하지 않습니다.</p>
       <div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
           <caption class="sr-only">{name} 코드별 전국 중간값·평균·전국 신고 범위</caption>
@@ -2546,8 +2553,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
         lo_hint = "코드별 신고 최저값 중 가장 낮음"
         hi_hint = "코드별 신고 최고값 중 가장 높음"
         sido_heading = f"{len(by_sido)}개 시·도별 대표값"
-        sido_sub = ("같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. ‘전국 대표값 대비’ 열은 "
-                    "그 지역 대표값이 전국 대표값(코드별 전국 중간값의 중앙값)보다 높은지 낮은지를 나타냅니다. "
+        sido_sub = ("같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 줍니다. "
+                    f"이 항목은 코드가 여러 개라 ‘시·도 대표값’은 그 지역에서 공개된 코드별 중간값의 중앙값이며, "
+                    f"‘{var_kind}별 전국 중간값’(코드별 전국 값 {len(variants)}개)과는 계산 범위가 다릅니다. "
+                    "‘전국 대표값 대비’ 열은 그 지역 대표값을 코드별 전국 중간값의 중앙값(전국 대표값)과 비교한 값입니다. "
                     "심평원이 값을 공개한 지역만 표시합니다.")
         cl_heading = "병원 종별 대표값"
     else:
@@ -4866,47 +4875,48 @@ def finalize_pages() -> None:
 # ── 통합 검색 · 카테고리 칩 · 섹션 탭 (site/assets/ui.js) ────────────────
 # 항목명·동의어로 41개 항목을 클라이언트에서만 찾는다. 입력값은 서버·URL·GA4 로 보내지 않는다.
 SEARCH_SYNONYMS: dict[str, str] = {
-    "dose": "도수 도수치료 물리치료 재활 운동치료",
-    "shockwave": "체외충격파 충격파 집중형 방사형 재활",
-    "prolo": "증식치료 프롤로 프롤로테라피 척추 주사",
-    "prolo_limb": "증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치",
-    "mri_brain": "MRI 뇌 머리 뇌MRI 자기공명 영상검사 엠알아이",
-    "mri_spine": "MRI 허리 요천추 허리디스크 디스크 척추 자기공명 영상검사 엠알아이",
-    "mri_neck": "MRI 목 경추 목디스크 거북목 자기공명 영상검사 엠알아이",
-    "mri_shoulder": "MRI 어깨 견관절 회전근개 오십견 자기공명 영상검사 엠알아이",
-    "mri_knee": "MRI 무릎 슬관절 십자인대 반월상연골 자기공명 영상검사 엠알아이",
-    "mra_brain": "MRA 뇌혈관 뇌MRA 혈관 자기공명 영상검사 엠알에이",
-    "us_abdomen": "초음파 복부 상복부 배 간 담낭 담도 췌장 초음파검사",
-    "us_thyroid": "초음파 갑상선 목초음파 경부 초음파검사",
-    "us_breast": "초음파 유방 가슴 액와부 일반 초음파검사",
-    "us_breast_detail": "초음파 유방 정밀 정밀초음파 가슴 초음파검사",
-    "endo_sedation": "수면내시경 내시경 위내시경 진정 진정관리료 수면 진정내시경",
-    "implant": "임플란트 치아 치과 뼈이식 보철",
-    "crown": "크라운 지르코니아 치과 보철 치아",
-    "resin_filling": "레진 충전 충치 치과 떼움",
-    "inlay": "인레이 온레이 치과 충치 간접충전",
-    "room_1p": "1인실 병실 상급병실 상급병실료 입원 차액",
-    "room_2p": "2인실 병실 상급병실 상급병실료 입원 차액",
-    "room_3p": "3인실 병실 상급병실 상급병실료 입원 차액",
-    "shingles": "대상포진 예방접종 백신 싱그릭스 조스타박스 스카이조스터",
-    "flu": "독감 인플루엔자 예방접종 백신 독감주사",
-    "hpv": "HPV 가다실 가다실9 자궁경부암 예방접종 백신 에이치피브이",
-    "pneumococcal": "폐렴 폐렴구균 예방접종 백신 프리베나",
-    "hep_a": "A형간염 간염 예방접종 백신",
-    "chickenpox": "수두 예방접종 백신",
-    "cert_diagnosis": "진단서 제증명 증명서 서류",
-    "cert_en": "영문진단서 영문 진단서 제증명 서류",
-    "cert_injury": "상해진단서 상해 진단서 제증명 교통사고 서류",
-    "cert_employment": "채용신체검사서 채용 신체검사 검사서 제증명 취업 서류",
-    "chuna": "추나 추나요법 복잡추나 한의원 한방",
-    "chuna_simple": "추나 추나요법 단순추나 한의원 한방",
-    "chuna_special": "추나 추나요법 특수추나 탈구 한의원 한방",
-    "pharmacopuncture": "약침 약침술 경혈 한의원 한방",
-    "lasik": "라식 시력교정 시력교정술 안과 눈",
-    "lasek": "라섹 시력교정 시력교정술 안과 눈",
-    "dreamlens": "드림렌즈 렌즈 각막교정 각막교정렌즈 안과 소아 근시",
-    "cataract_iol": "백내장 인공수정체 다초점 난시 난시교정 렌즈 안과 조절성 인공수정체 백내장수술 수술",
-    "hair_transplant": "모발이식 탈모 머리 모발 M자 수술",
+    # 2026-12-25(9번): 일반 표현·한/영 표기·띄어쓰기 차이를 함께 찾도록 동의어를 보강한다.
+    "dose": "도수 도수치료 물리치료 재활 운동치료 도수치료1회 physical therapy physiotherapy manual therapy",
+    "shockwave": "체외충격파 충격파 집중형 방사형 재활 체외충격파치료 shockwave eswt",
+    "prolo": "증식치료 프롤로 프롤로테라피 척추 주사 증식치료술 prolotherapy",
+    "prolo_limb": "증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치 prolotherapy",
+    "mri_brain": "MRI 뇌 머리 뇌MRI 자기공명 영상검사 엠알아이 뇌자기공명 brain brainmri 뇌mri",
+    "mri_spine": "MRI 허리 요천추 요추 허리디스크 디스크 척추 자기공명 영상검사 엠알아이 허리mri 요추mri 허리mri검사 lumbar spine mri",
+    "mri_neck": "MRI 목 경추 목디스크 거북목 자기공명 영상검사 엠알아이 목mri 경추mri neck cervical spine mri",
+    "mri_shoulder": "MRI 어깨 견관절 회전근개 오십견 자기공명 영상검사 엠알아이 어깨mri shoulder mri",
+    "mri_knee": "MRI 무릎 슬관절 십자인대 반월상연골 자기공명 영상검사 엠알아이 무릎mri knee mri",
+    "mra_brain": "MRA 뇌혈관 뇌MRA 혈관 자기공명 영상검사 엠알에이 뇌mra 뇌혈관mra brain mra",
+    "us_abdomen": "초음파 복부 상복부 배 간 담낭 담도 췌장 초음파검사 복부초음파 abdomen abdominal ultrasound usg sonography",
+    "us_thyroid": "초음파 갑상선 목초음파 경부 초음파검사 갑상선초음파 thyroid ultrasound",
+    "us_breast": "초음파 유방 가슴 액와부 일반 초음파검사 유방초음파 breast ultrasound",
+    "us_breast_detail": "초음파 유방 정밀 정밀초음파 가슴 초음파검사 유방정밀초음파 breast ultrasound detail",
+    "endo_sedation": "수면내시경 내시경 위내시경 진정 진정관리료 수면 진정내시경 수면위내시경 위내시경검사 endoscopy gastroscopy sedation",
+    "implant": "임플란트 치아 치과 뼈이식 보철 임플란트보철 dental implant 임플란트1치아",
+    "crown": "크라운 지르코니아 치과 보철 치아 지르코니아크라운 zirconia dental crown 크라운보철",
+    "resin_filling": "레진 충전 충치 치과 떼움 레진충전 resin filling",
+    "inlay": "인레이 온레이 치과 충치 간접충전 인레이온레이 inlay onlay",
+    "room_1p": "1인실 병실 상급병실 상급병실료 입원 차액 1인실병실 hospital room",
+    "room_2p": "2인실 병실 상급병실 상급병실료 입원 차액 2인실병실 hospital room",
+    "room_3p": "3인실 병실 상급병실 상급병실료 입원 차액 3인실병실 hospital room",
+    "shingles": "대상포진 예방접종 백신 싱그릭스 조스타박스 스카이조스터 대상포진백신 shingles vaccine",
+    "flu": "독감 인플루엔자 예방접종 백신 독감주사 독감백신 flu influenza vaccine",
+    "hpv": "HPV 가다실 가다실9 자궁경부암 예방접종 백신 에이치피브이 hpv백신 가다실9가 gardasil",
+    "pneumococcal": "폐렴 폐렴구균 예방접종 백신 프리베나 폐렴구균백신 pneumococcal vaccine",
+    "hep_a": "A형간염 간염 예방접종 백신 a형간염백신 hepatitis a vaccine",
+    "chickenpox": "수두 예방접종 백신 수두백신 chickenpox varicella vaccine",
+    "cert_diagnosis": "진단서 제증명 증명서 서류 진단서발급 medical certificate",
+    "cert_en": "영문진단서 영문 진단서 제증명 서류 english medical certificate",
+    "cert_injury": "상해진단서 상해 진단서 제증명 교통사고 서류 상해진단서발급 injury certificate",
+    "cert_employment": "채용신체검사서 채용 신체검사 검사서 제증명 취업 서류 채용신체검사 employment checkup certificate",
+    "chuna": "추나 추나요법 복잡추나 한의원 한방 복잡추나 chuna",
+    "chuna_simple": "추나 추나요법 단순추나 한의원 한방 chuna",
+    "chuna_special": "추나 추나요법 특수추나 탈구 한의원 한방 chuna",
+    "pharmacopuncture": "약침 약침술 경혈 한의원 한방 약침술 pharmacopuncture",
+    "lasik": "라식 시력교정 시력교정술 안과 눈 라식수술 레이저시력교정 lasik",
+    "lasek": "라섹 시력교정 시력교정술 안과 눈 라섹수술 lasek",
+    "dreamlens": "드림렌즈 렌즈 각막교정 각막교정렌즈 안과 소아 근시 dreamlens dream lens",
+    "cataract_iol": "백내장 인공수정체 다초점 난시 난시교정 렌즈 안과 조절성 인공수정체 백내장수술 수술 인공수정체렌즈 cataract iol multifocal",
+    "hair_transplant": "모발이식 탈모 머리 모발 M자 수술 모발이식수술 hair transplant",
 }
 
 UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 공통 동작
@@ -5132,6 +5142,36 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       return out;
     }
 
+    /* 검색 결과가 없을 때 보여 줄 관련 항목·대체 검색어 (2026-12-25, 9번) */
+    var SUGGEST_WORDS = ["허리 MRI", "요추 MRI", "지르코니아", "Zirconia", "임플란트", "도수치료", "MRI", "진단서"];
+    function bigrams(s) {
+      var b = Object.create(null);
+      for (var i = 0; i + 1 < s.length; i++) { var g = s.slice(i, i + 2); b[g] = (b[g] || 0) + 1; }
+      return b;
+    }
+    function suggestItems(query) {
+      var toks = String(query || "").toLowerCase().split(/\s+/).map(norm).filter(function (t) { return !!t; });
+      var out = [], seen = Object.create(null);
+      function add(r) { if (!r || has(seen, r.slug)) return; seen[r.slug] = 1; out.push(r); }
+      for (var t = 0; t < toks.length; t++) {
+        var hits = itemLookup(toks[t]);
+        for (var h = 0; h < hits.length && h < 2; h++) add(hits[h][1]);
+      }
+      if (out.length < 4) {
+        var qb = bigrams(toks.join(""));
+        var scored = [];
+        for (var i = 0; i < prep.length; i++) {
+          var kb = bigrams(prep[i].key + prep[i].nkey);
+          var score = 0;
+          for (var g in qb) if (has(qb, g) && has(kb, g)) score += qb[g];
+          if (score > 0) scored.push([score, i]);
+        }
+        scored.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+        for (var s = 0; s < scored.length && out.length < 4; s++) add(prep[scored[s][1]]);
+      }
+      return out.slice(0, 4);
+    }
+
     /* ── 그리기 ───────────────────────────────────────────── */
     function setActive(i) {
       active = i;
@@ -5233,17 +5273,63 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       if (!list.length) addNote("이 의료기관에서 조회할 수 있는 항목이 색인에 없습니다.");
       for (var j = 0; j < list.length; j++) addHospitalItemOpt(hdesc, list[j]);
     }
-    function renderEmpty() {
+    function renderEmpty(query) {
       var box = document.createElement("div");
       box.className = "ah-empty";
       var p = document.createElement("p");
       p.className = "ah-empty-t";
-      p.textContent = "검색 결과가 없습니다.";
+      p.textContent = "‘" + String(query || "").trim().slice(0, 30) + "’에 대한 검색 결과가 없습니다.";
       box.appendChild(p);
+      /* 관련 항목 — 검색어의 일부 토큰이나 글자가 겹치는 항목 (입력값은 화면 안에서만 쓴다). */
+      var sug = suggestItems(query);
+      if (sug.length) {
+        var gh = document.createElement("div");
+        gh.className = "ah-grp";
+        gh.textContent = "관련 항목";
+        box.appendChild(gh);
+        sug.forEach(function (r) {
+          var a = document.createElement("a");
+          a.className = "ah-opt ah-sug";
+          a.href = base + "items/" + r.slug + ".html";
+          var st = document.createElement("span");
+          st.className = "ah-opt-t";
+          st.textContent = r.name;
+          a.appendChild(st);
+          var sm = document.createElement("small");
+          sm.textContent = r.cat;
+          a.appendChild(sm);
+          wire(a, { kind: "suggest", slug: r.slug, name: r.name }, box);
+        });
+      }
+      var words = document.createElement("p");
+      words.className = "ah-words";
+      var wl = document.createElement("span");
+      wl.className = "ah-words-l";
+      wl.textContent = "이런 검색어로 찾아보세요";
+      words.appendChild(wl);
+      SUGGEST_WORDS.forEach(function (word) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "ah-word";
+        b.textContent = word;
+        b.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          q.value = word;
+          openHosp = null;
+          loadHosp();
+          render(word);
+          scheduleTrack();
+          q.focus();
+        });
+        words.appendChild(b);
+      });
+      box.appendChild(words);
       var ul = document.createElement("ul");
       ul.className = "ah-tips";
       ["항목명이나 지역명을 줄여서 입력해 보세요. 예: MRI, 인천",
        "띄어쓰기를 빼거나 이름 일부만 입력해 보세요. 예: 서울대병원, 엠알아이",
+       "한글·영문 표기 모두 찾습니다. 예: 지르코니아, Zirconia, 요추 MRI, lumbar",
        "병원별 신고 가격은 항목 페이지의 ‘병원별 신고 가격’에서도 확인할 수 있습니다."
       ].forEach(function (t) {
         var li = document.createElement("li");
@@ -5294,7 +5380,7 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
           loadHosp();
           return;
         }
-        renderEmpty();
+        renderEmpty(v);
       } else {
         if (res.combo) {
           addGroup("비급여 항목 · " + res.regs.join(" · "));
@@ -5361,6 +5447,8 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
                               : { slug: desc.slug, result_type: "item" };
       } else if (desc.kind === "hitem") {
         payload = { slug: desc.slug, sido: desc.sido, q: desc.q, result_type: "hospital" };
+      } else if (desc.kind === "suggest") {
+        payload = { slug: desc.slug, result_type: "suggest" };
       } else {
         return;
       }
@@ -5670,6 +5758,26 @@ def write_search_index(items: list[dict]) -> None:
           f"기관 {len(hosp_rows):,}곳 · 항목 {len(slugs)}개)")
 
 
+def write_region_counts(items: list[dict]) -> None:
+    """홈 시·도별 신고 의료기관 수 — site/data/region_counts.js (window.NP_SIDO_COUNTS).
+
+    항목별 병원 슬림 JSON 의 hosp 배열(ykiho 당 1행)을 시·도별로 센 counts(hosp_sido_counts)를
+    그대로 옮긴다. 홈(app.js·static_home.py)이 시·도 행에 ‘N곳’과 ‘표본 적음’(3곳 이하)을 표시하는 데 쓴다.
+    값은 [신고 의료기관 수, 신고 건수] 배열이다.
+    """
+    out: dict[str, dict[str, list[int]]] = {}
+    for it in items:
+        slug = it.get("slug") or it["id"]
+        counts = hosp_sido_counts_cached(slug)
+        out[slug] = {s: [c["hospitals"], c["rows"]] for s, c in counts.items() if c["hospitals"] > 0}
+    payload = {"v": 1, "updated": REVISION, "smallMax": SMALL_SAMPLE_MAX, "items": out}
+    text = ("/* 진료비 지도 — 시·도별 신고 의료기관 수(ykiho 기준). scripts/build_pages.py가 매 빌드 생성. */\n"
+            "window.NP_SIDO_COUNTS=" + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    (SITE / "data" / "region_counts.js").write_text(text, encoding="utf-8")
+    n = sum(len(v) for v in out.values())
+    print(f"시·도별 의료기관 수 → site/data/region_counts.js ({len(text.encode('utf-8')):,}B · 항목 {len(out)}개 · 항목×시·도 {n}쌍)")
+
+
 def write_ui_js(items: list[dict], sidos: list[str] | None = None) -> None:
     """통합 검색 색인(41개 항목 · 16개 지역)과 클라이언트 동작을 site/assets/ui.js 로 쓴다."""
     idx = []
@@ -5729,6 +5837,7 @@ def main() -> int:
     update_hospital_type_price(items, sidos, std)
     write_llms_txt(items, sidos, std, qrep)
     write_search_index(items)
+    write_region_counts(items)
     write_ui_js(items, sidos)
     update_footers()
     finalize_pages()

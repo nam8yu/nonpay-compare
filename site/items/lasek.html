@@ -46,7 +46,7 @@ gtag('config', 'G-460PKM71KB');
       "description": "2026년 심평원 공개분 기준 라섹 (시력교정술) 전국 중간값 1,800,000원. 시·도 중간값은 대구 900,000원에서 경남 4,394,900원까지입니다. 병원 종별 비교와 안내받은 금액 비교, 자주 묻는 질문까지 한 페이지에 정리했습니다. 기준일 2026. 12. 7.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-07",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-25",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://nonpaycheck.com/#website",
@@ -210,7 +210,7 @@ gtag('config', 'G-460PKM71KB');
     </div>
     <div class="ic-range" aria-hidden="true"><div class="ic-range-track"><span class="ic-range-fill" style="width:25.6%"></span><span class="ic-range-dot" style="left:25.6%"></span></div></div>
     <div class="ic-sum-cap"><span>병원을 가격순으로 세운 가운데 값</span><span title="병원급 이상 · 요양기관 식별코드(ykiho) 기준 고유 기관 수 · 복수 코드 포함 신고 건수">병원급 이상 33곳(ykiho) · 신고 33건</span></div>
-    <p class="ic-stamp">통계 기준일 2026. 12. 7. · 병원급 이상 신고값 · 전국 평균 1,981,096원 · 최근 수정 2026. 12. 23.</p>
+    <p class="ic-stamp">통계 기준일 2026. 12. 7. · 병원급 이상 신고값 · 전국 평균 1,981,096원 · 최근 수정 2026. 12. 25.</p>
     <p class="ic-dates" aria-label="세 가지 날짜 구분"><span><b>통계 기준일</b> 2026. 12. 7.<small>심평원 공개 통계 stdDate</small></span><span><b>신고 가격 적용일</b> 2026-09-03 ~ 2026-11-27<small>병원마다 다름 · 병원별 신고 가격 표</small></span><span><b>수집일</b> 2026-12-20<small>이 사이트가 원자료를 받아 반영</small></span></p>
   </section>
 
@@ -395,12 +395,16 @@ gtag('config', 'G-460PKM71KB');
 
   <section class="wrap ic-sec hp-sec" id="hosp" aria-labelledby="hosp-title" data-hp-src="../data/hosp/lasek.json" data-hp-rows="33" data-hp-hospitals="33" data-hp-codes="1">
   <h2 id="hosp-title">병원별 신고 가격</h2>
-  <p class="ic-sub">건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 33곳(요양기관 식별코드 ykiho 기준)이 신고한 33건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. 순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
+  <p class="ic-sub">건강보험심사평가원이 공개한 병원별 비급여 진료비 신고 자료입니다. 병원급 이상 의료기관 33곳(요양기관 식별코드 ykiho 기준)이 신고한 33건을 시·도 → 시군구 → 병원명 가나다순 카드로 정리했습니다. 병원 1곳(요양기관 식별코드 ykiho 기준)당 카드 1개로 묶어 순위·추천이 아니며 병원별 신고 가격을 그대로 보여 줍니다. 실제 진료비와 선택항목·추가 비용은 해당 병원에 직접 확인해야 합니다.</p>
   <p class="ic-sub hp-source">출처: 건강보험심사평가원 비급여 진료비 공개 자료 · 공공누리 제1유형(출처표시) · 신고 가격 적용일 2026-09-03 ~ 2026-11-27 (병원마다 다름) · 수집일 2026-12-20</p>
   <div class="hp-controls" role="search" aria-label="병원별 가격 필터">
     <div class="hp-pill">
       <label for="hp-sido">시·도</label>
       <select id="hp-sido"><option value="">전체</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="대전">대전</option><option value="울산">울산</option><option value="경기">경기</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남광주">전남광주</option><option value="경남">경남</option><option value="제주">제주</option></select>
+    </div>
+    <div class="hp-pill hp-pill--sggu">
+      <label for="hp-sggu">시군구</label>
+      <select id="hp-sggu" aria-describedby="hp-sggu-hint"><option value="">전체</option></select>
     </div>
     <div class="hp-pill">
       <label for="hp-cl">종별</label>
@@ -412,6 +416,7 @@ gtag('config', 'G-460PKM71KB');
     </div>
     <button type="button" class="hp-reset" id="hp-reset">초기화</button>
   </div>
+  <p class="hp-sggu-hint" id="hp-sggu-hint">시·도를 고르면 그 지역의 시군구만 고를 수 있습니다(예: 인천 → 검단구).</p>
   <div class="hp-bar">
     <p class="hp-status" id="hp-status" role="status" aria-live="polite">병원별 자료를 불러오는 중…</p>
     <span class="hp-order">시·도 → 시군구 → 병원명 가나다순 · <span class="sr-only">라섹 (시력교정술) 병원별 비급여 신고 가격, 신고 가격 적용일 2026-09-03~2026-11-27</span>순위·추천 아님</span>
@@ -420,7 +425,7 @@ gtag('config', 'G-460PKM71KB');
   <div class="hp-more-wrap">
     <button type="button" class="hp-more" id="hp-more" hidden>더 보기</button>
   </div>
-  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 ‘홈페이지’는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시합니다.</p>
+  <p class="table-note hp-note">신고 가격은 병원이 심평원에 신고한 최저~최고 금액이고, 한 금액이면 하나로 표시합니다. 카드는 요양기관 식별코드(ykiho) 기준으로 병원 1곳당 1개이며, 재료·세부 항목이 여러 개면 카드 안에 항목별 신고 가격을 나열합니다(신고 건수는 원자료 그대로). 카드 순서는 시·도 → 시군구 → 병원명 가나다순이며 가격순 정렬·추천·평점은 없습니다. 병원명 옆 링크는 심평원 원자료에 등록된 http/https 주소가 있을 때만 표시하고, 주소 경로에 따라 ‘병원 공식 홈페이지’·‘비급여 고지 페이지’·‘심평원 공개 정보’로 구분합니다.</p>
   <p class="ic-links-inline hp-verify">의원급 의료기관은 이 자료에 없습니다. 의원·치과의원·한의원 가격은 심평원 공식 <a href="https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>에서 확인하세요. · <a href="../methodology.html">산출 기준</a></p>
   <noscript><p class="hp-noscript">병원별 가격 목록은 브라우저에서 자바스크립트로 불러옵니다. 자바스크립트를 켜거나 위 심평원 공식 조회에서 확인하세요.</p></noscript>
 </section>

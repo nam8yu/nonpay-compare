@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  var INDEX = [["도수치료 (1회)", "dose-therapy", "재활·물리치료", "도수치료 (1회) 이학요법료/도수치료 재활·물리치료 도수 도수치료 물리치료 재활 운동치료"], ["체외충격파치료 (1회)", "shockwave-therapy", "재활·물리치료", "체외충격파치료 (1회) 처치 및 수술료(근골)/체외충격파치료[근골격계질환] 재활·물리치료 체외충격파 충격파 집중형 방사형 재활"], ["증식치료 (척추부위)", "prolotherapy-spine", "재활·물리치료", "증식치료 (척추부위) 이학요법료/증식치료/척추부위 재활·물리치료 증식치료 프롤로 프롤로테라피 척추 주사"], ["MRI (뇌)", "mri-brain", "영상검사", "MRI (뇌) 자기공명영상진단료(MRI-기본검사)/뇌/일반 영상검사 MRI 뇌 머리 뇌MRI 자기공명 영상검사 엠알아이"], ["MRI (허리·요천추)", "mri-lumbar", "영상검사", "MRI (허리·요천추) 자기공명영상진단료(MRI-기본검사)/척추-요천추/일반 영상검사 MRI 허리 요천추 허리디스크 디스크 척추 자기공명 영상검사 엠알아이"], ["MRI (목·경추)", "mri-neck", "영상검사", "MRI (목·경추) 자기공명영상진단료(MRI-기본검사)/척추-경추/일반 영상검사 MRI 목 경추 목디스크 거북목 자기공명 영상검사 엠알아이"], ["복부 초음파 (상복부)", "ultrasound-abdomen", "영상검사", "복부 초음파 (상복부) 초음파검사료(진단초음파)/복부-복부 초음파/간·담낭·담도·비장·췌장-일반 영상검사 초음파 복부 상복부 배 간 담낭 담도 췌장 초음파검사"], ["갑상선 초음파", "ultrasound-thyroid", "영상검사", "갑상선 초음파 초음파검사료(진단초음파)/두경부-경부 초음파/갑상선·부갑상선 영상검사 초음파 갑상선 목초음파 경부 초음파검사"], ["유방 초음파 (일반)", "ultrasound-breast", "영상검사", "유방 초음파 (일반) 초음파검사료(진단초음파)/흉부-유방·액와부 초음파 /일반 영상검사 초음파 유방 가슴 액와부 일반 초음파검사"], ["수면 위내시경 (진정관리료)", "endoscopy-sedation", "내시경·검사", "수면 위내시경 (진정관리료) 내시경, 천자 및 생검료 /진정내시경환자관리료 /Ⅲ 내시경·검사 수면내시경 내시경 위내시경 진정 진정관리료 수면 진정내시경"], ["임플란트 (1치아)", "dental-implant", "치과", "임플란트 (1치아) 치과의 보철료/치과임플란트(1치당) 치과 임플란트 치아 치과 뼈이식 보철"], ["크라운 (지르코니아)", "dental-crown", "치과", "크라운 (지르코니아) 치과의 보철료/크라운/Zirconia 치과 크라운 지르코니아 치과 보철 치아"], ["상급병실료 차액 (1인실·1일)", "hospital-room-1p", "입원·병실", "상급병실료 차액 (1인실·1일) 상급병실료/1인실 입원·병실 1인실 병실 상급병실 상급병실료 입원 차액"], ["상급병실료 차액 (2인실·1일)", "hospital-room-2p", "입원·병실", "상급병실료 차액 (2인실·1일) 상급병실료/2인실 입원·병실 2인실 병실 상급병실 상급병실료 입원 차액"], ["대상포진 예방접종 (1회)", "shingles-vaccine", "예방접종", "대상포진 예방접종 (1회) 예방접종료/대상포진 예방접종 대상포진 예방접종 백신 싱그릭스 조스타박스 스카이조스터"], ["독감(인플루엔자) 예방접종 (1회)", "flu-vaccine", "예방접종", "독감(인플루엔자) 예방접종 (1회) 예방접종료/인플루엔자(독감) 예방접종 독감 인플루엔자 예방접종 백신 독감주사"], ["진단서 (일반)", "medical-certificate", "제증명", "진단서 (일반) 제증명수수료/진단서/일반 제증명 진단서 제증명 증명서 서류"], ["영문 진단서", "english-medical-certificate", "제증명", "영문 진단서 제증명수수료/영문진단서/일반 제증명 영문진단서 영문 진단서 제증명 서류"], ["추나요법 (복잡추나)", "chuna-complex", "한방", "추나요법 (복잡추나) 한방 시술 및 처치료/추나요법/복잡추나 한방 추나 추나요법 복잡추나 한의원 한방"], ["라식 (시력교정술)", "lasik", "안과", "라식 (시력교정술) 시력교정술료/레이저각막절삭성형술(라식) 안과 라식 시력교정 시력교정술 안과 눈"], ["라섹 (시력교정술)", "lasek", "안과", "라섹 (시력교정술) 시력교정술료/레이저각막상피절삭성형술(라섹) 안과 라섹 시력교정 시력교정술 안과 눈"], ["추나요법 (단순추나)", "chuna-simple", "한방", "추나요법 (단순추나) 한방 시술 및 처치료/추나요법/단순추나 한방 추나 추나요법 단순추나 한의원 한방"], ["추나요법 (특수추나·탈구)", "chuna-special", "한방", "추나요법 (특수추나·탈구) 한방 시술 및 처치료/추나요법/특수(탈구)추나 한방 추나 추나요법 특수추나 탈구 한의원 한방"], ["약침술 (경혈)", "pharmacopuncture", "한방", "약침술 (경혈) 한방 시술 및 처치료/약침술/경혈 한방 약침 약침술 경혈 한의원 한방"], ["상급병실료 차액 (3인실·1일)", "hospital-room-3p", "입원·병실", "상급병실료 차액 (3인실·1일) 상급병실료/3인실 입원·병실 3인실 병실 상급병실 상급병실료 입원 차액"], ["HPV 백신 (가다실9·1회)", "hpv-vaccine", "예방접종", "HPV 백신 (가다실9·1회) 예방접종료/사람유두종바이러스 감염증(HPV 백신)/가다실9프리필드시린지 예방접종 HPV 가다실 가다실9 자궁경부암 예방접종 백신 에이치피브이"], ["폐렴구균 예방접종 (1회)", "pneumococcal-vaccine", "예방접종", "폐렴구균 예방접종 (1회) 예방접종료/폐렴구균 예방접종 폐렴 폐렴구균 예방접종 백신 프리베나"], ["모발이식 (500~1,000모)", "hair-transplant", "수술·시술", "모발이식 (500~1,000모) 모발이식술료/모발이식술/500모~1,000모 미만 수술·시술 모발이식 탈모 머리 모발 M자 수술"], ["드림렌즈 (각막교정렌즈)", "dreamlens", "안과", "드림렌즈 (각막교정렌즈) 보장구/굴절교정렌즈 안과 드림렌즈 렌즈 각막교정 각막교정렌즈 안과 소아 근시"], ["A형간염 예방접종 (1회)", "hepatitis-a-vaccine", "예방접종", "A형간염 예방접종 (1회) 예방접종료/A형간염 예방접종 A형간염 간염 예방접종 백신"], ["수두 예방접종 (1회)", "chickenpox-vaccine", "예방접종", "수두 예방접종 (1회) 예방접종료/수두 예방접종 수두 예방접종 백신"], ["증식치료 (사지관절)", "prolotherapy-limb", "재활·물리치료", "증식치료 (사지관절) 이학요법료/증식치료/사지관절부위 재활·물리치료 증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치"], ["MRI (어깨·견관절)", "mri-shoulder", "영상검사", "MRI (어깨·견관절) 자기공명영상진단료(MRI-기본검사)/근골격계-견관절/일반 영상검사 MRI 어깨 견관절 회전근개 오십견 자기공명 영상검사 엠알아이"], ["MRI (무릎·슬관절)", "mri-knee", "영상검사", "MRI (무릎·슬관절) 자기공명영상진단료(MRI-기본검사)/근골격계-슬관절/일반 영상검사 MRI 무릎 슬관절 십자인대 반월상연골 자기공명 영상검사 엠알아이"], ["MRA (뇌혈관)", "mra-brain", "영상검사", "MRA (뇌혈관) 영상진단 및 방사선 치료료/뇌혈관 정량적 자기공명혈관조영술 [동 행위를 위해 실시한 MRA 포함] 영상검사 MRA 뇌혈관 뇌MRA 혈관 자기공명 영상검사 엠알에이"], ["유방 정밀초음파", "ultrasound-breast-detail", "영상검사", "유방 정밀초음파 초음파검사료(진단초음파)/흉부-유방·액와부 초음파 /정밀 영상검사 초음파 유방 정밀 정밀초음파 가슴 초음파검사"], ["상해진단서 (3주 이상)", "injury-certificate", "제증명", "상해진단서 (3주 이상) 제증명수수료/상해진단서/3주 이상 제증명 상해진단서 상해 진단서 제증명 교통사고 서류"], ["채용신체검사서 (일반)", "employment-checkup-certificate", "제증명", "채용신체검사서 (일반) 제증명수수료/채용신체 검사서/일반 제증명 채용신체검사서 채용 신체검사 검사서 제증명 취업 서류"], ["레진 충전 (충치 1면)", "resin-filling", "치과", "레진 충전 (충치 1면) 치과 처치· 수술료/광중합형 복합레진 충전/우식-1면 치과 레진 충전 충치 치과 떼움"], ["인레이 (재료별)", "dental-inlay", "치과", "인레이 (재료별) 치과 처치· 수술료/인레이(Inlay) 및 온레이(Onlay) 간접충전(금 등을 사용한 충전치료)-인레이 치과 인레이 온레이 치과 충치 간접충전"], ["조절성 인공수정체 (다초점·난시교정 등)", "cataract-multifocal", "안과", "조절성 인공수정체 (다초점·난시교정 등) 치료재료/조절성 인공수정체 안과 백내장 인공수정체 다초점 난시 난시교정 렌즈 안과 조절성 인공수정체 백내장수술 수술"]];
+  var INDEX = [["도수치료 (1회)", "dose-therapy", "재활·물리치료", "도수치료 (1회) 이학요법료/도수치료 재활·물리치료 도수 도수치료 물리치료 재활 운동치료 도수치료1회 physical therapy physiotherapy manual therapy"], ["체외충격파치료 (1회)", "shockwave-therapy", "재활·물리치료", "체외충격파치료 (1회) 처치 및 수술료(근골)/체외충격파치료[근골격계질환] 재활·물리치료 체외충격파 충격파 집중형 방사형 재활 체외충격파치료 shockwave eswt"], ["증식치료 (척추부위)", "prolotherapy-spine", "재활·물리치료", "증식치료 (척추부위) 이학요법료/증식치료/척추부위 재활·물리치료 증식치료 프롤로 프롤로테라피 척추 주사 증식치료술 prolotherapy"], ["MRI (뇌)", "mri-brain", "영상검사", "MRI (뇌) 자기공명영상진단료(MRI-기본검사)/뇌/일반 영상검사 MRI 뇌 머리 뇌MRI 자기공명 영상검사 엠알아이 뇌자기공명 brain brainmri 뇌mri"], ["MRI (허리·요천추)", "mri-lumbar", "영상검사", "MRI (허리·요천추) 자기공명영상진단료(MRI-기본검사)/척추-요천추/일반 영상검사 MRI 허리 요천추 요추 허리디스크 디스크 척추 자기공명 영상검사 엠알아이 허리mri 요추mri 허리mri검사 lumbar spine mri"], ["MRI (목·경추)", "mri-neck", "영상검사", "MRI (목·경추) 자기공명영상진단료(MRI-기본검사)/척추-경추/일반 영상검사 MRI 목 경추 목디스크 거북목 자기공명 영상검사 엠알아이 목mri 경추mri neck cervical spine mri"], ["복부 초음파 (상복부)", "ultrasound-abdomen", "영상검사", "복부 초음파 (상복부) 초음파검사료(진단초음파)/복부-복부 초음파/간·담낭·담도·비장·췌장-일반 영상검사 초음파 복부 상복부 배 간 담낭 담도 췌장 초음파검사 복부초음파 abdomen abdominal ultrasound usg sonography"], ["갑상선 초음파", "ultrasound-thyroid", "영상검사", "갑상선 초음파 초음파검사료(진단초음파)/두경부-경부 초음파/갑상선·부갑상선 영상검사 초음파 갑상선 목초음파 경부 초음파검사 갑상선초음파 thyroid ultrasound"], ["유방 초음파 (일반)", "ultrasound-breast", "영상검사", "유방 초음파 (일반) 초음파검사료(진단초음파)/흉부-유방·액와부 초음파 /일반 영상검사 초음파 유방 가슴 액와부 일반 초음파검사 유방초음파 breast ultrasound"], ["수면 위내시경 (진정관리료)", "endoscopy-sedation", "내시경·검사", "수면 위내시경 (진정관리료) 내시경, 천자 및 생검료 /진정내시경환자관리료 /Ⅲ 내시경·검사 수면내시경 내시경 위내시경 진정 진정관리료 수면 진정내시경 수면위내시경 위내시경검사 endoscopy gastroscopy sedation"], ["임플란트 (1치아)", "dental-implant", "치과", "임플란트 (1치아) 치과의 보철료/치과임플란트(1치당) 치과 임플란트 치아 치과 뼈이식 보철 임플란트보철 dental implant 임플란트1치아"], ["크라운 (지르코니아)", "dental-crown", "치과", "크라운 (지르코니아) 치과의 보철료/크라운/Zirconia 치과 크라운 지르코니아 치과 보철 치아 지르코니아크라운 zirconia dental crown 크라운보철"], ["상급병실료 차액 (1인실·1일)", "hospital-room-1p", "입원·병실", "상급병실료 차액 (1인실·1일) 상급병실료/1인실 입원·병실 1인실 병실 상급병실 상급병실료 입원 차액 1인실병실 hospital room"], ["상급병실료 차액 (2인실·1일)", "hospital-room-2p", "입원·병실", "상급병실료 차액 (2인실·1일) 상급병실료/2인실 입원·병실 2인실 병실 상급병실 상급병실료 입원 차액 2인실병실 hospital room"], ["대상포진 예방접종 (1회)", "shingles-vaccine", "예방접종", "대상포진 예방접종 (1회) 예방접종료/대상포진 예방접종 대상포진 예방접종 백신 싱그릭스 조스타박스 스카이조스터 대상포진백신 shingles vaccine"], ["독감(인플루엔자) 예방접종 (1회)", "flu-vaccine", "예방접종", "독감(인플루엔자) 예방접종 (1회) 예방접종료/인플루엔자(독감) 예방접종 독감 인플루엔자 예방접종 백신 독감주사 독감백신 flu influenza vaccine"], ["진단서 (일반)", "medical-certificate", "제증명", "진단서 (일반) 제증명수수료/진단서/일반 제증명 진단서 제증명 증명서 서류 진단서발급 medical certificate"], ["영문 진단서", "english-medical-certificate", "제증명", "영문 진단서 제증명수수료/영문진단서/일반 제증명 영문진단서 영문 진단서 제증명 서류 english medical certificate"], ["추나요법 (복잡추나)", "chuna-complex", "한방", "추나요법 (복잡추나) 한방 시술 및 처치료/추나요법/복잡추나 한방 추나 추나요법 복잡추나 한의원 한방 복잡추나 chuna"], ["라식 (시력교정술)", "lasik", "안과", "라식 (시력교정술) 시력교정술료/레이저각막절삭성형술(라식) 안과 라식 시력교정 시력교정술 안과 눈 라식수술 레이저시력교정 lasik"], ["라섹 (시력교정술)", "lasek", "안과", "라섹 (시력교정술) 시력교정술료/레이저각막상피절삭성형술(라섹) 안과 라섹 시력교정 시력교정술 안과 눈 라섹수술 lasek"], ["추나요법 (단순추나)", "chuna-simple", "한방", "추나요법 (단순추나) 한방 시술 및 처치료/추나요법/단순추나 한방 추나 추나요법 단순추나 한의원 한방 chuna"], ["추나요법 (특수추나·탈구)", "chuna-special", "한방", "추나요법 (특수추나·탈구) 한방 시술 및 처치료/추나요법/특수(탈구)추나 한방 추나 추나요법 특수추나 탈구 한의원 한방 chuna"], ["약침술 (경혈)", "pharmacopuncture", "한방", "약침술 (경혈) 한방 시술 및 처치료/약침술/경혈 한방 약침 약침술 경혈 한의원 한방 약침술 pharmacopuncture"], ["상급병실료 차액 (3인실·1일)", "hospital-room-3p", "입원·병실", "상급병실료 차액 (3인실·1일) 상급병실료/3인실 입원·병실 3인실 병실 상급병실 상급병실료 입원 차액 3인실병실 hospital room"], ["HPV 백신 (가다실9·1회)", "hpv-vaccine", "예방접종", "HPV 백신 (가다실9·1회) 예방접종료/사람유두종바이러스 감염증(HPV 백신)/가다실9프리필드시린지 예방접종 HPV 가다실 가다실9 자궁경부암 예방접종 백신 에이치피브이 hpv백신 가다실9가 gardasil"], ["폐렴구균 예방접종 (1회)", "pneumococcal-vaccine", "예방접종", "폐렴구균 예방접종 (1회) 예방접종료/폐렴구균 예방접종 폐렴 폐렴구균 예방접종 백신 프리베나 폐렴구균백신 pneumococcal vaccine"], ["모발이식 (500~1,000모)", "hair-transplant", "수술·시술", "모발이식 (500~1,000모) 모발이식술료/모발이식술/500모~1,000모 미만 수술·시술 모발이식 탈모 머리 모발 M자 수술 모발이식수술 hair transplant"], ["드림렌즈 (각막교정렌즈)", "dreamlens", "안과", "드림렌즈 (각막교정렌즈) 보장구/굴절교정렌즈 안과 드림렌즈 렌즈 각막교정 각막교정렌즈 안과 소아 근시 dreamlens dream lens"], ["A형간염 예방접종 (1회)", "hepatitis-a-vaccine", "예방접종", "A형간염 예방접종 (1회) 예방접종료/A형간염 예방접종 A형간염 간염 예방접종 백신 a형간염백신 hepatitis a vaccine"], ["수두 예방접종 (1회)", "chickenpox-vaccine", "예방접종", "수두 예방접종 (1회) 예방접종료/수두 예방접종 수두 예방접종 백신 수두백신 chickenpox varicella vaccine"], ["증식치료 (사지관절)", "prolotherapy-limb", "재활·물리치료", "증식치료 (사지관절) 이학요법료/증식치료/사지관절부위 재활·물리치료 증식치료 프롤로 프롤로테라피 사지관절 어깨 무릎 팔꿈치 prolotherapy"], ["MRI (어깨·견관절)", "mri-shoulder", "영상검사", "MRI (어깨·견관절) 자기공명영상진단료(MRI-기본검사)/근골격계-견관절/일반 영상검사 MRI 어깨 견관절 회전근개 오십견 자기공명 영상검사 엠알아이 어깨mri shoulder mri"], ["MRI (무릎·슬관절)", "mri-knee", "영상검사", "MRI (무릎·슬관절) 자기공명영상진단료(MRI-기본검사)/근골격계-슬관절/일반 영상검사 MRI 무릎 슬관절 십자인대 반월상연골 자기공명 영상검사 엠알아이 무릎mri knee mri"], ["MRA (뇌혈관)", "mra-brain", "영상검사", "MRA (뇌혈관) 영상진단 및 방사선 치료료/뇌혈관 정량적 자기공명혈관조영술 [동 행위를 위해 실시한 MRA 포함] 영상검사 MRA 뇌혈관 뇌MRA 혈관 자기공명 영상검사 엠알에이 뇌mra 뇌혈관mra brain mra"], ["유방 정밀초음파", "ultrasound-breast-detail", "영상검사", "유방 정밀초음파 초음파검사료(진단초음파)/흉부-유방·액와부 초음파 /정밀 영상검사 초음파 유방 정밀 정밀초음파 가슴 초음파검사 유방정밀초음파 breast ultrasound detail"], ["상해진단서 (3주 이상)", "injury-certificate", "제증명", "상해진단서 (3주 이상) 제증명수수료/상해진단서/3주 이상 제증명 상해진단서 상해 진단서 제증명 교통사고 서류 상해진단서발급 injury certificate"], ["채용신체검사서 (일반)", "employment-checkup-certificate", "제증명", "채용신체검사서 (일반) 제증명수수료/채용신체 검사서/일반 제증명 채용신체검사서 채용 신체검사 검사서 제증명 취업 서류 채용신체검사 employment checkup certificate"], ["레진 충전 (충치 1면)", "resin-filling", "치과", "레진 충전 (충치 1면) 치과 처치· 수술료/광중합형 복합레진 충전/우식-1면 치과 레진 충전 충치 치과 떼움 레진충전 resin filling"], ["인레이 (재료별)", "dental-inlay", "치과", "인레이 (재료별) 치과 처치· 수술료/인레이(Inlay) 및 온레이(Onlay) 간접충전(금 등을 사용한 충전치료)-인레이 치과 인레이 온레이 치과 충치 간접충전 인레이온레이 inlay onlay"], ["조절성 인공수정체 (다초점·난시교정 등)", "cataract-multifocal", "안과", "조절성 인공수정체 (다초점·난시교정 등) 치료재료/조절성 인공수정체 안과 백내장 인공수정체 다초점 난시 난시교정 렌즈 안과 조절성 인공수정체 백내장수술 수술 인공수정체렌즈 cataract iol multifocal"]];
   var REGIONS = [["서울", ["서울", "서울시", "서울특별시"]], ["부산", ["부산", "부산시", "부산광역시"]], ["대구", ["대구", "대구시", "대구광역시"]], ["인천", ["인천", "인천시", "인천광역시"]], ["대전", ["대전", "대전시", "대전광역시"]], ["울산", ["울산", "울산시", "울산광역시"]], ["세종", ["세종", "세종시", "세종특별자치시"]], ["경기", ["경기", "경기도"]], ["강원", ["강원", "강원도", "강원특별자치도"]], ["충북", ["충북", "충청북도"]], ["충남", ["충남", "충청남도"]], ["전북", ["전북", "전라북도", "전북특별자치도"]], ["전남광주", ["전남광주", "광주", "광주시", "전남", "전라남도", "전남광주시"]], ["경북", ["경북", "경상북도"]], ["경남", ["경남", "경상남도"]], ["제주", ["제주", "제주도", "제주특별자치도"]]];
   var VERIFY_URL = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000";
 
@@ -221,6 +221,36 @@
       return out;
     }
 
+    /* 검색 결과가 없을 때 보여 줄 관련 항목·대체 검색어 (2026-12-25, 9번) */
+    var SUGGEST_WORDS = ["허리 MRI", "요추 MRI", "지르코니아", "Zirconia", "임플란트", "도수치료", "MRI", "진단서"];
+    function bigrams(s) {
+      var b = Object.create(null);
+      for (var i = 0; i + 1 < s.length; i++) { var g = s.slice(i, i + 2); b[g] = (b[g] || 0) + 1; }
+      return b;
+    }
+    function suggestItems(query) {
+      var toks = String(query || "").toLowerCase().split(/\s+/).map(norm).filter(function (t) { return !!t; });
+      var out = [], seen = Object.create(null);
+      function add(r) { if (!r || has(seen, r.slug)) return; seen[r.slug] = 1; out.push(r); }
+      for (var t = 0; t < toks.length; t++) {
+        var hits = itemLookup(toks[t]);
+        for (var h = 0; h < hits.length && h < 2; h++) add(hits[h][1]);
+      }
+      if (out.length < 4) {
+        var qb = bigrams(toks.join(""));
+        var scored = [];
+        for (var i = 0; i < prep.length; i++) {
+          var kb = bigrams(prep[i].key + prep[i].nkey);
+          var score = 0;
+          for (var g in qb) if (has(qb, g) && has(kb, g)) score += qb[g];
+          if (score > 0) scored.push([score, i]);
+        }
+        scored.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+        for (var s = 0; s < scored.length && out.length < 4; s++) add(prep[scored[s][1]]);
+      }
+      return out.slice(0, 4);
+    }
+
     /* ── 그리기 ───────────────────────────────────────────── */
     function setActive(i) {
       active = i;
@@ -322,17 +352,63 @@
       if (!list.length) addNote("이 의료기관에서 조회할 수 있는 항목이 색인에 없습니다.");
       for (var j = 0; j < list.length; j++) addHospitalItemOpt(hdesc, list[j]);
     }
-    function renderEmpty() {
+    function renderEmpty(query) {
       var box = document.createElement("div");
       box.className = "ah-empty";
       var p = document.createElement("p");
       p.className = "ah-empty-t";
-      p.textContent = "검색 결과가 없습니다.";
+      p.textContent = "‘" + String(query || "").trim().slice(0, 30) + "’에 대한 검색 결과가 없습니다.";
       box.appendChild(p);
+      /* 관련 항목 — 검색어의 일부 토큰이나 글자가 겹치는 항목 (입력값은 화면 안에서만 쓴다). */
+      var sug = suggestItems(query);
+      if (sug.length) {
+        var gh = document.createElement("div");
+        gh.className = "ah-grp";
+        gh.textContent = "관련 항목";
+        box.appendChild(gh);
+        sug.forEach(function (r) {
+          var a = document.createElement("a");
+          a.className = "ah-opt ah-sug";
+          a.href = base + "items/" + r.slug + ".html";
+          var st = document.createElement("span");
+          st.className = "ah-opt-t";
+          st.textContent = r.name;
+          a.appendChild(st);
+          var sm = document.createElement("small");
+          sm.textContent = r.cat;
+          a.appendChild(sm);
+          wire(a, { kind: "suggest", slug: r.slug, name: r.name }, box);
+        });
+      }
+      var words = document.createElement("p");
+      words.className = "ah-words";
+      var wl = document.createElement("span");
+      wl.className = "ah-words-l";
+      wl.textContent = "이런 검색어로 찾아보세요";
+      words.appendChild(wl);
+      SUGGEST_WORDS.forEach(function (word) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "ah-word";
+        b.textContent = word;
+        b.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          q.value = word;
+          openHosp = null;
+          loadHosp();
+          render(word);
+          scheduleTrack();
+          q.focus();
+        });
+        words.appendChild(b);
+      });
+      box.appendChild(words);
       var ul = document.createElement("ul");
       ul.className = "ah-tips";
       ["항목명이나 지역명을 줄여서 입력해 보세요. 예: MRI, 인천",
        "띄어쓰기를 빼거나 이름 일부만 입력해 보세요. 예: 서울대병원, 엠알아이",
+       "한글·영문 표기 모두 찾습니다. 예: 지르코니아, Zirconia, 요추 MRI, lumbar",
        "병원별 신고 가격은 항목 페이지의 ‘병원별 신고 가격’에서도 확인할 수 있습니다."
       ].forEach(function (t) {
         var li = document.createElement("li");
@@ -383,7 +459,7 @@
           loadHosp();
           return;
         }
-        renderEmpty();
+        renderEmpty(v);
       } else {
         if (res.combo) {
           addGroup("비급여 항목 · " + res.regs.join(" · "));
@@ -450,6 +526,8 @@
                               : { slug: desc.slug, result_type: "item" };
       } else if (desc.kind === "hitem") {
         payload = { slug: desc.slug, sido: desc.sido, q: desc.q, result_type: "hospital" };
+      } else if (desc.kind === "suggest") {
+        payload = { slug: desc.slug, result_type: "suggest" };
       } else {
         return;
       }

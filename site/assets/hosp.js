@@ -1,15 +1,19 @@
-/* 진료비 지도 — 항목 페이지 '병원별 신고 가격' 카드 목록 (2026-12-20 4번 시안)
+/* 진료비 지도 — 항목 페이지 '병원별 신고 가격' 카드 목록 (2026-12-25 개선판)
    ─────────────────────────────────────────────────────────────
    페이지마다 <section id="hosp" data-hp-src="../data/hosp/{slug}.json"> 하나가 있고,
    이 스크립트는 그 항목의 JSON 한 개만 같은 사이트에서 fetch 해 카드를 그린다.
 
    원칙
-   · 시·도·종별·세부 항목·병원명 필터는 전부 브라우저 안에서만 동작한다.
+   · 시·도·시군구·종별·세부 항목·병원명 필터는 전부 브라우저 안에서만 동작한다.
      입력한 병원명은 서버로 보내지 않고, 주소(URL)에도 쓰지 않는다(GA4로도 가지 않는다).
+   · 한 의료기관(요양기관 식별코드 ykiho = JSON hosp 배열의 한 행)은 카드 1개다.
+     재료·세부 항목(코드)이 여러 개인 병원은 카드 안에 항목별 신고 가격을 모두 표시한다.
+     원자료의 신고 건수(rows)는 그대로 유지한다.
    · 순서는 서버가 정한 중립 순서(시·도 → 시군구 → 병원명 가나다순)를 그대로 쓴다.
      가격순 정렬·추천·최저가 강조·별점·배지가 없다.
    · 데이터에서 온 문자열은 textContent 로만 넣는다(HTML 문자열 조립 없음).
-   · 처음 30건만 그리고 '더 보기'를 누를 때마다 30건씩 덧붙인다.
+   · 처음 30곳(카드)만 그리고 '더 보기'를 누를 때마다 30곳씩 덧붙인다.
+   · 홈페이지 링크는 주소 경로로 '병원 공식 홈페이지 / 비급여 고지 페이지 / 심평원 공개 정보'를 구분해 표시한다.
    JSON 구조는 scripts/build_hosp.py 머리말 참고. */
 (function () {
   "use strict";
@@ -24,6 +28,7 @@
   var listEl = document.getElementById("hp-rows");
   var moreBtn = document.getElementById("hp-more");
   var sidoSel = document.getElementById("hp-sido");
+  var sgguSel = document.getElementById("hp-sggu");
   var clSel = document.getElementById("hp-cl");
   var codeSel = document.getElementById("hp-code");
   var qInput = document.getElementById("hp-q");
@@ -48,9 +53,12 @@
   }
   var D = null;
   var multi = false;
-  var matched = [];
+  var matched = [];          // [{hi, rows:[row,...]}] — 병원 1곳당 1개 묶음
+  var matchedRows = 0;
+  var totalGroups = 0;
   var shown = 0;
   var timer = null;
+  var sgguPairs = [];        // [{si, gi}] — 데이터에 있는 (시·도, 시군구) 쌍
   // 통합 검색에서 온 병원명은 이름이 정확히 같은 기관만 보여 준다(부분 일치로 다른 병원이 섞이지 않게).
   var exactQ = null;
 
@@ -75,6 +83,29 @@
   // 홈페이지 주소는 build_hosp.py 에서 이미 http/https 만 남겼고, 화면에서도 한 번 더 확인한다.
   function safeUrl(u) {
     return (typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u)) ? u : null;
+  }
+
+  /* 홈페이지 링크 구분(2026-12-25) — 심평원 원자료에 등록된 주소를 주소 경로로만 나눈다.
+     · 병원 공식 홈페이지 : 병원 도메인의 일반 홈페이지
+     · 비급여 고지 페이지 : 병원 도메인 또는 심평원의 비급여 진료비 고지 화면(npay·nonpay·uninsured 등 경로)
+     · 심평원 공개 정보   : 심평원(hira.or.kr)의 그 밖의 공개 정보 화면 */
+  var LINK_HOME = { cls: "hp-site hp-site--home", short: "홈페이지", title: "병원 공식 홈페이지" };
+  var LINK_NONPAY = { cls: "hp-site hp-site--nonpay", short: "비급여 고지", title: "비급여 고지 페이지" };
+  var LINK_HIRA = { cls: "hp-site hp-site--hira", short: "심평원 정보", title: "심평원 공개 정보 페이지" };
+  function linkKind(url) {
+    var m = /^https?:\/\/([^\/?#]+)([^?#]*)/i.exec(url || "");
+    if (!m) return LINK_HOME;
+    var host = m[1].toLowerCase();
+    var path = m[2].toLowerCase();
+    var hira = host === "hira.or.kr" || host.slice(-12) === ".hira.or.kr";
+    if (hira) {
+      if (/npay|nonpay|non_pay/.test(path)) return LINK_NONPAY;
+      return LINK_HIRA;
+    }
+    var full = path;
+    try { full = decodeURIComponent(path); } catch (e) {}
+    if (/npay|non_?pay|nonpayment|uninsured|self.?pay|비급여|진료비/.test(full)) return LINK_NONPAY;
+    return LINK_HOME;
   }
 
   // 병원명 검색은 공백을 무시하고 소문자로 맞춘다("서울대 병원" → "서울대학교병원" 검색됨).
@@ -112,12 +143,18 @@
   // 표시용 지역 이름. 심평원 원자료의 시군구 이름은 '부산동래구·인천강화군·세종시'처럼
   // 시·도 이름을 앞에 달고 오는 경우가 있어, 시·도와 겹치지 않게 한 번만 보여 준다.
   // (원자료 값은 JSON에 그대로 두고 화면에서만 다듬는다.)
+  function sgguShort(si, gi) {
+    var sido = D.sido[si];
+    var sg = D.sggu[gi];
+    if (sg === sido || sg === sido + "시") return sg;
+    if (sg.indexOf(sido) === 0) return sg.slice(sido.length);
+    return sg;
+  }
   function regionText(h) {
     var sido = D.sido[h[1]];
-    var sggu = D.sggu[h[2]];
-    if (sggu === sido || sggu === sido + "시") return sido;
-    if (sggu.indexOf(sido) === 0) return sido + " " + sggu.slice(sido.length);
-    return sido + " " + sggu;
+    var short = sgguShort(h[1], h[2]);
+    if (short === sido || short === sido + "시") return sido;
+    return sido + " " + short;
   }
 
   function mk(tag, cls, text) {
@@ -127,11 +164,39 @@
     return e;
   }
 
-  function buildCard(r) {
-    var h = D.hosp[r[0]];
+  function priceNode(r) {
+    if (!(r[2] > 0)) {
+      var b0 = mk("b", "num hp-check", "병원 확인 필요");
+      b0.title = "0원으로 신고된 값이 포함되어 있어 병원에 직접 확인이 필요합니다.";
+      return b0;
+    }
+    return mk("b", "num", priceText(r[2], r[3]));
+  }
+
+  function capWarnNode(r) {
+    if (!(capVal > 0 && r[3] > capVal)) return null;
+    var warn = mk("div", "hp-cap-warn");
+    var whead = mk("div", "hp-cap-warn-head");
+    var badge = mk("span", "cap-badge", capBadge);
+    badge.title = capBadgeTitle;
+    whead.appendChild(badge);
+    whead.appendChild(mk("span", "hp-cap-warn-lbl", "고시 상한 초과"));
+    warn.appendChild(whead);
+    var lineTxt = r[2] > capVal
+      ? "신고 최저가와 최고가 모두 고시 상한 " + won(capVal) + "을 초과"
+      : "신고 최고가 " + won(r[3]) + "이 고시 상한 " + won(capVal) + "을 초과";
+    warn.appendChild(mk("p", "hp-cap-line", lineTxt));
+    warn.appendChild(mk("p", "hp-cap-text", capNotice));
+    return warn;
+  }
+
+  /* 카드 1개 = 의료기관 1곳(ykiho). 재료·세부 항목이 여러 개면 카드 안에 모두 나열한다. */
+  function buildCard(g) {
+    var h = D.hosp[g.hi];
+    var rows = g.rows;
     var card = mk("article", "hp-card");
 
-    // 병원명(카드 제목) + 종별 태그 + 홈페이지 링크(주소가 유효할 때만)
+    // 병원명(카드 제목) + 종별 태그 + 홈페이지 링크(구분 표시)
     var top = mk("div", "hp-card-top");
     var nm = mk("h3", "hp-name");
     nm.appendChild(mk("span", "hp-name-t", h[0]));
@@ -139,68 +204,107 @@
     top.appendChild(mk("span", "hp-tag", D.cl[h[3]]));
     var url = safeUrl(h[4]);
     if (url) {
-      var a = mk("a", "hp-site", "홈페이지");
+      var kind = linkKind(url);
+      var a = mk("a", kind.cls, kind.short);
       a.href = url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.setAttribute("aria-label", h[0] + " 홈페이지 (새 창)");
+      a.title = kind.title;
+      a.setAttribute("aria-label", h[0] + " " + kind.title + " (새 창)");
       top.appendChild(a);
     }
     card.appendChild(top);
 
+    var adts = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (adts.indexOf(rows[i][4]) < 0) adts.push(rows[i][4]);
+    }
+    adts.sort();
     var meta = mk("div", "hp-card-meta");
     meta.appendChild(mk("span", "hp-region", regionText(h)));
-    meta.appendChild(mk("span", "hp-adt", "적용일 " + r[4]));
+    meta.appendChild(mk("span", "hp-adt", adts.length <= 1
+      ? "적용일 " + (adts[0] || "")
+      : "적용일 " + adts[0] + " ~ " + adts[adts.length - 1]));
+    if (rows.length > 1) meta.appendChild(mk("span", "hp-cnt", "세부 항목 " + rows.length + "개"));
     card.appendChild(meta);
 
-    if (multi) {
-      var c = D.codes[r[1]] || ["", "", ""];
-      var code = mk("p", "hp-card-code", "세부 항목 · " + c[1]);
-      code.title = c[2] + " (" + c[0] + ")";
-      card.appendChild(code);
+    if (rows.length === 1 && !multi) {
+      var r = rows[0];
+      var price = mk("div", "hp-card-price");
+      price.appendChild(mk("span", "hp-price-lbl", "신고 가격"));
+      price.appendChild(priceNode(r));
+      card.appendChild(price);
+      var cw0 = capWarnNode(r);
+      if (cw0) card.appendChild(cw0);
+      return card;
     }
 
-    var price = mk("div", "hp-card-price");
-    price.appendChild(mk("span", "hp-price-lbl", "신고 가격"));
-    var b;
-    if (!(r[2] > 0)) {
-      b = mk("b", "num hp-check", "병원 확인 필요");
-      b.title = "0원으로 신고된 값이 포함되어 있어 병원에 직접 확인이 필요합니다.";
-    } else {
-      b = mk("b", "num", priceText(r[2], r[3]));
+    var prices = mk("div", "hp-prices");
+    for (var j = 0; j < rows.length; j++) {
+      var rj = rows[j];
+      var c = D.codes[rj[1]] || ["", "", ""];
+      var prow = mk("div", "hp-prow");
+      var code = mk("span", "hp-pcode", "세부 항목 · " + c[1]);
+      code.title = c[2] + " (" + c[0] + ")";
+      prow.appendChild(code);
+      prow.appendChild(priceNode(rj));
+      prices.appendChild(prow);
+      var cw = capWarnNode(rj);
+      if (cw) prices.appendChild(cw);
     }
-    price.appendChild(b);
-    card.appendChild(price);
-    if (capVal > 0 && r[3] > capVal) {
-      var warn = mk("div", "hp-cap-warn");
-      var whead = mk("div", "hp-cap-warn-head");
-      var badge = mk("span", "cap-badge", capBadge);
-      badge.title = capBadgeTitle;
-      whead.appendChild(badge);
-      whead.appendChild(mk("span", "hp-cap-warn-lbl", "고시 상한 초과"));
-      warn.appendChild(whead);
-      var lineTxt = r[2] > capVal
-        ? "신고 최저가와 최고가 모두 고시 상한 " + won(capVal) + "을 초과"
-        : "신고 최고가 " + won(r[3]) + "이 고시 상한 " + won(capVal) + "을 초과";
-      warn.appendChild(mk("p", "hp-cap-line", lineTxt));
-      warn.appendChild(mk("p", "hp-cap-text", capNotice));
-      card.appendChild(warn);
-    }
+    card.appendChild(prices);
     return card;
+  }
+
+  /* 시군구 선택지 — 고른 시·도의 시군구만, 시·도를 안 고르면 전체 쌍을 보여 준다. */
+  function fillSggu() {
+    if (!sgguSel) return;
+    var sido = sidoSel ? sidoSel.value : "";
+    var prev = sgguSel.value;
+    var seen = Object.create(null);
+    var list = [];
+    for (var i = 0; i < sgguPairs.length; i++) {
+      var p = sgguPairs[i];
+      if (sido && D.sido[p.si] !== sido) continue;
+      if (seen[p.gi]) continue;
+      seen[p.gi] = 1;
+      list.push(p);
+    }
+    list.sort(function (a, b) { return a.gi - b.gi; });
+    sgguSel.textContent = "";
+    var all = document.createElement("option");
+    all.value = "";
+    all.textContent = "전체";
+    sgguSel.appendChild(all);
+    for (var k = 0; k < list.length; k++) {
+      var pp = list[k];
+      var o = document.createElement("option");
+      o.value = String(pp.gi);
+      o.textContent = sido ? sgguShort(pp.si, pp.gi) : D.sido[pp.si] + " " + sgguShort(pp.si, pp.gi);
+      sgguSel.appendChild(o);
+    }
+    sgguSel.value = optionValue(sgguSel, prev) ? prev : "";
+    var pill = sgguSel.parentNode;
+    if (pill && pill.classList && pill.classList.contains("hp-pill")) {
+      pill.hidden = list.length === 0;
+    }
   }
 
   function filterRows() {
     var sido = sidoSel ? sidoSel.value : "";
+    var sggu = sgguSel ? sgguSel.value : "";
     var cl = clSel ? clSel.value : "";
     var code = (multi && codeSel) ? codeSel.value : "";
     var q = qInput ? normName(qInput.value) : "";
     var codeIdx = code === "" ? -1 : Number(code);
+    var sgguIdx = sggu === "" ? -1 : Number(sggu);
     var out = [];
     var rows = D.rows;
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var h = D.hosp[r[0]];
       if (sido && D.sido[h[1]] !== sido) continue;
+      if (sgguIdx >= 0 && h[2] !== sgguIdx) continue;
       if (cl && D.cl[h[3]] !== cl) continue;
       if (codeIdx >= 0 && r[1] !== codeIdx) continue;
       if (q && normName(h[0]).indexOf(q) === -1) continue;
@@ -210,29 +314,49 @@
     return out;
   }
 
+  /* 같은 병원(같은 hospIdx)의 행을 카드 하나로 묶는다. 순서는 원래의 중립 순서를 유지한다. */
+  function groupRows(rows) {
+    var out = [];
+    var where = Object.create(null);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var hi = r[0];
+      if (where[hi] === undefined) {
+        where[hi] = out.length;
+        out.push({ hi: hi, rows: [r] });
+      } else {
+        out[where[hi]].rows.push(r);
+      }
+    }
+    return out;
+  }
+
   function anyFilter() {
-    return !!((sidoSel && sidoSel.value) || (clSel && clSel.value) ||
+    return !!((sidoSel && sidoSel.value) || (sgguSel && sgguSel.value) || (clSel && clSel.value) ||
               (multi && codeSel && codeSel.value) || (qInput && qInput.value.trim()));
   }
 
   function updateStatus() {
-    var total = D.rows.length;
     var m = matched.length;
     if (m === 0) {
       statusEl.textContent = "조건에 맞는 병원이 없습니다. 검색어나 필터를 바꿔 보세요.";
-    } else if (m === total) {
-      statusEl.textContent = "전체 " + fmt.format(total) + "건 중 " + fmt.format(shown) + "건 표시";
+    } else if (!anyFilter()) {
+      statusEl.textContent = "전체 병원 " + fmt.format(totalGroups) + "곳 · 신고 " + fmt.format(D.rows.length) +
+        "건 중 " + fmt.format(shown) + "곳 표시";
     } else {
-      statusEl.textContent = "조건에 맞는 " + fmt.format(m) + "건 중 " + fmt.format(shown) + "건 표시";
+      statusEl.textContent = "조건에 맞는 병원 " + fmt.format(m) + "곳 · 신고 " + fmt.format(matchedRows) +
+        "건 중 " + fmt.format(shown) + "곳 표시";
     }
     if (resetBtn) resetBtn.disabled = !anyFilter();
     moreBtn.hidden = shown >= m || m === 0;
-    if (!moreBtn.hidden) moreBtn.textContent = "더 보기 (남은 " + fmt.format(m - shown) + "건)";
+    if (!moreBtn.hidden) moreBtn.textContent = "더 보기 (남은 " + fmt.format(m - shown) + "곳)";
   }
 
   function render(reset) {
     if (reset) {
-      matched = filterRows();
+      matched = groupRows(filterRows());
+      matchedRows = 0;
+      for (var x = 0; x < matched.length; x++) matchedRows += matched[x].rows.length;
       shown = 0;
       listEl.textContent = "";
       if (matched.length === 0) {
@@ -276,11 +400,26 @@
       var codePill = section.querySelector(".hp-pill--code");
       if (codePill) codePill.hidden = true;
     }
+    // 병원(카드) 수와 (시·도, 시군구) 쌍 — 신고 행이 있는 병원만 센다.
+    var seenHi = Object.create(null);
+    var seenPair = Object.create(null);
+    totalGroups = 0;
+    sgguPairs = [];
+    for (var i = 0; i < D.rows.length; i++) {
+      var hi = D.rows[i][0];
+      if (!seenHi[hi]) { seenHi[hi] = 1; totalGroups++; }
+      var h = D.hosp[hi];
+      var key = h[1] + ":" + h[2];
+      if (!seenPair[key]) {
+        seenPair[key] = 1;
+        sgguPairs.push({ si: h[1], gi: h[2] });
+      }
+    }
     // 통합 검색에서 온 조건을 한 번만 적용한다(지역: 시·도 필터, 병원: 병원명 필터).
     var handed = takeHandoff(typeof D.slug === "string" ? D.slug : "");
     /* P3-01 A2: 검색 결과 클릭으로 넘어온 경우, 이동 직전에 보내지 못한 np_search_click 을
        도착 페이지에서 1회 보낸다. 담는 값은 enum result_type 뿐이다(검색어·병원명 없음). */
-    if (handed && (handed.result_type === "item" || handed.result_type === "combo" || handed.result_type === "hospital")) {
+    if (handed && (handed.result_type === "item" || handed.result_type === "combo" || handed.result_type === "hospital" || handed.result_type === "suggest")) {
       trackEvt("np_search_click", { result_type: handed.result_type, source: "header" });
     }
     var applied = [], missed = [];
@@ -299,6 +438,7 @@
         applied.push("병원명 " + qInput.value);
       }
     }
+    fillSggu();
     render(true);
     if (applied.length) {
       handoffNote("검색에서 고른 조건을 적용했습니다 — " + applied.join(" · ") +
@@ -320,7 +460,15 @@
     }
   }
 
-  if (sidoSel) sidoSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "sido" }); render(true); });
+  if (sidoSel) sidoSel.addEventListener("change", function () {
+    fillSggu();
+    trackEvt("np_hospital_filter", { facet: "sido" });
+    render(true);
+  });
+  if (sgguSel) sgguSel.addEventListener("change", function () {
+    trackEvt("np_hospital_filter", { facet: "sggu" });
+    render(true);
+  });
   if (clSel) clSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "cl" }); render(true); });
   if (codeSel) codeSel.addEventListener("change", function () { trackEvt("np_hospital_filter", { facet: "code" }); render(true); });
   if (qInput) {
@@ -342,10 +490,12 @@
     resetBtn.disabled = true;
     resetBtn.addEventListener("click", function () {
       if (sidoSel) sidoSel.value = "";
+      if (sgguSel) sgguSel.value = "";
       if (clSel) clSel.value = "";
       if (codeSel) codeSel.value = "";
       if (qInput) qInput.value = "";
       exactQ = null;
+      fillSggu();
       render(true);
       trackEvt("np_hospital_filter", { facet: "reset" });
     });

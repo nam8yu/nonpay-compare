@@ -84,6 +84,20 @@
   /* P0-01 보건복지부 고시 상한 — data/caps.js 의 window.NP_CAPS.
      판정은 엄격한 초과(>)만 사용한다. 상한과 같은 금액(== cap)은 경고하지 않는다. */
   var CAPS = (window.NP_CAPS && typeof window.NP_CAPS === "object") ? window.NP_CAPS : null;
+
+  /* 시·도별 신고 의료기관 수 — data/region_counts.js 의 window.NP_SIDO_COUNTS.
+     병원별 슬림 JSON 의 hosp 배열(ykiho 당 1행)을 시·도별로 센 수다(빌드가 매번 계산).
+     의료기관이 3곳 이하인 지역은 ‘표본 적음’으로 표시한다. */
+  var SIDO_COUNTS = (window.NP_SIDO_COUNTS && typeof window.NP_SIDO_COUNTS === "object") ? window.NP_SIDO_COUNTS : null;
+  var SMALL_SAMPLE_MAX = 3;
+  function regionCount(it, sido) {
+    if (!SIDO_COUNTS || !SIDO_COUNTS.items) return null;
+    var rec = own(SIDO_COUNTS.items, it.slug || it.id);
+    if (!rec) return null;
+    var v = own(rec, sido);
+    if (!v || !v.length) return null;
+    return { hospitals: v[0], rows: v[1] };
+  }
   function capFor(it) {
     if (!CAPS || !CAPS.items || !it) return null;
     var key = it.slug || it.id;
@@ -213,8 +227,11 @@
     stamp: $("#stamp"), count: $("#item-count"), sdCount: $("#sido-count"),
     hospCount: $("#hosp-count"), rowCount: $("#row-count"),
     stdDates: $("#std-dates"), adtRange: $("#adt-range"), collectedDate: $("#collected-date"),
-    hospLink: $("#ql-hosp"), hospLinkItem: $("#ql-hosp-item"), searchLink: $("#ql-search")
+    hospLink: $("#ql-hosp"), hospLinkItem: $("#ql-hosp-item")
   };
+
+  /* 홈 상단 주요 기능 타일 4개의 이용 기록 — 타일 id → enum. 값은 상수 표에서만 온다. */
+  var FT_ROUTE = { "ql-hosp": "hosp", "ft-region": "region", "ft-tcc": "tcc", "ft-credit": "credit" };
 
   var DATA, items = Object.create(null), sidos = [];
   var state = { item: "", sido: "", quote: null, variant: null, handoff: false };
@@ -486,13 +503,14 @@
       if (el.quote) { el.quote.value = ""; el.quote.focus(); }
       renderQuote();
     });
-    /* 주요 기능 바로가기 — 통합 검색으로 포커스 이동(주소에 해시를 남기지 않는다). */
-    el.searchLink && el.searchLink.addEventListener("click", function (e) {
-      var q = document.getElementById("site-q");
-      if (!q) return;
-      e.preventDefault();
-      q.focus();
-      try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (err) { window.scrollTo(0, 0); }
+    /* 홈 상단 주요 기능 타일(병원별 신고 가격 조회·지역별 비교·총비용 계산기·세액공제 계산기) 이용 기록.
+       어느 타일인지는 상수 enum(np_route)만 보낸다. 검색어·병원명·금액은 보내지 않는다. */
+    var ftBox = document.querySelector(".feature-tiles");
+    ftBox && ftBox.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a.ft") : null;
+      if (!a) return;
+      var route = own(FT_ROUTE, a.id) || "other";
+      track("np_quick_access", { place: "home_tile", np_route: route });
     });
     el.quoteOut && el.quoteOut.addEventListener("click", function (e) {
       var vb = e.target.closest("[data-variant]");
@@ -546,9 +564,10 @@
     var rt = document.getElementById("region-title");
     if (rt) rt.textContent = vari ? "시·도별 대표값" : "시·도별 중간값";
     var rs = document.getElementById("region-sub");
+    var cntSentence = " 지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, " + SMALL_SAMPLE_MAX + "곳 이하는 ‘표본 적음’으로 표시합니다.";
     if (rs) rs.textContent = vari
-      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 대표값 대비 차이입니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 씁니다."
-      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다.";
+      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 대표값 대비 차이입니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 쓰며, 재료·백신·제품·렌즈별 전국 중간값과는 다른 값입니다." + cntSentence
+      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다." + cntSentence;
     var ct = document.getElementById("cl-title");
     if (ct) ct.textContent = vari ? "병원 종별 대표값" : "병원 종별 중간값";
     var cs = document.getElementById("cl-sub");
@@ -637,13 +656,17 @@
       '<span class="hint">' + esc(hint || "") + "</span></div>";
   }
 
-  function regionRowHtml(r, s, max, natWord) {
+  function regionRowHtml(r, s, max, natWord, c) {
     var d = s.median ? ((r.median - s.median) / s.median) * 100 : null;
     var on = r.sido === state.sido;
     var tip = (natWord || "전국 중간값") + " 대비 " + pct(d);
-    return '<button type="button" class="srow' + (on ? " on" : "") + '" data-sido="' + esc(r.sido) +
-      '" aria-pressed="' + (on ? "true" : "false") + '" title="' + esc(tip) + '" aria-label="' + esc(r.sido + " " + tip) + '">' +
-      '<span class="sname">' + esc(r.sido) + "</span>" +
+    var small = !!(c && c.hospitals > 0 && c.hospitals <= SMALL_SAMPLE_MAX);
+    var fullTip = tip + (c ? " · 신고 의료기관 " + c.hospitals + "곳 · 신고 " + c.rows + "건" + (small ? " · 표본 적음(" + SMALL_SAMPLE_MAX + "곳 이하)" : "") : "");
+    var cnt = c ? '<span class="scount">' + c.hospitals.toLocaleString("ko-KR") + "곳" +
+      (small ? '<span class="ss-badge">표본 적음</span>' : "") + "</span>" : "";
+    return '<button type="button" class="srow' + (on ? " on" : "") + (small ? " is-small" : "") + '" data-sido="' + esc(r.sido) +
+      '" aria-pressed="' + (on ? "true" : "false") + '" title="' + esc(fullTip) + '" aria-label="' + esc(r.sido + " " + fullTip) + '">' +
+      '<span class="sname"><span class="sname-t">' + esc(r.sido) + "</span>" + cnt + "</span>" +
       '<span class="sbar"><i style="width:' + Math.max(3, (r.median / max) * 100).toFixed(1) + '%"></i></span>' +
       '<span class="sval">' + money(r.median) + "</span>" +
       '<span class="sdelta ' + deltaClass(d) + '">' + pct(d) + "</span>" +
@@ -670,7 +693,7 @@
     var list = regionExpanded ? rows : visible;
 
     var natWord = isVariant(it) ? "전국 대표값" : "전국 중간값";
-    el.region.innerHTML = list.map(function (r) { return regionRowHtml(r, s, max, natWord); }).join("");
+    el.region.innerHTML = list.map(function (r) { return regionRowHtml(r, s, max, natWord, regionCount(it, r.sido)); }).join("");
 
     var hiddenCount = rows.length - visible.length;
     if (el.regionToggle && rows.length > TOP_REGIONS && hiddenCount > 0) {
@@ -695,6 +718,22 @@
       }
       if (missing.length) {
         parts.push("표시되지 않은 지역: " + missing.join(", "));
+      }
+      parts.push("지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, " + SMALL_SAMPLE_MAX + "곳 이하는 ‘표본 적음’으로 표시합니다.");
+      var smallSidos = rows.filter(function (r) {
+        var c = regionCount(it, r.sido);
+        return !!(c && c.hospitals > 0 && c.hospitals <= SMALL_SAMPLE_MAX);
+      });
+      if (smallSidos.length) {
+        parts.push("이 항목의 ‘표본 적음’ 지역: " + smallSidos.map(function (r) {
+          return r.sido + " " + regionCount(it, r.sido).hospitals + "곳";
+        }).join(", ") + ".");
+      }
+      if (isVariant(it)) {
+        var vkind = own(VAR_KIND, it.id) || "제품·재료";
+        var vs = (it.variants || []).slice(0, 3).map(function (v) { return v.name + " " + money(v.median); }).join(" · ");
+        parts.push("이 항목은 코드가 여러 개라 ‘시·도 대표값’은 그 지역에서 공개된 코드별 중간값의 중앙값입니다. " + vkind +
+          "별 전국 중간값(" + vs + ((it.variants || []).length > 3 ? " 등 " + it.variants.length + "개" : "") + ")과는 계산 범위가 다릅니다.");
       }
       parts.push(state.sido
         ? state.sido + josaEul(state.sido) + " 기준으로 요약과 신고 가격 기준선 비교가 바뀌었습니다. 다시 누르면 전국 기준으로 돌아갑니다."

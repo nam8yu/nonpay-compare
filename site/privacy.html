@@ -79,7 +79,7 @@ gtag('config', 'G-460PKM71KB');
     </div>
 
     <div class="prose">
-      <p class="meta-line">최초 시행 2026년 12월 2일 · 개정 2026년 12월 23일</p>
+      <p class="meta-line">최초 시행 2026년 12월 2일 · 개정 2026년 12월 25일</p>
 
       <h2>1. 수집하는 개인정보 항목</h2>
       <div class="table-wrap">
@@ -142,15 +142,19 @@ gtag('config', 'G-460PKM71KB');
       </p>
       <p>
         사이트는 기능 이용 현황을 파악하기 위해 검색 결과 유형·출처·이용 지점 같은 구분값(enum) 중심의 이벤트를 GA4로 전송하며,
-        검색어·병원명·견적 금액·입력한 금액은 전송하지 않습니다. 실제로 보내는 이벤트는 다음 15종입니다 —
+        검색어·병원명·견적 금액·입력한 금액은 전송하지 않습니다. 실제로 보내는 이벤트는 다음 17종입니다 —
         통합 검색: <code>np_search_use</code>, <code>np_search_click</code>, <code>np_search_empty</code>;
         견적 비교: <code>quote_compare_start</code>, <code>quote_compare_result</code>, <code>result_copy</code>, <code>outbound_hira</code>;
         홈 항목·지역 선택: <code>hospital_list_filter</code>;
         병원별 신고 가격 목록: <code>np_hospital_filter</code>, <code>np_hospital_more</code>;
         계산기: <code>tool_calc_complete</code>;
         비용 확인 단계 패널: <code>np_step_open</code>, <code>np_step_click</code>;
-        체크리스트 복사·관련 가이드 이동: <code>np_checklist_copy</code>, <code>np_guide_click</code>.
+        체크리스트 복사·관련 가이드 이동: <code>np_checklist_copy</code>, <code>np_guide_click</code>;
+        홈 상단 주요 기능 타일·견적 결과 활용: <code>np_quick_access</code>, <code>np_quote_tool</code>.
       </p>
+      <p>
+        병원별 신고 가격의 시군구 선택, 병원 견적 A/B 비교 계산기, 견적 결과 복사·인쇄, 통합 검색의 추천 검색어 표시도
+        모두 브라우저 안에서만 동작하며, 입력한 금액·병원명·재료명을 서버나 외부로 보내지 않습니다.
       <p>
         이벤트와 함께 보내는 값은 결과 유형·출처·도구 이름·단계·경로·필터 종류·노출 위치 같은 구분값(enum)뿐이며,
         통합 검색에서 고른 조건(지역·병원명)을 다음 페이지로 넘길 때 쓰는 <code>sessionStorage</code> 값도 분석 도구로는 보내지 않습니다.
@@ -223,6 +227,7 @@ gtag('config', 'G-460PKM71KB');
             <tr><th scope="col">개정일</th><th scope="col">주요 변경</th></tr>
           </thead>
           <tbody>
+            <tr><td style="white-space:nowrap">2026-12-25</td><td>홈 상단 주요 기능 바로가기(<code>np_quick_access</code>)와 병원 견적 A/B 비교·결과 복사·인쇄(<code>np_quote_tool</code>) 이용 이벤트 2종을 추가해 GA4 기능 이벤트 목록을 17종으로 갱신. 병원별 신고 가격의 시군구 필터·병원 1곳당 카드 1개 표시(세부 항목별 가격), 병원 홈페이지 링크 유형(병원 공식 홈페이지·비급여 고지 페이지·심평원 공개 정보) 구분, 견적 A/B 비교 계산기와 결과 복사·인쇄·상담 체크리스트 연결, 통합 검색의 한·영 표기·띄어쓰기 대응과 추천 검색어 안내가 모두 브라우저 안에서만 동작하고 입력한 금액·병원명을 전송하지 않는다는 내용 보완.</td></tr>
             <tr><td style="white-space:nowrap">2026-12-23</td><td>Cloudflare Web Analytics 비콘·Cloudflare CDN·이메일 난독화, 통합 검색 조건의 <code>sessionStorage</code> 임시 전달, GA4 기능 이벤트 구분값 기재 — 기능 이벤트 목록을 실제 전송하는 15종과 일치시키고 자동 ‘page_view’·‘scroll’ 안내 추가. 광고 문구를 현재 상태(현재 광고 없음, 승인 후 게재 가능)로 정리. 애드센스 공식 ‘필수 콘텐츠’에 맞춰 Google과 그 파트너의 광고 쿠키 사용(이 사이트 및 인터넷상의 다른 사이트 방문 기록), 제3자 공급업체의 쿠키 삽입·읽기와 웹 비콘·IP 주소 수집 고지, <code>policies.google.com/technologies/partner-sites</code> 안내 링크, <code>doubleclick.net</code> 등 Google 도메인 광고 쿠키 안내를 추가하고 개인정보 보호책임자 표기를 보완.</td></tr>
             <tr><td style="white-space:nowrap">2026-12-19</td><td>병원별 신고 가격 표의 병원명 검색어·필터가 서버로 전송·저장되지 않고 주소(URL)에도 남지 않는다는 내용 추가.</td></tr>
             <tr><td style="white-space:nowrap">2026-12-18</td><td>검색 조건이 주소(URL)에 표시되어 Google Analytics 4에 방문 페이지 주소의 일부로 수집될 수 있다는 내용 보완(제1항).</td></tr>

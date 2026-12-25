@@ -219,12 +219,40 @@ def summary_html(item: dict, sidos: list[str]) -> str:
     ])
 
 
-def _region_row(r: dict, s: dict, max_median: int, nat_word: str = "전국 중간값") -> str:
+SMALL_SAMPLE_MAX = 3
+_SIDO_COUNTS_CACHE: dict | None = None
+
+
+def load_sido_counts() -> dict:
+    """data/hosp_manifest.json 의 항목별 시·도 신고 의료기관 수(hospitals)·신고 건수(rows).
+    app.js 는 data/region_counts.js 에서 같은 값을 읽는다(빌드가 manifest 로 만든다)."""
+    global _SIDO_COUNTS_CACHE
+    if _SIDO_COUNTS_CACHE is None:
+        manifest = json.loads(HOSP_MANIFEST_PATH.read_text(encoding="utf-8")) or {}
+        _SIDO_COUNTS_CACHE = {slug: (m.get("sido_counts") or {})
+                              for slug, m in (manifest.get("items") or {}).items()}
+    return _SIDO_COUNTS_CACHE
+
+
+def _region_count(item: dict, sido: str) -> dict | None:
+    c = (load_sido_counts().get(item.get("slug") or item["id"]) or {}).get(sido)
+    if not c:
+        return None
+    return {"hospitals": int(c.get("hospitals") or 0), "rows": int(c.get("rows") or 0)}
+
+
+def _region_row(r: dict, s: dict, max_median: int, nat_word: str = "전국 중간값",
+                 c: dict | None = None) -> str:
     d = ((r["median"] - s["median"]) / s["median"] * 100) if s.get("median") else None
     tip = f"{nat_word} 대비 {pct(d)}"
-    return ('<button type="button" class="srow" data-sido="' + esc(r["sido"]) +
-            '" aria-pressed="false" title="' + esc(tip) + '" aria-label="' + esc(r["sido"] + " " + tip) + '">' +
-            '<span class="sname">' + esc(r["sido"]) + "</span>" +
+    small = bool(c and c["hospitals"] > 0 and c["hospitals"] <= SMALL_SAMPLE_MAX)
+    full_tip = tip + (f" · 신고 의료기관 {c['hospitals']}곳 · 신고 {c['rows']}건"
+                      + (f" · 표본 적음({SMALL_SAMPLE_MAX}곳 이하)" if small else "") if c else "")
+    cnt = (f'<span class="scount">{c["hospitals"]:,}곳'
+           + (f'<span class="ss-badge">표본 적음</span>' if small else "") + "</span>") if c else ""
+    return ('<button type="button" class="srow' + (" is-small" if small else "") + '" data-sido="' + esc(r["sido"]) +
+            '" aria-pressed="false" title="' + esc(full_tip) + '" aria-label="' + esc(r["sido"] + " " + full_tip) + '">' +
+            '<span class="sname"><span class="sname-t">' + esc(r["sido"]) + "</span>" + cnt + "</span>" +
             '<span class="sbar"><i style="width:' +
             f"{max(3, r['median'] / max_median * 100):.1f}" + '%"></i></span>' +
             '<span class="sval">' + money(r["median"]) + "</span>" +
@@ -239,7 +267,8 @@ def region_html(item: dict) -> str:
         return '<p class="plain">이 항목은 지역별 통계가 없습니다.</p>'
     max_median = max(r["median"] for r in rows)
     nat_word = "전국 대표값" if is_variant(item) else "전국 중간값"
-    return "".join(_region_row(r, s, max_median, nat_word) for r in rows[:TOP_REGIONS])
+    return "".join(_region_row(r, s, max_median, nat_word, _region_count(item, r["sido"]))
+                   for r in rows[:TOP_REGIONS])
 
 
 def region_note_html(item: dict, sidos: list[str]) -> str:
@@ -255,6 +284,20 @@ def region_note_html(item: dict, sidos: list[str]) -> str:
     missing = [name for name in sidos if name not in {r["sido"] for r in rows}]
     if missing:
         parts.append("표시되지 않은 지역: " + ", ".join(missing))
+    parts.append(f"지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, "
+                 f"{SMALL_SAMPLE_MAX}곳 이하는 ‘표본 적음’으로 표시합니다.")
+    small = [(r["sido"], _region_count(item, r["sido"])["hospitals"]) for r in rows
+             if (_region_count(item, r["sido"]) or {}).get("hospitals", 0) and
+             (_region_count(item, r["sido"]) or {}).get("hospitals", 0) <= SMALL_SAMPLE_MAX]
+    if small:
+        parts.append("이 항목의 ‘표본 적음’ 지역: " + ", ".join(f"{sd} {n}곳" for sd, n in small) + ".")
+    if is_variant(item):
+        kind = VAR_KIND.get(item["id"], "제품·재료")
+        vs = (item.get("variants") or [])[:3]
+        vtxt = " · ".join(f"{v['name']} {money(v['median'])}" for v in vs)
+        more = f" 등 {len(item.get('variants') or [])}개" if len(item.get("variants") or []) > 3 else ""
+        parts.append("이 항목은 코드가 여러 개라 ‘시·도 대표값’은 그 지역에서 공개된 코드별 중간값의 중앙값입니다. "
+                     f"{kind}별 전국 중간값({vtxt}{more})과는 계산 범위가 다릅니다.")
     parts.append("지역 이름을 누르면 그 지역 기준으로 요약과 신고 가격 기준선 비교가 바뀝니다.")
     cap = statutory_caps.by_slug(item.get("slug") or item["id"])
     if cap:

@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 # site/ 기준 경로 → docs/ 안에서 해시를 붙일 파일
-ASSETS = ["data/nonpay.js", "data/caps.js", "assets/app.js", "assets/hosp.js", "assets/ui.js", "assets/style.css"]
+ASSETS = ["data/nonpay.js", "data/caps.js", "data/region_counts.js", "assets/app.js", "assets/hosp.js", "assets/ui.js", "assets/style.css"]
 # 항목별 병원 가격 슬림 JSON(site/data/hosp/*.json)도 같은 방식으로 해시 파일명을 붙인다.
 # 그러지 않으면 데이터를 새로 올려도 GitHub Pages CDN 이 예전 JSON 을 계속 내려준다.
 HOSP_GLOB = "data/hosp/*.json"
