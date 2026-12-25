@@ -161,6 +161,36 @@ def check_data_stat(data: dict, errors: list[str]) -> int:
             errors.append(f"[data-stat] {slug}: variants {nvar}개 ≠ 코드 {len(codes)}개")
         elif basis == "single" and nvar:
             errors.append(f"[data-stat] {slug}: single 인데 variants {nvar}개")
+        # 2026-12-25(12번): 복수 코드 항목의 대표값 = 코드별 중간값의 중앙값이고,
+        # 전국 최저·최고 = 코드별 신고값 전체의 최저·최고여야 한다(재계산 대조).
+        if basis == "variant_median" and nvar == len(codes) and nvar >= 2:
+            vs = [v for v in (it.get("variants") or []) if isinstance(v, dict)]
+            vmeds = sorted(v["median"] for v in vs if _is_int(v.get("median")))
+            if len(vmeds) == nvar and _is_int(s.get("median")):
+                if nvar % 2:
+                    mid_v = float(vmeds[nvar // 2])
+                else:
+                    mid_v = (vmeds[nvar // 2 - 1] + vmeds[nvar // 2]) / 2.0
+                if abs(mid_v - s["median"]) > 0.5:
+                    errors.append(f"[data-stat] {slug}: 대표값 {s['median']:,} ≠ 코드별 중간값의 중앙값 {mid_v:,.1f}")
+            vmins = [v.get("min") for v in vs if _is_int(v.get("min"))]
+            vmaxs = [v.get("max") for v in vs if _is_int(v.get("max"))]
+            if vmins and _is_int(s.get("min")) and min(vmins) != s["min"]:
+                errors.append(f"[data-stat] {slug}: 전국 최저 {s['min']:,} ≠ 코드별 최저의 최소 {min(vmins):,}")
+            if vmaxs and _is_int(s.get("max")) and max(vmaxs) != s["max"]:
+                errors.append(f"[data-stat] {slug}: 전국 최고 {s['max']:,} ≠ 코드별 최고의 최대 {max(vmaxs):,}")
+
+        # 지역·종별 신고 범위는 전국 신고 최저~최고 안에 있어야 한다.
+        if _is_int(s.get("min")) and _is_int(s.get("max")):
+            for key, b in _iter_blocks(it):
+                if not key.startswith(("시도:", "종별:")) or not isinstance(b, dict):
+                    continue
+                dname = _disp(key)
+                bmn, bmx = b.get("min"), b.get("max")
+                if _is_int(bmn) and bmn < s["min"]:
+                    errors.append(f"[data-stat] {slug} {dname}: 지역·종별 최저 {bmn:,} < 전국 최저 {s['min']:,}")
+                if _is_int(bmx) and bmx > s["max"]:
+                    errors.append(f"[data-stat] {slug} {dname}: 지역·종별 최고 {bmx:,} > 전국 최고 {s['max']:,}")
 
         for key, b in _iter_blocks(it):
             blocks += 1
@@ -391,6 +421,18 @@ def check_data_dup(items: list[dict], hosp: dict, raw, errors: list[str]) -> Non
         dups = [(k, v) for k, v in c.items() if v > 1]
         if dups:
             errors.append(f"[data-dup] {slug}: (hospIdx, codeIdx) 중복 {len(dups)}쌍 예 {dups[:3]}")
+        # 2026-12-25(12번): 행이 가리키는 병원·코드 색인 범위, 쓰이지 않는 병원 행, 신고 건수 합계를 재계산한다.
+        nh, nc = len(hd.get("hosp") or []), len(hd.get("codes") or [])
+        bad_ref = sum(1 for r in rows if not isinstance(r, list) or len(r) < 2
+                      or not (0 <= r[0] < nh) or not (0 <= r[1] < nc))
+        if nh and bad_ref:
+            errors.append(f"[data-dup] {slug}: hospIdx/codeIdx 범위 밖 행 {bad_ref}건")
+        used_h = {r[0] for r in rows if isinstance(r, list) and r}
+        if nh and len(used_h) != nh:
+            errors.append(f"[data-dup] {slug}: hosp {nh}곳 중 신고 행이 없는 병원 {nh - len(used_h)}곳")
+        used_c = {r[1] for r in rows if isinstance(r, list) and len(r) > 1}
+        if nc and len(used_c) != nc:
+            errors.append(f"[data-dup] {slug}: codes {nc}개 중 신고 행이 없는 코드 {nc - len(used_c)}개")
     code_items: dict[str, list[str]] = defaultdict(list)
     for it in items:
         for c in it.get("codes") or []:

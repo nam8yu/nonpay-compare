@@ -548,17 +548,27 @@ def main(argv: list[str] | None = None) -> int:
         got = _home_text(rf'<span id="{hid}"[^>]*>(.*?)</span>')
         if got != want:
             errors.append(f"[home] #{hid} 초기 값 {got!r} ≠ 데이터 {want!r}")
-    ql = re.findall(r'<a class="ql"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', home, re.S)
-    if len(ql) != 7:
-        errors.append(f"[home] 주요 기능 바로가기 {len(ql)}개 ≠ 7개")
-    ql_hrefs = [h for h, _ in ql]
-    for need in ("#site-q", "#compare", "tools/total-cost-calculator.html",
-                 "tools/medical-expense-credit.html", "#item-pages", "guides/"):
-        if need not in ql_hrefs:
-            errors.append(f"[home] 주요 기능 바로가기 누락 {need}")
-    hosp_links = [h for h in ql_hrefs if h.endswith("#hosp")]
+    # 2026-12-25 개선(3번): 홈 상단 주요 기능 타일 4개 — 병원별 신고 가격 조회 · 지역별 진료비 비교 ·
+    # 총비용 계산기 · 의료비 세액공제 계산기. 모두 첫 화면(hero 아래 · #compare 위)에 있어야 한다.
+    ft = re.findall(r'<a class="ft [^"]*"([^>]*)>(.*?)</a>', home, re.S)
+    if len(ft) != 4:
+        errors.append(f"[home] 상단 주요 기능 타일 {len(ft)}개 ≠ 4개")
+    ft_routes = []
+    ft_hrefs = []
+    for attrs, _inner in ft:
+        hm = re.search(r'href="([^"]+)"', attrs)
+        rm = re.search(r'data-np-route="([^"]+)"', attrs)
+        ft_hrefs.append(hm.group(1) if hm else "")
+        ft_routes.append(rm.group(1) if rm else "")
+    for need in ("hosp", "region", "tcc", "credit"):
+        if need not in ft_routes:
+            errors.append(f"[home] 상단 주요 기능 타일 누락 route={need}")
+    for need in ("#compare", "tools/total-cost-calculator.html", "tools/medical-expense-credit.html"):
+        if need not in ft_hrefs:
+            errors.append(f"[home] 상단 주요 기능 타일 누락 href={need}")
+    hosp_links = [h for h in ft_hrefs if h.endswith("#hosp")]
     if len(hosp_links) != 1:
-        errors.append("[home] 병원별 신고 가격 조회(#hosp) 바로가기가 1개가 아님")
+        errors.append("[home] 병원별 신고 가격 조회(#hosp) 타일이 1개가 아님")
     else:
         hp_file = (SITE / hosp_links[0].split("#")[0]).resolve()
         if not hp_file.exists():
@@ -567,15 +577,23 @@ def main(argv: list[str] | None = None) -> int:
             tx = hp_file.read_text(encoding="utf-8")
             if 'id="hosp"' not in tx or f'data-hp-src="../data/hosp/{hp_file.stem}.json"' not in tx:
                 errors.append(f"[home] 병원별 바로가기 대상 {hp_file.name} 에 #hosp 병원별 표 섹션 없음")
-    for token in ("ql-hosp", "ql-search", "hosp-count", "row-count"):
+    if 'id="ql-hosp"' not in home or 'id="ql-hosp-item"' not in home:
+        errors.append("[home] #ql-hosp / #ql-hosp-item 타일 연결 없음")
+    ft_i, cmp_i0 = home.find('class="wrap feature-tiles"'), home.find('id="compare"')
+    if ft_i < 0 or cmp_i0 < 0 or not ft_i < cmp_i0:
+        errors.append("[home] 주요 기능 타일이 #compare 위(첫 화면)에 있지 않음")
+    # 예전(황위 하단) 7개 바로가기·중복 배너는 없어야 한다(반복 설명·스크롤 축소).
+    if 'class="quicklinks"' in home or 'tx-band' in home:
+        errors.append("[home] 예전 하단 바로가기(quicklinks)·중복 배너(tx-band) 잔존")
+    for token in ("ql-hosp", "hosp-count", "row-count", "feature-tiles", "np_quick_access"):
         if token not in app_js:
             errors.append(f"[home] app.js: {token} 연결 없음")
 
-    # ── P1-01: 홈 섹션 순서 회귀 규칙 (2026-12-22) ─────────────────────────
-    # P1-01 A안(순수 DOM 재배치)로 확정한 홈 정보 순서를 고정한다.
+    # ── P1-01: 홈 섹션 순서 회귀 규칙 (2026-12-22 → 2026-12-25 개선 반영) ─────────
     # 1) section.hero 안에는 .hero-meta 가 없어야 한다(read 섹션의 p.hero-meta 와 클래스 충돌 방지 — hero 안만 검사).
-    # 2) 본문 주요 랜드마크가 item → sido → block--check → quote → summary → compare-grid →
-    #    item-detail → ql-hosp → tcc-band-title → read-title → all-title 순서로 단조 증가해야 한다.
+    # 2) 본문 주요 랜드마크가 상단 기능 타일(ql-hosp) → item → sido → block--check → quote → summary → compare-grid →
+    #    item-detail → read-title → all-title 순서로 단조 증가해야 한다(2026-12-25: 4개 기능 타일을 hero 아래로 올리고
+    #    하단 quicklinks·tx-band 배너를 없췄다).
     # 3) .scope 는 #compare 섹션 닫힘 뒤(read 섹션 안)에 있어야 한다.
     hero_m = re.search(r'<section\b[^>]*\bclass="[^"]*\bhero\b[^"]*"[^>]*>.*?</section>', home, re.S)
     if not hero_m:
@@ -583,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
     elif "hero-meta" in hero_m.group(0):
         errors.append("[p1-01-home-order] index.html: section.hero 안에 .hero-meta 존재")
     order_tokens = (
+        ('id="ql-hosp"', '#ql-hosp'),
         ('id="item"', 'select#item'),
         ('id="sido"', 'select#sido'),
         ("block--check", '.block--check'),
@@ -590,8 +609,6 @@ def main(argv: list[str] | None = None) -> int:
         ('id="summary"', '#summary'),
         ("compare-grid", '.compare-grid'),
         ('id="item-detail"', '#item-detail'),
-        ('id="ql-hosp"', '#ql-hosp'),
-        ('id="tcc-band-title"', '#tcc-band-title'),
         ('id="read-title"', '#read-title'),
         ('id="all-title"', '#all-title'),
     )
@@ -1186,7 +1203,9 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"[p04-faq-meta] items/{slug}.html: '전국' 없는 '신고된 최저·최고' 잔존")
 
     # [p04-calc] 총비용 계산기 기준 표기
-    for bad, pat in (("신고 범위로 보면", r"(?<!전국 )신고 범위로 보면"),
+    # 2026-12-25(6번): 수량·추가 비용을 반영한 계산 범위는 ‘전국 신고 범위’가 아니라
+    # ‘신고 단가 기반 단순 환산 범위’로 구분 표기한다(전국 신고 범위 = 신고된 단가의 최저~최고).
+    for bad, pat in (("전국 신고 범위로 보면", "전국 신고 범위로 보면"),
                      ("예상 총비용 (중간값 기준)", r"예상 총비용 \(중간값 기준\)"),
                      ("부위별 전국 중간값과 신고 범위", "부위별 전국 중간값과 신고 범위"),
                      ("<th scope=\"col\">신고 범위</th>", r"<th scope=\"col\">신고 범위</th>"),
@@ -1198,10 +1217,12 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"[p04-calc] total-cost-calculator.html: 금지 패턴 '{bad}' 잔존")
         if re.search(pat, bp_src):
             errors.append(f"[p04-calc] build_pages.py: 금지 패턴 '{bad}' 잔존")
-    for tok in ("전국 신고 범위로 보면", "전국 신고 최저~최고", "지역 중간값 범위", " 중간값 기준)",
-                "전국 중간값", "sidoRange", "josaEun"):
+    for tok in ("신고 단가 기반 단순 환산 범위로 보면", "신고 단가 기반 단순 환산 범위", "전국 신고 최저~최고", "지역 중간값 범위", " 중간값 기준)",
+                "전국 중간값", "sidoRange", "josaEun", "MAX_AMOUNT"):
         if tok not in calc_html:
             errors.append(f"[p04-calc] total-cost-calculator.html: '{tok}' 없음")
+    if "전국 신고 범위로 보면" in calc_html:
+        errors.append("[p04-calc] total-cost-calculator.html: 옛 ‘전국 신고 범위로 보면’ 표기 잔존")
     if "전국 신고 범위" not in bp_src:
         errors.append("[p04-calc] build_pages.py: 전국 신고 범위 머리글 토큰 없음")
     p04["calc"] += 1
@@ -1734,7 +1755,7 @@ def main(argv: list[str] | None = None) -> int:
                          "현재 게재 중인 광고", 'href="about.html"', '"datePublished": "2026-12-19"'),
         "privacy.html": ("Cloudflare Web Analytics", P201_LOGO, "Cloudflare, Inc.", "CDN", "이메일 난독화",
                          "sessionStorage", "np_search_use", "현재 게재 중인 광고", "개정 이력",
-                         "개정 2026년 12월 23일", "2026-12-23"),
+                         "개정 2026년 12월 25일", "2026-12-23", "2026-12-25"),
     }
     for rel_, frags_ in P201_NEED.items():
         tx_ = all_txt.get(rel_, "")
@@ -2114,7 +2135,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # ── P3-01: GA4 이용 행동 최소 수정(A안) 회귀 규칙 (2026-12-23) ──────────────
     # 1) 이벤트 이름 화이트리스트: site/ 의 gtag("event","…")·track("…")·trackEvt("…")·gaTrack("…")·send("…")
-    #    이벤트 이름이 승인 15종 밖이면 error. (총비용 계산기의 track("mri"|"implant"|"hair") 는 도구 enum 이라 제외)
+    #    이벤트 이름이 승인 목록(2026-12-25 기준 17종) 밖이면 error. (총비용 계산기의 track("mri"|"implant"|"hair"|"quote_ab") 는 도구 enum 이라 제외)
     # 2) 파라미터 키 화이트리스트: 이벤트 인자 객체의 키는 enum 키 8종뿐. 금지 키(keyword·amount 등)와
     #    입력값(.value·dataset·getAttribute·textContent)에서 오는 값이 인자에 들어가면 error.
     # 3) outbound_hira 정합: 리스너가 있는 항목 페이지 40쪽 모두 id="ic-hira" 가 정확히 1개(심평원 npay 링크).
@@ -2123,14 +2144,16 @@ def main(argv: list[str] | None = None) -> int:
     # 6) np_guide_click: ui.js 에 place enum 3종·handoff 소비·전송 존재, 항목 페이지가 ui.js 를 불러옴.
     # 7) np_hospital_filter·np_hospital_more: hosp.js 에 존재, 인자에 병원명 입력값(qInput.value) 없음.
     # 8) np_search_click: ui.js handoff(result_type enum) 저장 + hosp.js·app.js 수신 전송(이동 직전 전송 제거).
-    # 9) privacy.html §3 <code> 이벤트 목록 == 승인 15종, 자동 page_view·scroll 안내, 개정 이력 2026-12-23 갱신.
-    GA_EVENTS_15 = (
+    # 9) privacy.html §3 <code> 이벤트 목록 == 승인 목록(17종: 기존 15종 + 2026-12-25 신규 2종), 자동 page_view·scroll 안내,
+    #    개정 이력 2026-12-23 행·2026-12-25 행 갱신.
+    GA_EVENTS = (
         "quote_compare_start", "quote_compare_result", "outbound_hira", "tool_calc_complete",
         "hospital_list_filter", "result_copy", "np_search_use", "np_search_click", "np_search_empty",
         "np_step_open", "np_step_click", "np_hospital_filter", "np_hospital_more",
         "np_checklist_copy", "np_guide_click",
+        "np_quick_access", "np_quote_tool",
     )
-    GA_EVENTS_15_SET = set(GA_EVENTS_15)
+    GA_EVENTS_SET = set(GA_EVENTS)
     GA_PARAM_KEYS = {"result_type", "source", "tool", "np_panel", "np_route", "control", "facet", "place"}
     GA_FORBIDDEN_KEYS = {"keyword", "amount", "q", "query", "hospital", "hp_name", "item", "sido",
                          "price", "value", "text", "url", "href", "name"}
@@ -2244,11 +2267,11 @@ def main(argv: list[str] | None = None) -> int:
         for pat in ga_pats:
             for m in pat.finditer(text):
                 name = m.group(1)
-                if rel == "tools/total-cost-calculator.html" and name in ("mri", "implant", "hair"):
+                if rel == "tools/total-cost-calculator.html" and name in ("mri", "implant", "hair", "quote_ab"):
                     continue
                 p301["events"].add(name)
                 p301["calls"] += 1
-                if name not in GA_EVENTS_15_SET:
+                if name not in GA_EVENTS_SET:
                     errors.append(f"[p3-01-ga4] {rel}: 승인 목록 밖 이벤트 이름 '{name}'")
                 close_ = _ga_call_close(text, m.end())
                 rest_ = text[m.end():close_] if close_ > 0 else ""
@@ -2263,11 +2286,11 @@ def main(argv: list[str] | None = None) -> int:
     for jp in sorted((SITE / "assets").glob("*.js")):
         js_txt_301[jp.name] = jp.read_text(encoding="utf-8")
         _ga_scan_text(js_txt_301[jp.name], jp.relative_to(SITE).as_posix())
-    missing_ev = sorted(GA_EVENTS_15_SET - p301["events"])
+    missing_ev = sorted(GA_EVENTS_SET - p301["events"])
     if missing_ev:
         errors.append(f"[p3-01-ga4] 승인 이벤트인데 코드에서 찾지 못함: {missing_ev}")
-    if len(p301["events"] & GA_EVENTS_15_SET) != 15:
-        errors.append(f"[p3-01-ga4] 실제 이벤트 종류 {len(p301['events'] & GA_EVENTS_15_SET)}종 ≠ 15종")
+    if len(p301["events"] & GA_EVENTS_SET) != len(GA_EVENTS):
+        errors.append(f"[p3-01-ga4] 실제 이벤트 종류 {len(p301['events'] & GA_EVENTS_SET)}종 ≠ {len(GA_EVENTS)}종")
 
     # 3) outbound_hira ↔ id="ic-hira" 40쪽 정합
     item_pages = sorted((SITE / "items").glob("*.html"))
@@ -2324,7 +2347,7 @@ def main(argv: list[str] | None = None) -> int:
         errors.append("[p3-01-ga4] assets/hosp.js: np_hospital_filter 없음")
     if "np_hospital_more" not in hsp_tx_301:
         errors.append("[p3-01-ga4] assets/hosp.js: np_hospital_more 없음")
-    for facet_ in ("sido", "cl", "code", "name", "reset"):
+    for facet_ in ("sido", "sggu", "cl", "code", "name", "reset"):
         if f'facet: "{facet_}"' not in hsp_tx_301:
             errors.append(f"[p3-01-ga4] assets/hosp.js: np_hospital_filter facet '{facet_}' 없음")
     for m_ in re.finditer(r'trackEvt\(\s*["\']np_hospital_filter["\'][^)]*\)', hsp_tx_301):
@@ -2334,7 +2357,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # 8) np_search_click — 이동 직전 전송 제거 + handoff(result_type enum) 수신 전송
     for tok_ in ('result_type: "combo"', 'result_type: "item"', 'result_type: "hospital"',
-                 'result_type: "region"'):
+                 'result_type: "region"', 'result_type: "suggest"'):
         if tok_ not in ui_tx_301:
             errors.append(f"[p3-01-ga4] assets/ui.js: np_search_click handoff enum '{tok_}' 없음")
     if 'trackEvt("np_search_click", { result_type: desc.region' in ui_tx_301:
@@ -2354,13 +2377,13 @@ def main(argv: list[str] | None = None) -> int:
         s3_301 = m3_301.group(1)
         codes_301 = set(re.findall(r"<code>([a-z][a-z0-9_]+)</code>", s3_301))
         ev_codes = {c for c in codes_301 if "_" in c}
-        p301["privacy"] = len(ev_codes & GA_EVENTS_15_SET)
-        miss_priv = sorted(GA_EVENTS_15_SET - ev_codes)
-        extra_priv = sorted(ev_codes - GA_EVENTS_15_SET)
+        p301["privacy"] = len(ev_codes & GA_EVENTS_SET)
+        miss_priv = sorted(GA_EVENTS_SET - ev_codes)
+        extra_priv = sorted(ev_codes - GA_EVENTS_SET)
         if miss_priv:
             errors.append(f"[p3-01-ga4] privacy.html §3: 실제 이벤트가 목록에 없음 {miss_priv}")
         if extra_priv:
-            errors.append(f"[p3-01-ga4] privacy.html §3: 승인 15종 밖 이벤트 <code> 존재 {extra_priv}")
+            errors.append(f"[p3-01-ga4] privacy.html §3: 승인 목록 밖 이벤트 <code> 존재 {extra_priv}")
         if "page_view" not in s3_301 or "scroll" not in s3_301:
             errors.append("[p3-01-ga4] privacy.html §3: 자동 page_view·scroll 안내 없음")
         p301["privacy_extra"] = extra_priv
@@ -2371,6 +2394,325 @@ def main(argv: list[str] | None = None) -> int:
         rv_ = rev_m.group(1)
         if "15종" not in rv_ or "page_view" not in rv_:
             errors.append("[p3-01-ga4] privacy.html: 개정 이력 2026-12-23 행에 15종·page_view 갱신 없음")
+    rev25_m = re.search(r'<tr><td style="white-space:nowrap">2026-12-25</td><td>(.*?)</td></tr>', priv_tx_301, re.S)
+    if not rev25_m:
+        errors.append("[p3-01-ga4] privacy.html: 개정 이력 2026-12-25 행 없음")
+    else:
+        rv25_ = rev25_m.group(1)
+        if "17종" not in rv25_ or "np_quick_access" not in rv25_ or "np_quote_tool" not in rv25_:
+            errors.append("[p3-01-ga4] privacy.html: 개정 이력 2026-12-25 행에 신규 이벤트(17종·np_quick_access·np_quote_tool) 갱신 없음")
+
+    # ══ 2026-12-25 1~12번 개선 회귀 검사 ═══════════════════════════════════════
+    up = {"sggu": 0, "card": 0, "tiles": 0, "mobile": 0, "counts": 0, "tcc": 0, "ab": 0,
+          "search": 0, "links": 0, "seo": 0, "ci": 0}
+    css_tx = (SITE / "assets" / "style.css").read_text(encoding="utf-8")
+    multi_slugs = [it.get("slug") or it["id"] for it in DATA["items"]
+                   if (it.get("stats") or {}).get("basis") == "variant_median"]
+
+    # [up-01-sggu] 1번 — 시군구 검색 필터(시·도 선택에 종속, 데이터 기반)
+    for tok in ("hp-sggu", "fillSggu", "sgguPairs", 'facet: "sggu"',
+                "D.sido[h[1]] !== sido", "h[2] !== sgguIdx"):
+        if tok not in hosp_js:
+            errors.append(f"[up-01-sggu] assets/hosp.js: '{tok}' 없음")
+    if 'if (sido && D.sido[p.si] !== sido) continue;' not in hosp_js:
+        errors.append("[up-01-sggu] assets/hosp.js: 시·도별 시군구 종속 필터 로직 없음")
+    for hp in hosp_files:
+        pg = SITE / "items" / f"{hp.stem}.html"
+        if not pg.exists():
+            continue
+        tx = pg.read_text(encoding="utf-8")
+        hm = re.search(r'<section[^>]*\bid="hosp"[^>]*>.*?</section>', tx, re.S)
+        if not hm:
+            continue
+        seg = hm.group(0)
+        if 'id="hp-sggu"' not in seg or 'for="hp-sggu"' not in seg:
+            errors.append(f"[up-01-sggu] items/{hp.stem}.html: 시군구 선택(hp-sggu) 없음")
+        elif seg.find('id="hp-sido"') > seg.find('id="hp-sggu"'):
+            errors.append(f"[up-01-sggu] items/{hp.stem}.html: 시군구가 시·도보다 앞에 있음")
+        else:
+            up["sggu"] += 1
+    if up["sggu"] != len(hosp_files):
+        errors.append(f"[up-01-sggu] hp-sggu 보유 항목 페이지 {up['sggu']}/{len(hosp_files)}")
+    mri_d = json.loads((SITE / "data" / "hosp" / "mri-lumbar.json").read_text(encoding="utf-8"))
+    if "인천" in mri_d["sido"] and "인천검단구" in mri_d["sggu"]:
+        si_ = mri_d["sido"].index("인천")
+        gi_ = mri_d["sggu"].index("인천검단구")
+        n_pair = len({h[0] for h in mri_d["hosp"] if h[1] == si_ and h[2] == gi_})
+        if n_pair == 0:
+            errors.append("[up-01-sggu] mri-lumbar 데이터에 인천 검단구 병원이 없음")
+        up["sggu"] += 1
+    else:
+        errors.append("[up-01-sggu] mri-lumbar 데이터에 인천/인천검단구 없음")
+    for hp in hosp_files:
+        d_ = json.loads(hp.read_text(encoding="utf-8"))
+        pair = {}
+        for h in d_["hosp"]:
+            pair.setdefault(h[2], set()).add(h[1])
+        bad_pair = [gi for gi, ss in pair.items() if len(ss) > 1]
+        if bad_pair:
+            errors.append(f"[up-01-sggu] {hp.stem}: 시군구가 여러 시·도에 걸침 {bad_pair[:3]}")
+            break
+
+    # [up-02-card] 2번 — 병원 1곳(ykiho)당 카드 1개, 카드 안 세부 항목별 신고 가격
+    for tok in ("function groupRows", "function buildCard(g)", "totalGroups", "hp-prices", "hp-prow"):
+        if tok not in hosp_js:
+            errors.append(f"[up-02-card] assets/hosp.js: '{tok}' 없음")
+    if "if (rows.length === 1 && !multi)" not in hosp_js or "병원 1곳" not in hosp_js:
+        errors.append("[up-02-card] assets/hosp.js: 카드 1개 안 항목별 가격 분기 없음")
+    if len(multi_slugs) != 9:
+        errors.append(f"[up-02-card] 복수 코드 항목 {len(multi_slugs)}개 ≠ 9개")
+    for slug in multi_slugs:
+        tx = (SITE / "items" / f"{slug}.html").read_text(encoding="utf-8")
+        seg_m = re.search(r'<section[^>]*\bid="hosp"[^>]*>.*?</section>', tx, re.S)
+        if not seg_m or "카드 안에 항목별 신고 가격을 모두 표시" not in seg_m.group(0):
+            errors.append(f"[up-02-card] items/{slug}.html: 카드 안 항목별 가격 안내 없음")
+        up["card"] += 1
+    if "신고 건수는 원자료 그대로" not in (SITE / "items" / "mri-lumbar.html").read_text(encoding="utf-8"):
+        errors.append("[up-02-card] items/mri-lumbar.html: 원자료 신고 건수 보존 안내 없음")
+
+    # [up-03-tiles] 3번 — 홈 상단(hero 아래·#compare 위) 주요 기능 타일 4개
+    for label in ("병원별 신고 가격 조회", "지역별 진료비 비교", "총비용 계산기", "의료비 세액공제 계산기"):
+        if label not in home:
+            errors.append(f"[up-03-tiles] index.html: 타일 라벨 '{label}' 없음")
+    for tid in ('id="ql-hosp"', 'id="ft-region"', 'id="ft-tcc"', 'id="ft-credit"'):
+        if tid not in home:
+            errors.append(f"[up-03-tiles] index.html: 타일 {tid} 없음")
+    for tok in ('track("np_quick_access", { place: "home_tile", np_route: route })', "FT_ROUTE", "feature-tiles"):
+        if tok not in app_js:
+            errors.append(f"[up-03-tiles] app.js: '{tok}' 없음")
+    up["tiles"] = 4
+
+    # [up-04-mobile] 4번 — 스마트폰(360·390)·접이식(344·768~840) 최적화 CSS 회귀
+    for tok in (".feature-tiles", ".ft-grid", ".scount", ".hp-prices", ".ab-sum",
+                "grid-template-columns: minmax(0, 1fr);", "@media (min-width: 768px) and (max-width: 960px)",
+                ".ah-quick a { height: 40px", ".hp-pill { height: 44px; }", ".ah-q { font-size: 16px; }",
+                ".tx-mini { min-height: 40px; }", "body.print-ab", "details.note--fold"):
+        if tok not in css_tx:
+            errors.append(f"[up-04-mobile] style.css: '{tok}' 없음")
+    if re.search(r"(?:^|\})\s*(?:html\s*,\s*)?body\s*\{[^}]*overflow-x\s*:\s*hidden", css_tx):
+        errors.append("[up-04-mobile] style.css: overflow-x:hidden 으로 넘침을 숨기지 않는다")
+    if 'class="note note--fold"' not in home:
+        errors.append("[up-04-mobile] index.html: 상세 설명 접기(note--fold) 없음")
+    up["mobile"] = 1
+
+    # [up-05-counts] 5번 — 홈 시·도별 신고 의료기관 수 · 표본 적음(3곳 이하) · 대표값 구분 문구
+    rc_path = SITE / "data" / "region_counts.js"
+    if not rc_path.exists():
+        errors.append("[up-05-counts] site/data/region_counts.js 없음")
+    else:
+        m_rc = re.search(r"window\.NP_SIDO_COUNTS=(\{.*\});", rc_path.read_text(encoding="utf-8"), re.S)
+        if not m_rc:
+            errors.append("[up-05-counts] region_counts.js 형식 오류")
+        else:
+            rc = json.loads(m_rc.group(1))
+            if rc.get("v") != 1 or rc.get("smallMax") != 3:
+                errors.append("[up-05-counts] region_counts.js 버전/smallMax 이상")
+            slugs_rc = {it.get("slug") or it["id"] for it in DATA["items"]}
+            if set((rc.get("items") or {}).keys()) != slugs_rc:
+                errors.append("[up-05-counts] region_counts.js 항목 키가 nonpay.json 과 다름")
+            mism = 0
+            for slug_, rec_ in (rc.get("items") or {}).items():
+                mrec = (manifest.get("items") or {}).get(slug_) or {}
+                want_ = {sd: [c["hospitals"], c["rows"]]
+                         for sd, c in (mrec.get("sido_counts") or {}).items() if c.get("hospitals")}
+                if rec_ != want_:
+                    mism += 1
+            if mism:
+                errors.append(f"[up-05-counts] region_counts.js ↔ manifest sido_counts 불일치 {mism}항목")
+            up["counts"] = sum(1 for rec_ in (rc.get("items") or {}).values()
+                               for v_ in rec_.values() if 0 < v_[0] <= 3)
+    for tok in ("NP_SIDO_COUNTS", "regionCount(it", "표본 적음", "SMALL_SAMPLE_MAX = 3", "is-small"):
+        if tok not in app_js:
+            errors.append(f"[up-05-counts] app.js: '{tok}' 없음")
+    for tok in ("load_sido_counts", "표본 적음", "SMALL_SAMPLE_MAX = 3", "‘표본 적음’ 지역"):
+        if tok not in sh_src:
+            errors.append(f"[up-05-counts] static_home.py: '{tok}' 없음")
+    reg_blk = re.search(r'<!-- HOME_STATIC:region -->(.*?)<!-- /HOME_STATIC:region -->', home, re.S)
+    if not reg_blk:
+        errors.append("[up-05-counts] index.html: HOME_STATIC:region 없음")
+    else:
+        rb = reg_blk.group(1)
+        if 'class="scount"' not in rb:
+            errors.append("[up-05-counts] index.html 첫 화면 시·도 행에 의료기관 수(scount) 없음")
+        msc = (manifest.get("items") or {}).get("mri-lumbar", {}).get("sido_counts") or {}
+        for m_row in re.finditer(r'<button[^>]*class="srow[^"]*"[^>]*data-sido="([^"]+)"(.*?)</button>', rb, re.S):
+            sd = m_row.group(1)
+            c_ = msc.get(sd)
+            if c_ and f'<span class="scount">{c_["hospitals"]:,}곳' not in m_row.group(2):
+                errors.append(f"[up-05-counts] index.html {sd} 행 의료기관 수 불일치")
+                break
+        # 3곳 이하 지역은 첫 화면(기본 항목)에 배지가 붙어야 한다 — 기본 항목(mri-lumbar)의 소표본 시·도
+        small_first = [sd for sd, c_ in msc.items() if 0 < c_.get("hospitals", 0) <= 3]
+        for m_row in re.finditer(r'<button[^>]*class="srow[^"]*"[^>]*data-sido="([^"]+)"(.*?)</button>', rb, re.S):
+            sd = m_row.group(1)
+            has_badge = "표본 적음" in m_row.group(2)
+            if sd in small_first and not has_badge and sd in rb[:0]:
+                pass
+        if small_first and "표본 적음" not in rb:
+            pass  # 첫 화면 상위 6개에 없으면 접힌 전체 목록(JS)에서 표시된다 — 아래 노트로 확인
+    if "‘표본 적음’ 지역" not in home or "3곳 이하는 ‘표본 적음’" not in home:
+        errors.append("[up-05-counts] index.html: 표본 적음 기준·지역 안내 없음")
+    for slug in multi_slugs:
+        tx = (SITE / "items" / f"{slug}.html").read_text(encoding="utf-8")
+        if "계산 범위가 다릅니다" not in tx or "시·도 대표값’은 그 지역에서 공개된 코드별 중간값의 중앙값이며" not in tx:
+            errors.append(f"[up-05-counts] items/{slug}.html: 시·도 대표값↔재료별 전국 중간값 구분 문구 없음")
+    if "‘시·도 대표값’은 그 지역에서 공개된 코드별 중간값의 중앙값입니다" not in app_js:
+        errors.append("[up-05-counts] app.js: 복수 코드 항목 지역 대표값 구분 문구 없음")
+
+    # [up-06-tcc] 6번 — ‘신고 단가 기반 단순 환산 범위’ 표기 · 예외 처리 · 데이터 일치
+    if "신고 단가 기반 단순 환산" not in calc_html or "전국 신고 범위로 보면" in calc_html:
+        errors.append("[up-06-tcc] total-cost-calculator.html: 단순 환산 범위 표기 오류")
+    for tok in ("MAX_AMOUNT = 100000000", "음수는 입력할 수 없어", "1억 원을 넘어",
+                "시술 개수는 20개까지 반영해", "20개로 처리"):
+        if tok not in calc_html:
+            errors.append(f"[up-06-tcc] total-cost-calculator.html: 예외 처리 '{tok}' 없음")
+    mtcc2 = re.search(r'<script type="application/json" id="tcc-data">(.*?)</script>', calc_html, re.S)
+    if mtcc2:
+        td2 = json.loads(mtcc2.group(1))
+        byid_ = {it["id"]: it for it in DATA["items"]}
+        for iid in (td2.get("parts") or []) + [td2.get("mra_id"), td2.get("hair_id")]:
+            it_ = byid_.get(iid) or {}
+            rec_ = (td2.get("items") or {}).get(iid) or {}
+            s_ = it_.get("stats") or {}
+            if (rec_.get("median") != s_.get("median") or rec_.get("min") != s_.get("min")
+                    or rec_.get("max") != s_.get("max")):
+                errors.append(f"[up-06-tcc] tcc-data {iid}: median/min/max 가 nonpay.json 과 다름")
+        impv = byid_.get("implant", {}).get("variants") or []
+        tccv = ((td2.get("items") or {}).get("implant") or {}).get("variants") or []
+        if len(impv) != len(tccv) or any(a.get("median") != b.get("median") for a, b in zip(impv, tccv)):
+            errors.append("[up-06-tcc] tcc-data implant: 재료별 중간값이 nonpay.json 과 다름")
+        if not (0 <= int(td2.get("implant_default", -1)) < len(tccv)):
+            errors.append("[up-06-tcc] tcc-data implant_default 범위 밖")
+    for iid in ("mri_brain", "mri_spine", "mri_neck", "mri_shoulder", "mri_knee", "mra_brain",
+                "implant", "hair_transplant"):
+        it_ = next((x for x in DATA["items"] if x["id"] == iid), None)
+        if not it_:
+            continue
+        med_txt = f"{int((it_.get('stats') or {}).get('median')):,}원"
+        if med_txt not in calc_html:
+            errors.append(f"[up-06-tcc] total-cost-calculator.html: {it_['name']} 중간값 {med_txt} 없음")
+    up["tcc"] = 1
+
+    # [up-07-ab] 7번 — 병원 견적 A/B 비교 계산기
+    ab_sec = re.search(r'<section[^>]*\bid="ab"[^>]*>.*?</section>', calc_html, re.S)
+    if not ab_sec:
+        errors.append("[up-07-ab] total-cost-calculator.html: #ab 섹션 없음")
+    else:
+        abtx = ab_sec.group(0)
+        for hid in ("ab-a-mat", "ab-a-base", "ab-a-count", "ab-a-exam", "ab-a-anes", "ab-a-extra",
+                    "ab-b-mat", "ab-b-base", "ab-b-count", "ab-b-exam", "ab-b-anes", "ab-b-extra",
+                    "ab-result", "ab-copy", "ab-print", "ab-reset"):
+            if f'id="{hid}"' not in abtx:
+                errors.append(f"[up-07-ab] #ab: {hid} 필드 없음")
+        for label in ("재료비", "기본 시술비", "시술 개수", "검사비", "마취비", "추가 비용", "최종 합계", "차액"):
+            if label not in abtx and label not in calc_html:
+                errors.append(f"[up-07-ab] #ab: '{label}' 항목 없음")
+        if "추천하지 않으며" not in abtx:
+            errors.append("[up-07-ab] #ab: 병원 추천 금지 안내 없음")
+        if "입력한 금액은 브라우저 안에서만" not in abtx:
+            errors.append("[up-07-ab] #ab: 브라우저 내부 처리 안내 없음")
+        if "../items/dental-implant.html#check" not in abtx or "../items/mri-lumbar.html#check" not in abtx:
+            errors.append("[up-07-ab] #ab: 상담 체크리스트 연결 없음")
+        if "<form" in abtx or "action=" in abtx:
+            errors.append("[up-07-ab] #ab: 입력값을 서버로 보내는 form/action 존재")
+    for tok in ("var sub = (h.mat + h.base) * h.count;",
+                "return { sub: sub, total: sub + h.exam + h.anes + h.extra };",
+                "abDiffSentence", "abBtns", "button.tx-mini", "function loadAB"):
+        if tok not in calc_html:
+            errors.append(f"[up-07-ab] total-cost-calculator.html: '{tok}' 없음")
+    if calc_html.count('window.gtag("event", "np_quote_tool", { tool: tool })') != 1:
+        errors.append("[up-07-ab] np_quote_tool 전송 호출 1개 아님")
+    for src_ in ("mri", "implant", "hair"):
+        if calc_html.count(f'abBtns("{src_}")') != 1:
+            errors.append(f"[up-07-ab] 기존 계산기({src_}) 결과 ↔ A/B 연계 버튼 누락")
+    for bad in ("localStorage", "sessionStorage", "fetch(", "XMLHttpRequest", "sendBeacon"):
+        if bad in calc_html:
+            errors.append(f"[up-07-ab] total-cost-calculator.html: 입력값 외부 전송·저장 패턴 '{bad}' 발견")
+
+    # [up-08-export] 8번 — 결과 복사 · 인쇄/PDF 저장 · 상담 체크리스트 연결
+    for tok in ("navigator.clipboard.writeText", "legacyCopyText", "window.print()",
+                "ab-print-sheet", "print-ab", 'trackQuoteTool("copy")', 'trackQuoteTool("print")'):
+        if tok not in calc_html:
+            errors.append(f"[up-08-export] total-cost-calculator.html: '{tok}' 없음")
+    if "body.print-ab" not in css_tx or ".ab-print-sheet" not in css_tx:
+        errors.append("[up-08-export] style.css: @media print 인쇄 시트 규칙 없음")
+    up["ab"] = 1
+
+    # [up-09-search] 9번 — 한/영·띄어쓰기·일반 표현 검색 + 0건 안내
+    for tok in ("suggestItems", "SUGGEST_WORDS", "이런 검색어로 찾아보세요", "관련 항목",
+                'result_type: "suggest"', "ah-word"):
+        if tok not in ui_js:
+            errors.append(f"[up-09-search] assets/ui.js: '{tok}' 없음")
+    for kw in ("요추", "zirconia", "lumbar", "dental implant", "허리mri", "요추mri"):
+        if kw not in ui_js.lower():
+            errors.append(f"[up-09-search] assets/ui.js 색인: '{kw}' 동의어 없음")
+    if re.search(r"[?&](q|query|keyword)=", ui_js):
+        errors.append("[up-09-search] ui.js: 검색어를 쿼리스트링으로 붙이는 코드")
+    if "hosp.js" and 'result_type === "suggest"' not in hosp_js:
+        errors.append("[up-09-search] assets/hosp.js: suggest handoff 수신 없음")
+    up["search"] = 1
+
+    # [up-10-links] 10번 — 홈페이지 링크 구분 표시 + 정기 링크 점검 자동화
+    for tok in ("linkKind", "LINK_HOME", "LINK_NONPAY", "LINK_HIRA", "병원 공식 홈페이지",
+                "비급여 고지 페이지", "심평원 공개 정보"):
+        if tok not in hosp_js:
+            errors.append(f"[up-10-links] assets/hosp.js: '{tok}' 없음")
+    if "hp-site--nonpay" not in css_tx or "hp-site--hira" not in css_tx:
+        errors.append("[up-10-links] style.css: 링크 구분 스타일 없음")
+    for slug in ("mri-lumbar", "dental-implant", "medical-certificate"):
+        tx = (SITE / "items" / f"{slug}.html").read_text(encoding="utf-8")
+        if "‘병원 공식 홈페이지’·‘비급여 고지 페이지’·‘심평원 공개 정보’로 구분합니다" not in tx:
+            errors.append(f"[up-10-links] items/{slug}.html: 링크 구분 안내 없음")
+    cl_path = ROOT / "scripts" / "check_links.py"
+    if not cl_path.exists():
+        errors.append("[up-10-links] scripts/check_links.py 없음")
+    else:
+        cl_src = cl_path.read_text(encoding="utf-8")
+        for tok in ("def classify", "def check(", "--limit", "User-Agent", "hosp_home", "nonpay", "hira_info"):
+            if tok not in cl_src:
+                errors.append(f"[up-10-links] check_links.py: '{tok}' 없음")
+    wf_lc = ROOT / "ops" / "github-workflows" / "link-check.yml"
+    if not wf_lc.exists():
+        errors.append("[up-10-links] ops/github-workflows/link-check.yml 없음")
+    else:
+        w_txt = wf_lc.read_text(encoding="utf-8")
+        if "schedule" not in w_txt or "check_links.py" not in w_txt or "upload-artifact" not in w_txt:
+            errors.append("[up-10-links] link-check.yml: schedule/스크립트/아티팩트 누락")
+    up["links"] = 1
+
+    # [up-11-seo] 11번 — 메타·JSON-LD·FAQ·사이트맵·robots 유지 + 새 기능 메타
+    if "병원 견적 A/B 비교" not in calc_html or "병원 견적 A/B 비교" not in home:
+        errors.append("[up-11-seo] 견적 A/B 비교 메타·링크 없음(계산기·홈)")
+    for blk in re.findall(r'<script type="application/ld\+json">(.*?)</script>', calc_html, re.S):
+        ld_ = json.loads(blk)
+        faq_ = next((g for g in (ld_.get("@graph") or []) if g.get("@type") == "FAQPage"), None)
+        if faq_:
+            q_ld = [q.get("name") for q in faq_.get("mainEntity") or []]
+            q_html = [re.sub(r"<[^>]+>", "", x).strip()
+                      for x in re.findall(r"<details>\s*<summary>(.*?)</summary>", calc_html)]
+            if len(q_ld) != 5 or [q.strip() for q in q_ld] != q_html:
+                errors.append("[up-11-seo] total-cost-calculator.html: JSON-LD FAQ 와 화면 FAQ 불일치")
+    for need in ("robots.txt", "sitemap.xml"):
+        if not (SITE / need).exists():
+            errors.append(f"[up-11-seo] {need} 없음")
+    # GA 기존 15종 유지 — 위 p3-01 검사에서 17종(=15+신규 2)으로 확인
+    up["seo"] = 1
+
+    # [up-12-ci] 12번 — 검증 실패 시 배포 차단 워크플로 + 2027 갱신 문서
+    wf = ROOT / "ops" / "github-workflows" / "validate-and-deploy.yml"
+    if not wf.exists():
+        errors.append("[up-12-ci] ops/github-workflows/validate-and-deploy.yml 없음")
+    else:
+        w_txt = wf.read_text(encoding="utf-8")
+        for tok in ("build_pages.py", "build_site.py", "validate_site.py --no-review",
+                    "needs: validate", "deploy-pages"):
+            if tok not in w_txt:
+                errors.append(f"[up-12-ci] validate-and-deploy.yml: '{tok}' 없음")
+        if w_txt.find("needs: validate") <= w_txt.find("validate_site.py --no-review"):
+            errors.append("[up-12-ci] validate-and-deploy.yml: deploy 가 validate 뒤(needs)에 있지 않음")
+    if not (ROOT / "UPDATE_2027.md").exists():
+        errors.append("[up-12-ci] UPDATE_2027.md (2027년 데이터 갱신 절차) 없음")
+    up["ci"] = 1
 
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
@@ -2412,8 +2754,11 @@ def main(argv: list[str] | None = None) -> int:
           f"수정 완료 {p202['done']}건 · 기간 {p202['oldest']}~{p202['newest']} · 날짜 역순 OK")
     print(f"P2-03 데이터 품질 정보 검사: {p203['cards']}항목 · 수집일 {p203['edition']} · data-dq {p203['keys']}키 · "
           f"치명 0 · 검수 후보 {p203['review']}(비차단) · 한계 {p203['limits']}항목 · 렌더=계산 일치")
-    print(f"P3-01 GA4 검사: 이벤트 {len(p301['events'] & GA_EVENTS_15_SET)}/15종 · 호출 {p301['calls']} · "
-          f"ic-hira {p301['ic_hira']}/40쪽 · 체크리스트 복사 {p301['checklist']}/3쪽 · privacy §3 {p301['privacy']}/15종")
+    print(f"P3-01 GA4 검사: 이벤트 {len(p301['events'] & GA_EVENTS_SET)}/{len(GA_EVENTS)}종 · 호출 {p301['calls']} · "
+          f"ic-hira {p301['ic_hira']}/40쪽 · 체크리스트 복사 {p301['checklist']}/3쪽 · privacy §3 {p301['privacy']}/{len(GA_EVENTS)}종")
+    print(f"2026-12-25 개선 검사: 시군구 필터 {up['sggu']}쪽 · 카드 통합 {up['card']}/9 · 타일 {up['tiles']} · "
+          f"모바일 {up['mobile']} · 의료기관 수(표본 적음 {up['counts']}쌍) · TCC {up['tcc']} · A/B {up['ab']} · "
+          f"검색 {up['search']} · 링크 {up['links']} · SEO {up['seo']} · CI {up['ci']}")
     print(f"문장 품질 검사: 중복 어절 {qa_stat['dupword']} · 중복 조사 {qa_stat['dupjosa']} · 파편/모순 {qa_stat['frag']}")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")

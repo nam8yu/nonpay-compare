@@ -1,0 +1,101 @@
+name: validate-and-deploy
+
+# 2026-12-25(12번) — 데이터·사이트 검증을 통과해야만 GitHub Pages 로 배포한다.
+# · push(main)·PR·수동 실행: build_pages → build_site → validate_site (실패 시 아래 deploy 는 실행되지 않는다)
+# · main push·수동 실행에서 검증을 통과하고 저장소 Pages 배포 소스가 'GitHub Actions'(build_type=workflow)일 때만
+#   docs/ 를 GitHub Pages 로 배포한다. Pages 소스가 레거시(main/docs)이면 deploy 잡은 건너뛰고
+#   (레거시 Pages 빌드가 같은 커밋의 docs/ 를 자동 게시한다), 검증 결과만 남긴다.
+#   하드 게이트를 켜려면: 저장소 Settings → Pages → Build and deployment → Source = GitHub Actions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      pages_mode: ${{ steps.pages_mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pages 배포 소스 확인 (workflow | legacy)
+        id: pages_mode
+        run: |
+          MODE=$(curl -s -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages" \
+            | python3 -c "import sys,json; print(json.load(sys.stdin).get('build_type',''))" 2>/dev/null || true)
+          echo "Pages build_type=$MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      - name: 빌드 (build_pages → build_site)
+        run: |
+          python3 scripts/build_pages.py
+          python3 scripts/build_site.py
+
+      - name: 데이터·사이트 자동 검증 (validate_data 포함)
+        run: python3 scripts/validate_site.py --no-review
+
+      - name: 화면 없이 가능한 정적 핵심 검사 (빌드 2회 멱등성)
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, subprocess
+          files = sorted(p for p in pathlib.Path('docs').rglob('*') if p.is_file())
+          before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+          subprocess.run(['python3', 'scripts/build_pages.py'], check=True, stdout=subprocess.DEVNULL)
+          subprocess.run(['python3', 'scripts/build_site.py'], check=True, stdout=subprocess.DEVNULL)
+          after = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(pathlib.Path('docs').rglob('*')) if p.is_file()}
+          if before != after:
+              diff = [k for k in set(before) | set(after) if before.get(k) != after.get(k)]
+              raise SystemExit(f"[idempotency] 재빌드 결과가 다릅니다: {diff[:5]}")
+          print(f"[idempotency] docs {len(after)}개 파일 SHA-256 동일 (2회 빌드)")
+          PY
+
+      - name: 배포할 docs/ 올리기
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: docs
+          retention-days: 7
+
+  deploy:
+    needs: validate
+    if: needs.validate.outputs.pages_mode == 'workflow' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: docs-site 내려받기
+        uses: actions/download-artifact@v4
+        with:
+          name: docs-site
+          path: docs
+
+      - uses: actions/configure-pages@v5
+
+      - name: Pages 아티팩트 만들기
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: GitHub Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4

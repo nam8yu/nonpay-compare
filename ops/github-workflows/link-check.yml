@@ -1,0 +1,49 @@
+name: link-check
+
+# 2026-12-25(10번) — 병원 홈페이지·비급여 고지·심평원 공개 정보 링크의 끊김을 무료로 정기 점검한다.
+# · 매주 월요일 03:00 KST (일요일 18:00 UTC) · 수동 실행 가능
+# · 외부 사이트에 무리를 주지 않도록 한 번에 150개·순차 요청·요청 사이 0.4초·timeout 8초로 제한한다.
+# · 결과 JSON 은 Actions 아티팩트(30일 보관)와 실행 요약에 남긴다. 사이트 배포에는 영향을 주지 않는다.
+
+on:
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 링크 점검 (제한 요청)
+        run: python3 scripts/check_links.py --limit 150 --timeout 8 --sleep 0.4 --out link-check-report.json
+
+      - name: 보고서 올리기
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-check-report
+          path: link-check-report.json
+          retention-days: 30
+
+      - name: 실행 요약 남기기
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open('link-check-report.json', encoding='utf-8'))
+          s = r['scope']
+          print('### 링크 점검 결과')
+          print(f"- 고유 병원 URL {s['unique_hosp_urls']:,}개 중 {s['checked']:,}개 확인 (한도 {s['limit']}, timeout {s['timeout_s']}초)")
+          print('- 판정: ' + ', '.join(f"{k} {v}" for k, v in r['totals']['verdict'].items()))
+          for cls, v in r['totals']['by_class'].items():
+              print(f"- {cls}: " + ', '.join(f"{k} {n}" for k, n in v.items()))
+          for b in r['broken'][:10]:
+              print(f"- 끊김 의심: {b['url']} ({b['error'] or b['status']})")
+          PY

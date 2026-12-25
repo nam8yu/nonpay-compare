@@ -311,3 +311,32 @@ python3 scripts/validate_site.py   # 오류 0건 확인 (종료코드 1이면 �
 - 라이선스: **공공누리 제1유형(출처표시)** — 출처를 밝히면 상업적 이용·변형 허용(저작권법 제24조의2)
 - 범위: **병원급 이상 의료기관만**. 의원·치과의원·한의원은 원자료에 없습니다.
 - 표시 금액은 고지의 효력이 없고, 실제 금액은 해당 병원 고지가 우선합니다.
+
+---
+
+## 12. 2026-12-25 1~12번 개선 요약 (구현·검증·배포)
+
+| # | 개선 | 핵심 변경 |
+| --- | --- | --- |
+| 1 | 시군구 검색 필터 | 항목 페이지 `#hosp` 에 `#hp-sggu` 추가(시·도 선택에 종속). `hosp.js` 가 `D.hosp` 의 (시·도, 시군구) 쌍으로 선택지를 채우고 `D.sggu` 인덱스로 필터. 예: 인천 → 검단구 |
+| 2 | 동일 병원 카드 통합 | `hosp.js` `groupRows()` — `ykiho` 당 카드 1개. 재료·세부 항목이 여러 개면 카드 안에 항목별 신고 가격 나열(신고 건수·원자료 그대로) |
+| 3 | 메인 화면 편의성 | hero 아래 `.feature-tiles` 4개 타일(병원별 신고 가격 조회·지역별 진료비 비교·총비용 계산기·의료비 세액공제 계산기). 하단 quicklinks·중복 tx-band 배너 제거, 01·02 읽기 규칙 접기 |
+| 4 | 모바일 최적화 | 344·360·390·768·840·1280 점검 — 터치 영역(≥40~44px), 입력 16px, 시·도 행 격자, 세액공제 계산기 격자 넘침 수정(`minmax(0,1fr)`), 접이식 펼침(768~960) 규칙 |
+| 5 | 지역별 통계 신뢰성 | `site/data/region_counts.js`(매 빌드 재계산) — 홈 시·도 행에 신고 의료기관 수(‘N곳’)와 3곳 이하 ‘표본 적음’. 복수 코드 9개 항목의 시·도 대표값 ↔ 재료별 전국 중간값 구분 문구(홈·항목 페이지) |
+| 6 | 총비용 계산기 | 계산 범위를 **‘신고 단가 기반 단순 환산 범위’** 로 구분 표기(‘전국 신고 범위’와 구분). 음수→0·1억 원 상한·개수 1~20 클램프와 경고 문구 |
+| 7 | 병원 견적 A/B 비교 | 총비용 계산기 `#ab` 섹션 — 병원 A/B 재료비·기본 시술비·시술 개수·검사비·마취비·추가 비용 → 최종 합계·차액. 추천 없음, 브라우저 내부만. MRI·임플란트·모발이식 결과의 ‘A에 넣기/B에 넣기’ 연계 |
+| 8 | 견적 결과 활용 | 결과 복사(clipboard+fallback) · 인쇄/PDF 저장(`@media print` 전용 시트) · 상담 체크리스트(임플란트·MRI 허리·수면 위내시경 `#check`) 연결 |
+| 9 | 통합 검색 | 한/영·띄어쓰기·일반 표현 동의어(요추 MRI·허리mri·Zirconia·dental implant·lumbar 등). 0건일 때 관련 항목(바이그램 유사도)·대체 검색어 칩. 제안 클릭은 `np_search_click` result_type `suggest` handoff |
+| 10 | 병원 홈페이지 링크 | 링크를 ‘병원 공식 홈페이지 / 비급여 고지 페이지 / 심평원 공개 정보’로 구분 표시. `scripts/check_links.py` + `.github/workflows/link-check.yml`(주 1회, 150개·0.4초 간격·8초 timeout) |
+| 11 | SEO·성능 | 기존 URL 63개·사이트맵 유지, 계산기 제목·설명·JSON-LD FAQ 갱신, GA4 기존 15종 + 신규 2종(`np_quick_access`·`np_quote_tool`) = 17종, privacy.html §3·개정 이력 동기화, `validate_site.py` 화이트리스트 |
+| 12 | 자동 검증·운영 | `validate_data.py`(대표값 재계산·지역 범위⊂전국·색인 범위) · `validate_site.py` `[up-01..12]` 회귀 규칙 · `.github/workflows/validate-and-deploy.yml`(검증 실패 시 deploy 미실행) · `scripts/update_pipeline.py` · `UPDATE_2027.md` |
+
+### 배포·운영
+
+- CI/CD 워크플로 템플릿: `ops/github-workflows/validate-and-deploy.yml` · `ops/github-workflows/link-check.yml`
+  (연결된 자동화 계정의 GitHub App 에 `workflows` 권한이 없어 `.github/workflows/` 로 push 할 수 없어 이 폴더에 둠 —
+  GitHub 웹에서 `.github/workflows/` 로 옮기면 바로 작동합니다. 절차는 `UPDATE_2027.md` §5)
+- `main` push → Actions `validate-and-deploy`: `build_pages → build_site → validate_site --no-review → 재빌드 멱등성` 통과 시에만 `docs/` 를 Pages 로 배포합니다(deploy 잡은 `needs: validate`).
+- 저장소 Pages Source 가 `GitHub Actions`(build_type=workflow)이면 위 워크플로가 유일한 배포 경로가 되어 **검증 실패 시 배포가 차단**됩니다. 현재는 `main /docs` 레거시 빌드이므로 push 만으로 Pages 가 빌드되고, 워크플로는 검증만 수행합니다(deploy 잡은 건너뜀).
+- 외부 링크 정기 점검: `ops/github-workflows/link-check.yml`(매주 월요일 03:00 KST) · 로컬 `python3 scripts/check_links.py --limit 120 --out ../work/link-check.json`.
+- 2027년 데이터 갱신은 `UPDATE_2027.md` 와 `python3 scripts/update_pipeline.py --fetch --hosp-src <체크포인트>` 를 따릅니다.
