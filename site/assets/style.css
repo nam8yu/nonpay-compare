@@ -1840,8 +1840,15 @@ body { letter-spacing: -0.02em; }
   .ic-sum.wrap { width: calc(100% - 32px); margin-top: 6px; padding: 14px 15px 10px; }
 }
 @media (max-width: 640px) {
-  .hp-pill--q { flex: 1 1 150px; }
-  .hp-reset { flex: 0 0 auto; margin-left: 0; height: 38px; padding: 0 14px; }
+  /* 2026-12-26: 병원명 검색은 한 줄 전체(100%) — 좁은 칸에서 긴 병원명이 잘리던 문제 수정.
+     라벨은 입력칸 위 캡션으로 올려 입력칸이 필터 칸 전체 폭을 쓰게 한다(344px 에서도
+     '이화여자대학교의과대학부속목동병원' 이 한 줄에 다 보이도록).
+     초기화는 종별 오른쪽 빈 칸에 붙이고(order 1), 세부 항목(2)·병원명 검색(3)을 그 아래 전체 폭으로 둔다.
+     시·도·시군구·종별은 DOM 순서 그대로 2열(앞줄)을 채운다. */
+  .hp-pill--q { flex: 1 1 100%; order: 3; position: relative; margin-top: 18px; }
+  .hp-pill--q label { position: absolute; left: 11px; top: -18px; line-height: 1.2; }
+  .hp-pill--code { order: 2; }
+  .hp-reset { flex: 1 1 calc(50% - 4px); order: 1; margin-left: 0; height: 38px; padding: 0 14px; }
   .np-next.wrap { width: calc(100% - 32px); margin: 14px auto; padding: 4px 16px 10px; }
 }
 
