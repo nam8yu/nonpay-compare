@@ -46,7 +46,7 @@ gtag('config', 'G-460PKM71KB');
       "description": "총급여와 병원비를 넣으면 2026년 귀속 의료비 세액공제액을 바로 계산합니다. 총급여의 3% 문턱, 700만 원 한도, 실손보험금 차감, 난임 30%·미숙아 20%까지 반영합니다.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-26",
+      "dateModified": "2026-12-27",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://nonpaycheck.com/#website",
@@ -88,7 +88,7 @@ gtag('config', 'G-460PKM71KB');
           "name": "실손보험금을 받은 의료비도 그대로 넣으면 되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "아니요. 소득세법 시행령 제118조의5는 근로자가 직접 부담한 의료비만 공제 대상으로 정하고 실손의료보험금은 제외합니다. 계산기의 ‘보전받은 금액’에 실손보험금과 본인부담금상한제 사후환급금을 합쳐 넣으면 차감해 계산합니다. 연말정산 간소화서비스의 의료비 자료에는 실손보험금이 자동으로 빠지지 않으므로 보험사 지급내역을 직접 확인해야 합니다."
+            "text": "아니요. 소득세법 시행령 제118조의5는 근로자가 직접 부담한 의료비만 공제 대상으로 정하고 실손의료보험금은 제외합니다. 실손보험금과 본인부담금상한제 사후환급금은 그 지출이 있었던 대상(본인 등·일반 부양가족·미숙아·난임시술비)의 ‘보전받은 금액’ 칸에 각각 넣으면 해당 의료비에서만 차감해 계산합니다. 연말정산 간소화서비스의 의료비 자료에는 실손보험금이 자동으로 빠지지 않으므로 보험사 지급내역을 직접 확인해야 합니다."
           }
         },
         {
@@ -218,7 +218,7 @@ gtag('config', 'G-460PKM71KB');
     <p class="hero-meta">
       <span>기준 <b>2026년 귀속</b></span>
       <span>근거 <b>소득세법 제59조의4 ②</b></span>
-      <span class="opt">최근 수정 <!-- MEC_REV -->2026. 12. 26.<!-- /MEC_REV --></span>
+      <span class="opt">최근 수정 <!-- MEC_REV -->2026. 12. 27.<!-- /MEC_REV --></span>
       <a href="#how">계산 방식</a>
     </p>
   </section>
@@ -286,14 +286,42 @@ gtag('config', 'G-460PKM71KB');
         </div>
 
         <div class="tx-group">
-          <div class="tx-field">
-            <label for="tx-cover">보전받은 금액 (실손보험금 등)</label>
-            <div class="tx-input">
-              <input id="tx-cover" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
-              <span class="unit">원</span>
+          <h3>보전받은 금액 <span>실손보험금 · 본인부담금상한제 사후환급금 등</span></h3>
+          <div class="tx-grid2">
+            <div class="tx-field">
+              <label for="tx-cover-self">본인 등 보전액</label>
+              <div class="tx-input">
+                <input id="tx-cover-self" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+                <span class="unit">원</span>
+              </div>
+              <span class="tx-sub">본인·6세 이하·65세 이상·장애인·산정특례 의료비에서 받은 금액</span>
             </div>
-            <span class="tx-sub">실손보험금 + 본인부담금상한제 사후환급금. 보험사 앱의 지급내역에서 확인하세요.</span>
+            <div class="tx-field">
+              <label for="tx-cover-gen">일반 부양가족 보전액</label>
+              <div class="tx-input">
+                <input id="tx-cover-gen" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+                <span class="unit">원</span>
+              </div>
+              <span class="tx-sub">배우자·7세 이상 자녀·부모 등 일반 부양가족 의료비에서 받은 금액</span>
+            </div>
+            <div class="tx-field">
+              <label for="tx-cover-nicu">미숙아·선천성이상아 보전액</label>
+              <div class="tx-input">
+                <input id="tx-cover-nicu" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+                <span class="unit">원</span>
+              </div>
+              <span class="tx-sub">미숙아·선천성이상아 의료비에서 받은 금액</span>
+            </div>
+            <div class="tx-field">
+              <label for="tx-cover-infer">난임시술비 보전액</label>
+              <div class="tx-input">
+                <input id="tx-cover-infer" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+                <span class="unit">원</span>
+              </div>
+              <span class="tx-sub">난임시술비에서 받은 금액</span>
+            </div>
           </div>
+          <p class="tx-sub">보전받은 금액은 그 지출이 있었던 칸에 넣으세요. 각 칸의 지출에서만 차감하고, 지출보다 많으면 지출까지만 차감합니다. 보험사 앱의 지급내역에서 확인하세요.</p>
         </div>
 
         <div class="tx-actions">
@@ -346,7 +374,7 @@ gtag('config', 'G-460PKM71KB');
       <p>총급여 4,500만 원, 본인 의료비 120만 원, 배우자·자녀 의료비 300만 원, 실손보험금 50만 원을 받은 경우입니다.</p>
       <ol>
         <li>문턱은 4,500만 원 × 3% = <b>135만 원</b>입니다.</li>
-        <li>실손보험금 50만 원을 일반 부양가족 의료비에서 빼면 250만 원, 여기서 문턱 135만 원을 빼면 공제 대상 <b>115만 원</b>입니다.</li>
+        <li>배우자·자녀 의료비에서 받은 실손보험금 50만 원을 ‘일반 부양가족 보전액’에서 빼면 250만 원, 여기서 문턱 135만 원을 빼면 공제 대상 <b>115만 원</b>입니다.</li>
         <li>본인 의료비 120만 원은 한도 없이 전액 공제 대상입니다.</li>
         <li>세액공제액 = 115만 원 × 15% + 120만 원 × 15% = <b>35만 2,500원</b>입니다.</li>
       </ol>
@@ -375,6 +403,7 @@ gtag('config', 'G-460PKM71KB');
     <h2 id="miss-title">놓치기 쉬운 항목</h2>
     <p class="ic-sub">병원 진료비 외에도 의료비로 인정되는 항목이 있습니다. 금액 한도가 있는 항목은 한도까지만 넣어야 합니다.</p>
     <ul class="ic-cond">
+      <li><strong>급여 진료 본인부담금</strong> — 병원 영수증의 ‘급여’ 항목 중 본인이 낸 본인부담금(법정 본인부담금·전액본인부담금)도 공제 대상입니다. 국민건강보험공단이 부담한 금액만 빠집니다.</li>
       <li><strong>시력보정용 안경·콘택트렌즈</strong> — 기본공제대상자 1명당 연 50만 원까지. 미용 렌즈와 선글라스는 제외이며, 연말정산 간소화서비스에 자동으로 나오지 않을 수 있어 영수증을 따로 챙겨야 합니다.</li>
       <li><strong>산후조리원 비용</strong> — 출산 1회당 200만 원까지. 2024년 지출분부터 총급여 요건이 없어져 소득과 관계없이 적용됩니다.</li>
       <li><strong>보청기·장애인 보장구</strong> — 구입·임차 비용 전액.</li>
@@ -390,7 +419,7 @@ gtag('config', 'G-460PKM71KB');
       <li>미용·성형 목적의 수술과 시술, 건강기능식품·건강증진 의약품 구입비.</li>
       <li>간병인에게 지급한 비용, 외국에 있는 의료기관에 지출한 비용.</li>
       <li>실손보험금, 국민건강보험공단의 본인부담금상한제 사후환급금으로 보전받은 금액.</li>
-      <li>국민건강보험이 부담한 급여 부분(본인이 낸 비급여·전액본인부담금만 해당).</li>
+      <li>국민건강보험공단이 부담한 급여 부분(공단 부담금). 급여 진료의 본인부담금과 비급여·전액본인부담금 중 본인이 실제로 낸 금액은 공제 대상입니다.</li>
     </ul>
     <p class="ic-item-note">비급여 진료비는 본인이 부담한 금액이므로 의료비 공제 대상입니다. 다만 병원에서 실제로 결제한 금액과 카드·현금영수증 승인 내역이 같아야 하므로, 비급여 고지서와 영수증을 함께 보관하세요.</p>
   </section>
@@ -404,7 +433,7 @@ gtag('config', 'G-460PKM71KB');
       </details>
       <details>
         <summary>실손보험금을 받은 의료비도 그대로 넣으면 되나요?</summary>
-        <p>아니요. 소득세법 시행령 제118조의5는 근로자가 직접 부담한 의료비만 공제 대상으로 정하고 실손의료보험금은 제외합니다. 계산기의 ‘보전받은 금액’에 실손보험금과 본인부담금상한제 사후환급금을 합쳐 넣으면 차감해 계산합니다. 연말정산 간소화서비스의 의료비 자료에는 실손보험금이 자동으로 빠지지 않으므로 보험사 지급내역을 직접 확인해야 합니다.</p>
+        <p>아니요. 소득세법 시행령 제118조의5는 근로자가 직접 부담한 의료비만 공제 대상으로 정하고 실손의료보험금은 제외합니다. 실손보험금과 본인부담금상한제 사후환급금은 그 지출이 있었던 대상(본인 등·일반 부양가족·미숙아·난임시술비)의 ‘보전받은 금액’ 칸에 각각 넣으면 해당 의료비에서만 차감해 계산합니다. 연말정산 간소화서비스의 의료비 자료에는 실손보험금이 자동으로 빠지지 않으므로 보험사 지급내역을 직접 확인해야 합니다.</p>
       </details>
       <details>
         <summary>700만 원 한도는 세금 700만 원을 돌려받는다는 뜻인가요?</summary>
@@ -431,7 +460,7 @@ gtag('config', 'G-460PKM71KB');
       <div><dt>근거 법령</dt><dd>소득세법 제59조의4 제2항(시행 2026. 1. 1.) · 소득세법 시행령 제118조의5</dd></div>
       <div><dt>확인 자료</dt><dd>국세청 의료비 세액공제 안내, 국가법령정보센터 조문</dd></div>
       <div><dt>기준</dt><dd>2026년 귀속(2026. 1. 1.~12. 31. 지출분) 근로소득 연말정산</dd></div>
-      <div><dt>계산 방식</dt><dd>문턱 → 대상별 한도 → 공제율 순서로 적용. 실손보험금은 일반 부양가족 의료비에서 먼저 차감</dd></div>
+      <div><dt>계산 방식</dt><dd>문턱 → 대상별 한도 → 공제율 순서로 적용. 실손보험금·환급금은 그 지출이 있었던 대상 칸에서 차감</dd></div>
       <div><dt>한계</dt><dd>산출세액·결정세액에 따라 실제 환급액은 달라지며, 이 결과는 참고용입니다</dd></div>
     </dl>
     <p class="ic-links-inline"><a href="../corrections.html">오류 정정 요청</a> · <a href="../editorial-policy.html">편집 원칙</a></p>
@@ -458,7 +487,7 @@ gtag('config', 'G-460PKM71KB');
 
 <script>
 (function () {
-  var ids = ["tx-pay", "tx-self", "tx-gen", "tx-nicu", "tx-infer", "tx-cover"];
+  var ids = ["tx-pay", "tx-self", "tx-gen", "tx-nicu", "tx-infer", "tx-cover-self", "tx-cover-gen", "tx-cover-nicu", "tx-cover-infer"];
   var el = {};
   ids.forEach(function (id) { el[id] = document.getElementById(id); });
   var out = document.getElementById("tx-result");
@@ -469,6 +498,7 @@ gtag('config', 'G-460PKM71KB');
   var LIMIT = 7000000;
   var LOT = { gen: 0.15, self: 0.15, nicu: 0.20, infer: 0.30 };
   var calcDone = false;
+  var negWarn = "";   // 음수 입력 안내(값은 0으로 처리)
 
   function num(id) {
     var digits = (el[id].value || "").replace(/[^0-9]/g, "");
@@ -480,9 +510,14 @@ gtag('config', 'G-460PKM71KB');
   function bindFormat(id) {
     el[id].addEventListener("input", function () {
       var input = el[id];
+      var raw = input.value || "";
+      // TCC 계산기와 같게: 음수 기호는 0으로 처리하고 안내한다.
+      var neg = raw.indexOf("-") >= 0;
+      negWarn = neg ? "음수는 입력할 수 없어 0원으로 처리했습니다. 0원 이상의 금액을 입력해 주세요." : "";
       var pos = input.selectionStart || 0;
-      var before = input.value.slice(0, pos).replace(/[^0-9]/g, "").length;
-      var digits = input.value.replace(/[^0-9]/g, "").slice(0, 12);
+      var before = raw.slice(0, pos).replace(/[^0-9]/g, "").length;
+      var digits = raw.replace(/[^0-9]/g, "").slice(0, 12);
+      if (neg) digits = "";
       var text = digits ? parseInt(digits, 10).toLocaleString("ko-KR") : "";
       if (text !== input.value) {
         input.value = text;
@@ -503,12 +538,14 @@ gtag('config', 'G-460PKM71KB');
       var b = e.target.closest("button[data-pay]");
       if (!b) return;
       el["tx-pay"].value = parseInt(b.getAttribute("data-pay"), 10).toLocaleString("ko-KR");
+      negWarn = "";
       render();
     });
   }
   if (reset) {
     reset.addEventListener("click", function () {
       ids.forEach(function (id) { el[id].value = ""; });
+      negWarn = "";
       render();
       el["tx-pay"].focus();
     });
@@ -520,15 +557,17 @@ gtag('config', 'G-460PKM71KB');
     var gen = num("tx-gen");
     var nicu = num("tx-nicu");
     var infer = num("tx-infer");
-    var cover = num("tx-cover");
-
-    // 실손보험금 등 보전액은 일반 부양가족 → 본인 등 → 미숙아 → 난임 순서로 차감
-    var rest = Math.min(cover, self + gen + nicu + infer);
-    var cut = { gen: 0, self: 0, nicu: 0, infer: 0 };
-    cut.gen = Math.min(rest, gen); rest -= cut.gen;
-    cut.self = Math.min(rest, self); rest -= cut.self;
-    cut.nicu = Math.min(rest, nicu); rest -= cut.nicu;
-    cut.infer = Math.min(rest, infer);
+    // 실손보험금·본인부담금상한제 환급금 등 보전액은 그 지출이 있었던 대상 칸에서만 차감한다.
+    // (유형을 섞어 일반에서 먼저 빼면 공제율이 다른 난임·미숙아 의료비와 결과가 달라진다.)
+    var coverSelf = num("tx-cover-self"), coverGen = num("tx-cover-gen"), coverNicu = num("tx-cover-nicu"), coverInfer = num("tx-cover-infer");
+    var cut = {
+      self: Math.min(coverSelf, self),
+      gen: Math.min(coverGen, gen),
+      nicu: Math.min(coverNicu, nicu),
+      infer: Math.min(coverInfer, infer)
+    };
+    var cover = cut.self + cut.gen + cut.nicu + cut.infer;
+    var coverOver = (coverSelf - cut.self) + (coverGen - cut.gen) + (coverNicu - cut.nicu) + (coverInfer - cut.infer);
 
     var g = gen - cut.gen, s = self - cut.self, n = nicu - cut.nicu, f = infer - cut.infer;
     var threshold = Math.round(pay * 0.03);
@@ -548,7 +587,7 @@ gtag('config', 'G-460PKM71KB');
     var cInfer = Math.floor(baseInfer * LOT.infer);
 
     return {
-      pay: pay, threshold: threshold, spent: spent, cover: Math.min(cover, self + gen + nicu + infer),
+      pay: pay, threshold: threshold, spent: spent, cover: cover, coverOver: coverOver,
       gen: g, self: s, nicu: n, infer: f, genOver: genOver,
       baseGen: baseGen, baseSelf: baseSelf, baseNicu: baseNicu, baseInfer: baseInfer,
       baseTotal: baseGen + baseSelf + baseNicu + baseInfer,
@@ -572,8 +611,10 @@ gtag('config', 'G-460PKM71KB');
 
   function render() {
     var r = calc();
+    var negHtml = negWarn ? '<p class="tx-state is-warn">' + negWarn + '</p>' : '';
     if (!r.pay) {
       out.innerHTML =
+        negHtml +
         '<p class="tx-empty-lead">총급여액을 입력하면 예상 세액공제액이 표시됩니다.</p>' +
         '<dl class="tx-facts">' +
         '<div><dt>문턱</dt><dd>총급여의 3% 초과분</dd></div>' +
@@ -591,7 +632,7 @@ gtag('config', 'G-460PKM71KB');
         ? "의료비를 입력하면 공제 대상 금액과 세액공제액을 계산합니다."
         : "공제 대상 금액이 남지 않았습니다. 아래 문턱 안내를 확인하세요.");
 
-    var html = '<div class="tx-main">' +
+    var html = negHtml + '<div class="tx-main">' +
       '<span class="lbl">예상 세액공제액</span>' +
       '<strong class="val">' + won(r.credit) + '</strong>' +
       '<p class="tx-hint">' + note + '</p>' +
@@ -623,8 +664,11 @@ gtag('config', 'G-460PKM71KB');
     } else if (r.baseGen >= LIMIT && r.genOver > LIMIT) {
       html += '<p class="tx-state is-warn">일반 부양가족 의료비가 700만 원 한도에서 잘렸습니다. 초과분 ' + won(r.genOver - LIMIT) + '은 공제되지 않습니다.</p>';
     }
+    if (r.coverOver > 0) {
+      html += '<p class="tx-state is-warn">보전받은 금액이 그 칸의 의료비보다 커서 의료비까지만 차감했습니다. 초과 ' + won(r.coverOver) + '은 반영하지 않았습니다.</p>';
+    }
 
-    html += '<p class="tx-caveat">실손보험금은 일반 부양가족 의료비에서 먼저 뺍니다. 어느 지출을 보전했는지에 따라 결과가 조금 달라질 수 있습니다.</p>';
+    html += '<p class="tx-caveat">실손보험금·환급금은 그 지출이 있었던 칸(본인 등·일반 부양가족·미숙아·난임)에서만 차감합니다.</p>';
     out.innerHTML = html;
     // GA4 — 계산이 끝난 시점에 한 번만. 입력 금액·소득은 전송하지 않는다.
     // P3-01 A7: 총비용 계산기(mri·implant·hair)와 구분하기 위해 tool="credit" enum 을 함께 보낸다.

@@ -2652,6 +2652,52 @@ def main(argv: list[str] | None = None) -> int:
         errors.append("[up-08-export] style.css: @media print 인쇄 시트 규칙 없음")
     up["ab"] = 1
 
+    # [final-ab] 2026-12-27 최종 검수 — A/B 견적: 한쪽만 입력하면 ‘견적 미입력’·차액 미계산(두 쪽 모두 입력 시에만 차액)
+    for tok in ("견적 미입력", "abColHtml", "s.hasA && s.hasB", "두 병원 견적을 모두 입력하면 계산합니다", "ab-pending"):
+        if tok not in calc_html:
+            errors.append(f"[final-ab] total-cost-calculator.html: '{tok}' 없음")
+    if "!s.ca.total && !s.cb.total" in calc_html or "s.ca.total + '</strong>'" in calc_html:
+        errors.append("[final-ab] total-cost-calculator.html: 한쪽 견적만 입력해도 0원으로 비교·차액을 내는 옛 조건 잔존")
+    if "ab-col is-empty" not in calc_html:
+        errors.append("[final-ab] total-cost-calculator.html: 미입력 칸 표시(ab-col is-empty) 없음")
+    if ".ab-col .val.ab-missing" not in css_tx or ".ab-pending" not in css_tx:
+        errors.append("[final-ab] assets/style.css: 미입력 칸 스타일(.ab-missing/.ab-pending) 없음")
+    if calc_html.count("견적 미입력") < 4:
+        errors.append("[final-ab] total-cost-calculator.html: ‘견적 미입력’ 문구가 화면·복사문에 충분히 반영되지 않음")
+
+    # [final-mec] 2026-12-27 최종 검수 — 세액공제 계산기: 유형별 보전 차감·급여 본인부담금·음수 처리
+    mec_path = SITE / "tools" / "medical-expense-credit.html"
+    mec_html = mec_path.read_text(encoding="utf-8") if mec_path.exists() else ""
+    for tok in ('id="tx-cover-self"', 'id="tx-cover-gen"', 'id="tx-cover-nicu"', 'id="tx-cover-infer"',
+                "Math.min(coverSelf, self)", "Math.min(coverGen, gen)", "Math.min(coverNicu, nicu)", "Math.min(coverInfer, infer)",
+                "coverOver", "음수는 입력할 수 없어", "급여 진료 본인부담금", "공단 부담금"):
+        if tok not in mec_html:
+            errors.append(f"[final-mec] medical-expense-credit.html: '{tok}' 없음")
+    if 'id="tx-cover"' in mec_html:
+        errors.append("[final-mec] medical-expense-credit.html: 유형 구분 없는 단일 보전액 입력(tx-cover) 잔존")
+    for bad in ("일반 부양가족 의료비에서 먼저 차감", "일반 부양가족 의료비에서 먼저 뺍니다", "본인이 낸 비급여·전액본인부담금만 해당"):
+        if bad in mec_html:
+            errors.append(f"[final-mec] medical-expense-credit.html: 옛 문구 '{bad}' 잔존")
+    if mec_html.count("본인부담금상한제 사후환급금") < 2:
+        errors.append("[final-mec] medical-expense-credit.html: 보전액(실손보험금·사후환급금) 안내 부족")
+    # JSON-LD FAQ 의 실손보험 답변과 화면 FAQ 답변이 같아야 한다
+    mec_faq_pairs = re.findall(r'<details>\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>\s*</details>', mec_html, re.S)
+    try:
+        for blk in re.findall(r'<script type="application/ld\+json">(.*?)</script>', mec_html, re.S):
+            ld_ = json.loads(blk)
+            for g in (ld_.get("@graph") or []) if isinstance(ld_, dict) else []:
+                if isinstance(g, dict) and g.get("@type") == "FAQPage":
+                    for q in g.get("mainEntity") or []:
+                        nm_ = q.get("name", "")
+                        ans_ = (q.get("acceptedAnswer") or {}).get("text", "")
+                        hit_ = [a for s_, a in mec_faq_pairs if s_.strip() == nm_.strip()]
+                        if not hit_:
+                            errors.append(f"[final-mec] medical-expense-credit.html: JSON-LD FAQ '{nm_[:20]}' 화면 FAQ 없음")
+                        elif hit_[0].strip() != ans_.strip():
+                            errors.append(f"[final-mec] medical-expense-credit.html: JSON-LD FAQ '{nm_[:20]}' 답변 ≠ 화면 FAQ")
+    except Exception as exc:
+        errors.append(f"[final-mec] medical-expense-credit.html: JSON-LD FAQ 검사 오류 {exc}")
+
     # [up-09-search] 9번 — 한/영·띄어쓰기·일반 표현 검색 + 0건 안내
     for tok in ("suggestItems", "SUGGEST_WORDS", "이런 검색어로 찾아보세요", "관련 항목",
                 'result_type: "suggest"', "ah-word"):
