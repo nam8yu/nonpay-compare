@@ -3,7 +3,7 @@
   "data_edition": "2026-12-20",
   "validation_run_date": "2026-12-26",
   "inputs": {
-    "nonpay_sha256": "dffbab44bde607075c930fe60b4c58a505447324470c3359c8d4254165978749",
+    "nonpay_sha256": "565f306eadb38db8d0e9f3d5c4e706e80d5d3b8674899daec13d54f1fa7828c6",
     "manifest_sha256": "92460af4829572a47365b818bfcd63d1093e1da3705ea57a0dac717b2b13758d",
     "hosp_files": 41,
     "snapshots": [

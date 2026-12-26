@@ -43,6 +43,7 @@ TYPOS = {
     "깨끗히": "깨끗이", "곰곰히": "곰곰이", "단번에": "단번에", "쓰래기": "쓰레기",
     "했슴": "했습니다", "그러므로": "그러므로", "로서": "로서", "로써": "로써",
     "제품를": "제품을", "백신를": "백신을", "전통 평균": "통합 평균",
+    "공개가격": "공개 가격",
 }
 
 
@@ -78,6 +79,14 @@ def without_correction_log(text: str) -> str:
 # ── 문장 품질 경량 회귀 검사(2026-12-23) — 텍스트 노드 단위로 본다 ─────────
 # 태그 경계를 넘어 단어가 붙어 보이는 오탐(예: 제목 ‘통계’ + 부제 ‘통계 기준일’)을 막는다.
 DUPWORD_RE = re.compile(r"([가-힣]{2,})(?:의)?\s+\1(?=[\s의는은이가를을에와과.,]|$)")
+# 2026-12-26(오타·표기 11건) — 배지·제목 span 경계에서 단어가 붙어 ‘통계 통계’·‘보강41개’로 읽히는 재발 방지.
+GLUE_RULES = (
+    (re.compile(r"통계\s*</span>\s*<span[^>]*>\s*통계"), "‘통계 통계’ 중복(배지+라벨 경계)"),
+    (re.compile(r"통계\s+통계"), "‘통계 통계’ 중복"),
+    (re.compile(r"통계통계"), "‘통계통계’ 붙음"),
+    (re.compile(r"보강\s*</span>\s*\d"), "‘보강NN개’ 구분점·공백 누락"),
+    (re.compile(r"보강\s?\d+\s*개"), "‘보강NN개’ 구분점·공백 누락"),
+)
 DUPJOSA_RE = re.compile(r"[가-힣]{2,5}(?:와|과) (?:[가-힣]{2} )?[가-힣]{2,4}(?:와|과) [가-힣]{2,}")
 DUPJOSA_ALLOW = ("진료과 선택과",)   # ‘진료과’(명사)의 ‘과’가 조사처럼 보이는 정상 문장
 FRAG_NOTE_RE = re.compile(r"뜻이며,\s*고시 상한을 초과하는 신고값")
@@ -251,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
         for wrong, right in TYPOS.items():
             if wrong in body_typo:
                 warnings.append(f"[spell] {rel}: '{wrong}' → '{right}'?")
+
+        # 2026-12-26 — ‘통계 통계’·‘보강41개’처럼 태그 경계에서 단어가 붙어 보이는 문제 재발 방지.
+        for rx, label in GLUE_RULES:
+            if rx.search(body_typo):
+                errors.append(f"[glue] {rel}: {label}")
 
         # 문장 품질 경량 회귀(2026-12-23): 중복 어절(가운데 가운데)·중복 조사(…와 …와 …)·
         # 파편 문장(‘…뜻이며, 고시 상한을 초과하는 신고값’)·모순 문장(‘상한 이내입니다 … 초과하는 신고값입니다’).
@@ -531,11 +545,11 @@ def main(argv: list[str] | None = None) -> int:
             p = d.split("-")
             return f"{p[0]}. {int(p[1])}. {int(p[2])}." if len(p) == 3 else d
         if dates[0] == dates[-1]:
-            want_stamp = "통계 기준일 " + _dot(dates[0])
+            want_stamp = "기준일 " + _dot(dates[0])
         else:
             lp = dates[-1].split("-")
             tail = f"{int(lp[1])}. {int(lp[2])}." if len(lp) == 3 else "—"
-            want_stamp = "통계 기준일 " + _dot(dates[0]) + " ~ " + tail
+            want_stamp = "기준일 " + _dot(dates[0]) + " ~ " + tail
         got = _home_text(r'<span id="stamp"[^>]*>(.*?)</span>')
         if got != want_stamp:
             errors.append(f"[home] #stamp 초기 HTML 값 {got!r} ≠ 데이터 {want_stamp!r}")
@@ -916,7 +930,7 @@ def main(argv: list[str] | None = None) -> int:
     want_adm = min(h_adts_min) if h_adts_min else ""
     want_adx = max(h_adts_max) if h_adts_max else ""
     want_collected = manifest.get("generated") or ""
-    for hid, want in (("std-dates", want_stamp.replace("통계 기준일 ", "")),
+    for hid, want in (("std-dates", want_stamp.replace("기준일 ", "")),
                       ("adt-range", f"{want_adm} ~ {want_adx}"),
                       ("collected-date", want_collected),
                       ("home-adt-min", want_adm), ("home-adt-max", want_adx),

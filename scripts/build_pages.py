@@ -149,8 +149,8 @@ FAQ3: dict[str, tuple[str, str]] = {
         "항목별 내역을 받아 두세요.",
     ),
     "implant": (
-        "임플란트 1치아 견적에 뼈이식이 포함되나요?",
-        "이 페이지의 금액은 수술료와 보철료를 합친 1치아 가격이며, 뼈이식·상악동 거상·발치 "
+        "임플란트 1개 견적에 뼈이식이 포함되나요?",
+        "이 페이지의 금액은 수술료와 보철료를 합친 1개 가격이며, 뼈이식·상악동 거상·발치 "
         "비용은 포함되지 않습니다. 이런 추가 시술이 필요하면 총액이 올라가므로 견적서에서 "
         "항목을 하나씩 확인하세요. 만 65세 이상은 부분 무치악 부위에 한해 평생 2개까지 "
         "PFM(비귀금속도재관) 또는 지르코니아 크라운으로 건강보험(본인부담률 30%) 적용을 받을 수 "
@@ -178,7 +178,7 @@ FAQ3: dict[str, tuple[str, str]] = {
     "shingles": (
         "대상포진 백신은 1회 접종으로 끝나나요?",
         "백신 종류에 따라 다릅니다. 싱그릭스는 2회, 스카이조스터·조스타박스는 1회 접종입니다. "
-        "이 페이지의 대표값은 3개 백신 중간값의 가운데 값이라, 실제 총액은 선택한 백신과 "
+        "이 페이지의 대표값은 3개 백신 중간값의 중앙값이라, 실제 총액은 선택한 백신과 "
         "접종 횟수로 계산해야 합니다. 질병관리청 예방접종도우미 기준으로 조스타박스·스카이조스터는 "
         "50세 이상 성인에게 상완 외측면 피하로 1회, 싱그릭스는 50세 이상 성인(및 18세 이상 "
         "면역저하자)에게 2~6개월 간격으로 2회 삼각근에 근육주사합니다. 안내받은 금액이 1회 "
@@ -293,7 +293,7 @@ FAQ3: dict[str, tuple[str, str]] = {
         "13가와 23가 백신 중 무엇을 맞아야 하나요?",
         "백신 선택은 나이와 기저질환, 접종 이력에 따라 달라 의사와 상담해 정할 일입니다. "
         "이 사이트는 가격 비교만 다루며 어떤 백신을 권하지 않습니다. 이 페이지의 대표값은 "
-        "공개된 4개 제품 중간값의 가운데 값입니다.",
+        "공개된 4개 제품 중간값의 중앙값입니다.",
     ),
     "hair_transplant": (
         "모발이식 견적은 이식 모수로 정해지나요?",
@@ -849,7 +849,7 @@ P3_PILOT: dict[str, dict] = {
                     "계산 결과는 참고값이며 실제 진료비는 병원 고지가 우선합니다.",
         "calc_cards": [
             ("calc", "../tools/total-cost-calculator.html#implant", "임플란트 총비용 계산기",
-             "보철 재료와 개수를 골라 1치아 중간값으로 계산하고, 뼈이식·상악동 거상·발치 견적을 더해 볼 수 있습니다.", True),
+             "보철 재료와 개수를 골라 1개 중간값으로 계산하고, 뼈이식·상악동 거상·발치 견적을 더해 볼 수 있습니다.", True),
             ("calc", "../tools/medical-expense-credit.html", "연말정산 의료비 세액공제 계산기",
              "비급여로 낸 임플란트 진료비도 본인이 부담한 금액이면 의료비 세액공제 대상에 들어갑니다. "
              "총급여 3% 문턱과 700만 원 한도를 반영해 계산합니다.", False),
@@ -861,18 +861,18 @@ P3_PILOT: dict[str, dict] = {
              "병원에서 챙길 서류와 청구 경로, 청구 기한을 정리한 가이드입니다.", False),
         ],
         "calc_points": [
-            "<strong>이 통계는 수술료와 보철료를 합친 1치아 가격입니다.</strong> 뼈이식·상악동 거상·발치·임시치아는 공개 "
+            "<strong>이 통계는 수술료와 보철료를 합친 1개 가격입니다.</strong> 뼈이식·상악동 거상·발치·임시치아는 공개 "
             "데이터에 없어서 계산기의 ‘추가 항목’에 견적서 금액을 직접 넣어 더합니다.",
             "<strong>치과의원은 이 통계에 없습니다.</strong> 병원급 이상 의료기관의 신고값만 수록되어 있어, 치과의원 견적과는 차이가 클 수 있습니다.",
             "<strong>개수를 곱한 값은 참고값입니다.</strong> 같은 재료·같은 병원에서 여러 개를 식립한다고 가정한 값이며, 실제 견적은 개별 조건에 따라 달라집니다.",
         ],
         "cond_sub": "상담 전에 확인할 가격 구성 요소와 질문을 정리했습니다. 체크리스트를 복사해 상담 메모에 붙여 넣거나 "
                     "인쇄해 가져가세요. 체크 상태와 입력 내용은 저장되지 않으며 어디로도 전송되지 않습니다.",
-        "parts_sub": "이 통계는 수술료와 보철료를 합친 1치아 가격입니다. 아래 항목은 이 통계에 포함되거나 따로 붙는 비용입니다.",
+        "parts_sub": "이 통계는 수술료와 보철료를 합친 1개 가격입니다. 아래 항목은 이 통계에 포함되거나 따로 붙는 비용입니다.",
         "parts": [
             ("고정체(픽스처)", "잇몸뼈에 심는 본체. 브랜드(국산·수입)에 따라 단가가 다르므로 견적에 포함됐는지 확인하세요."),
             ("지대주", "고정체와 보철을 잇는 부품. 맞춤형 지대주는 별도 비용인지 확인하세요."),
-            ("보철(크라운) 재료", "Zirconia·PFM·올세라믹·Gold 등 재료에 따라 1치아 중간값이 다릅니다. 이 통계는 7개 재료별로 공개됩니다."),
+            ("보철(크라운) 재료", "Zirconia·PFM·올세라믹·Gold 등 재료에 따라 1개 중간값이 다릅니다. 이 통계는 7개 재료별로 공개됩니다."),
             ("뼈이식·상악동 거상", "잇몸뼈가 부족하면 뼈 이식재와 시술비가, 위쪽 어금니 부위는 상악동 거상술이 붙습니다. 공개 통계에 없는 비용입니다."),
             ("발치·주변 치료", "기존 치아를 뽑아야 하면 발치비가, 필요하면 신경치료·잇몸치료가 따로 붙습니다."),
             ("임시치아·본뜨기", "치료 기간 동안 쓰는 임시 보철 비용이 견적에 포함됐는지 확인하세요."),
@@ -2005,7 +2005,8 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
         item_part = f"이 항목의 ‘표본 적음’ 지역: {', '.join(small_sidos)}."
     else:
         item_part = f"이 항목은 신고 의료기관이 {SMALL_SAMPLE_MAX}곳 이하인 지역이 없습니다."
-    note = (f"{base_note} {item_part} {small_sample_note(ss)} "
+    note = (f"{base_note} ‘전남광주’는 심평원 공개 통계가 전남과 광주를 합쳐 제공하는 지역 구분이라 한 행으로 표시합니다. "
+            f"{item_part} {small_sample_note(ss)} "
             f"이 수는 병원별 신고 가격 자료(수집일 {esc(m.get('collected', ''))})의 신고 시점 기준이라 "
             f"통계 기준일({dot(std)})의 심평원 공개 통계와 모집단 시점이 다를 수 있습니다.{cap_note}")
     return table, scope, note
@@ -2296,7 +2297,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
         <div class="ic-num is-key">
           <span class="label">전국 중간값 (전환 전)</span>
           <strong class="value">{won(median)}</strong>
-          <span class="hint">병원을 가격순으로 세운 가운데 값</span>
+          <span class="hint">병원을 가격순으로 세웠을 때 중앙에 오는 값</span>
         </div>
         <div class="ic-num">
           <span class="label">전국 최고 (신고)</span>
@@ -2542,9 +2543,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     variant_late = "" if variant_at_top else variant_block
     rep_note = (f" · 대표값 = 코드별 신고 중간값의 중앙값({len(variants)}개 코드)"
                 if var_item else "")
-    # 카드 힌트: 다중 코드 항목은 '병원을 가격순으로 세운 가운데 값'이 아니라 코드 중앙값이다.
+    # 카드 힌트: 다중 코드 항목은 ‘중앙에 오는 값’이 아니라 코드 중앙값이다.
     key_hint = (f"{VAR_KIND.get(item['id'], '제품·재료')}별 전국 중간값 {len(variants)}개의 중앙값"
-                if var_item else "병원을 가격순으로 세운 가운데 값")
+                if var_item else "병원을 가격순으로 세웠을 때 중앙에 오는 값")
     stamp_avg = "" if var_item else f" · 전국 평균 {won(avg)}"
     var_kind = VAR_KIND.get(item["id"], "제품·재료")
     if var_item:
@@ -2570,6 +2571,10 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
                     "심평원이 값을 공개한 지역만 표시합니다.")
         cl_heading = "병원 종별 중간값"
 
+    # 2026-12-26(9번): 임플란트 단위는 ‘1개 기준’으로 통일하고, 첫 등장(히어로 메타)에만 ‘1개(1치아)’로 병기한다.
+    # 주의: 단위값을 담는 <b> 안은 unit 값 그대로 둔다(validate_data [data-cross] 단위 일치 검사).
+    unit_disp = item.get("unit") or "1회"
+    unit_gloss = "(1치아)" if item["id"] == "implant" else ""
     sido_map = {r["sido"]: r["median"] for r in by_sido}
     sido_range = {r["sido"]: [r.get("min"), r.get("max")] for r in by_sido}
     check_data = {
@@ -2612,7 +2617,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     )
 
     cond_items = [
-        "<strong>공개가격 ≠ 실제 총청구액.</strong> 여기 금액은 병원이 신고한 비급여 가격의 통계입니다. "
+        "<strong>공개 가격 ≠ 실제 총청구액.</strong> 여기 금액은 병원이 신고한 비급여 가격의 통계입니다. "
         "재료비·마취비·검사비·부가세 포함 여부가 병원마다 달라 실제 청구액과 다를 수 있습니다.",
         "<strong>병원급 이상만 수록.</strong> 동네 의원·치과의원·한의원은 원자료에 없습니다. "
         "해당 항목을 의원급에서 받는다면 이 금액은 참고 기준일 뿐입니다.",
@@ -2879,11 +2884,11 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
   </nav>
 
   <section class="ic-hero wrap" id="summary">
-    <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span><span>통계 기준일 {dot(std)}</span></p>
+    <p class="eyebrow"><span class="eb-badge">2026년 심평원 통계</span> <span>기준일 {dot(std)}</span></p>
     <h1>{esc(h1_text)}</h1>
     <p class="hero-meta">
       <span>분류 <b>{esc(item['category'])}</b></span>
-      <span>기준 <b>{esc(item.get('unit') or '1회')}</b></span>
+      <span>기준 <b>{esc(unit_disp)}</b>{esc(unit_gloss)}</span>
       <span class="opt">공개 코드 <b>{len(item.get('codes') or [])}개</b></span>
       <a href="../methodology.html">산출 기준</a>
     </p>
@@ -3382,7 +3387,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None
 
 <h2>3. 중간값을 기준으로 쓰는 이유</h2>
 <p>비급여 가격은 아주 비싼 병원 몇 곳이 평균을 위로 끌어올리기 쉽습니다. 단일 코드 항목에서 중간값은
-병원을 가격순으로 세웠을 때 한가운데 값이고, 코드가 여러 개인 항목은 코드별 중간값의 중앙값(대표값)을
+병원을 가격순으로 세웠을 때 중앙에 오는 값이고, 코드가 여러 개인 항목은 코드별 중간값의 중앙값(대표값)을
 씁니다(4장). 그래서 요약 카드와 순위 판단은 이 기준값으로 하고, 평균은 참고로 함께 표시합니다.
 다만 여러 코드가 있는 항목은 코드를 합친 통합 평균을 표시하지 않습니다.</p>
 
@@ -3475,7 +3480,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None
   <li><strong>공공데이터만 씁니다.</strong> 병원 홈페이지 가격, 커뮤니티 후기, 추정치를 섞지 않습니다.</li>
   <li><strong>수치는 데이터에서 계산합니다.</strong> 페이지의 금액은 모두 수집 데이터에서 자동 계산되며, 손으로 적은 값이 없습니다.</li>
   <li><strong>출처와 기준일을 붙입니다.</strong> 모든 항목 페이지에 원자료, 기준일, 산출 방식을 표시합니다.</li>
-  <li><strong>한계를 함께 씁니다.</strong> ‘공개가격 ≠ 실제 총청구액’, 병원급만 수록, 최저·최고의 성격을 페이지마다 고지합니다.</li>
+  <li><strong>한계를 함께 씁니다.</strong> ‘공개 가격 ≠ 실제 총청구액’, 병원급만 수록, 최저·최고의 성격을 페이지마다 고지합니다.</li>
   <li><strong>순위를 만들지 않습니다.</strong> 병원별 표는 시·도 → 시군구 → 병원명 가나다순이고, 가격순 정렬·최저가 강조·평점·배지를 쓰지 않습니다.</li>
   <li><strong>없는 자료를 만들지 않습니다.</strong> API에 없는 항목은 비워 두고 그 사실을 밝힙니다.</li>
 </ul>
@@ -3763,13 +3768,13 @@ def update_total_cost_calculator(items: list[dict]) -> None:
         + f'<div><dt>대표값 (재료별 중간값의 중앙)</dt><dd>{won((implant["stats"])["median"])}</dd></div>' \
         + f'<div><dt>재료 {len(variants)}종 중간값</dt><dd>{won(min(vmed))} ~ {won(max(vmed))}</dd></div>' \
         + '<div><dt>뼈이식·상악동 거상</dt><dd>공개 데이터 없음</dd></div>' \
-        + '</dl><p class="tx-caveat">1치아(수술료+보철료) 기준 전국 대표값(재료별 중간값의 중앙값)입니다. 치과의원은 통계에 없습니다.</p>'
+        + '</dl><p class="tx-caveat">1개(수술료+보철료) 기준 전국 대표값(재료별 중간값의 중앙값)입니다. 치과의원은 통계에 없습니다.</p>'
     put("TCC_FACTS:IMPLANT", imp_facts)
 
     hair = by["hair_transplant"]
     hs = hair["stats"]
     hair_facts = '<dl class="tx-facts">' \
-        + f'<div><dt>500~1,000모 전국 중간값 (수술료)</dt><dd>{won(hs["median"])}</dd></div>' \
+        + f'<div><dt>500모 이상 1,000모 미만 전국 중간값 (수술료)</dt><dd>{won(hs["median"])}</dd></div>' \
         + f'<div><dt>전국 평균</dt><dd>{won(hs.get("avg"))}</dd></div>' \
         + f'<div><dt>전국 신고 범위</dt><dd>{_range(hs.get("min"), hs.get("max"))}</dd></div>' \
         + '<div><dt>검사·약제비</dt><dd>공개 데이터 없음</dd></div>' \
@@ -3798,14 +3803,14 @@ def update_total_cost_calculator(items: list[dict]) -> None:
         f'<td class="num range">{_range(v.get("min"), v.get("max"))}</td></tr>'
         for v in variants
     )
-    put("TCC_TABLE:IMPLANT", '<table>\n<caption class="sr-only">임플란트 보철 재료별 1치아 전국 중간값과 전국 신고 범위</caption>\n'
-        '<thead><tr><th scope="col">보철 재료</th><th scope="col">재료별 전국 중간값(1치아)</th><th scope="col">전국 신고 범위</th></tr></thead>\n'
+    put("TCC_TABLE:IMPLANT", '<table>\n<caption class="sr-only">임플란트 보철 재료별 1개 전국 중간값과 전국 신고 범위</caption>\n'
+        '<thead><tr><th scope="col">보철 재료</th><th scope="col">재료별 전국 중간값(1개)</th><th scope="col">전국 신고 범위</th></tr></thead>\n'
         f'<tbody>{imp_rows}</tbody>\n</table>')
 
-    hrows = (f'<tr><th scope="row">전국 중간값 (500~1,000모 수술료)</th><td class="num"><b>{won(hs["median"])}</b></td></tr>'
+    hrows = (f'<tr><th scope="row">전국 중간값 (500모 이상 1,000모 미만 수술료)</th><td class="num"><b>{won(hs["median"])}</b></td></tr>'
              f'<tr><th scope="row">전국 평균</th><td class="num">{won(hs.get("avg"))}</td></tr>'
              f'<tr><th scope="row">전국 신고 범위</th><td class="num range">{_range(hs.get("min"), hs.get("max"))}</td></tr>')
-    put("TCC_TABLE:HAIR", '<table>\n<caption class="sr-only">모발이식 500~1,000모 수술료 전국 통계</caption>\n'
+    put("TCC_TABLE:HAIR", '<table>\n<caption class="sr-only">모발이식 500모 이상 1,000모 미만 수술료 전국 통계</caption>\n'
         '<thead><tr><th scope="col">구분</th><th scope="col">값</th></tr></thead>\n'
         f'<tbody>{hrows}</tbody>\n</table>')
 
@@ -4307,7 +4312,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <p>이처럼 같은 항목 이름 안에 제품 코드가 여러 개인 백신은 어떤 제품을 비교하는지 맞추지 않으면 종별 차이를 잘못 읽을 수 있습니다. 항목 페이지의 ‘세부 항목’ 필터에서 제품명을 먼저 확인하세요.</p>
 
       <h3>시력교정술·재활 시술 — 신고 기관이 적은 종별의 중간값은 주의해서 읽어야 합니다</h3>
-      <p>라식 (시력교정술)은 상급종합 {won(lk_cl.get('상급종합'))}, 종합병원 {won(lk_cl.get('종합병원'))}, 병원 {won(lk_cl.get('병원'))}인데, 신고 기관은 상급종합 {lk_hosp['상급종합']}곳, 종합병원 {lk_hosp['종합병원']}곳, 병원 {lk_hosp['병원']}곳뿐입니다. 증식치료 (척추부위)는 상급종합 {won(pl_cl.get('상급종합'))}, 종합병원 {won(pl_cl.get('종합병원'))}, 병원 {won(pl_cl.get('병원'))}이고, 신고 기관은 상급종합 {pl_hosp['상급종합']}곳, 종합병원 {pl_hosp['종합병원']}곳, 병원 {pl_hosp['병원']}곳(전체 {len(pl['hosp']):,}곳)입니다. 종별 중간값은 그 종별 신고 기관들의 가운데 값이라, 신고 기관이 적으면 몇 곳의 가격에 따라 크게 흔들립니다.</p>
+      <p>라식 (시력교정술)은 상급종합 {won(lk_cl.get('상급종합'))}, 종합병원 {won(lk_cl.get('종합병원'))}, 병원 {won(lk_cl.get('병원'))}인데, 신고 기관은 상급종합 {lk_hosp['상급종합']}곳, 종합병원 {lk_hosp['종합병원']}곳, 병원 {lk_hosp['병원']}곳뿐입니다. 증식치료 (척추부위)는 상급종합 {won(pl_cl.get('상급종합'))}, 종합병원 {won(pl_cl.get('종합병원'))}, 병원 {won(pl_cl.get('병원'))}이고, 신고 기관은 상급종합 {pl_hosp['상급종합']}곳, 종합병원 {pl_hosp['종합병원']}곳, 병원 {pl_hosp['병원']}곳(전체 {len(pl['hosp']):,}곳)입니다. 종별 중간값은 그 종별 신고 기관들의 중앙에 오는 값이라, 신고 기관이 적으면 몇 곳의 가격에 따라 크게 흔들립니다.</p>
 
       <h2 id="s10">10. 같은 종별 안에서도 가격은 갈린다</h2>
       <p>종별 중간값은 한 줄 요약입니다. 같은 종별·같은 항목 안에서도 병원마다 신고가가 달라, 종별 사이 차이보다 종별 안의 폭이 더 큰 경우가 많습니다.</p>
@@ -4326,7 +4331,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
         <p class="table-note">신고 최저·최고는 심평원 공개 종별 통계의 값입니다. 코드가 여러 개인 임플란트의 종별 값은 코드별 중간값의 중앙값(대표값)이며, 신고 최저·최고는 코드별 신고값 전체의 최저·최고입니다. 일부 병원의 매우 낮거나 높은 신고가 포함되어 범위가 넓게 보일 수 있습니다.</p>
       </section>
 
-      <p>MRI (허리·요천추)의 종별 중간값은 {won(mr_cl.get('상급종합'))}과 {won(mr_cl.get('병원'))} 사이 {_ratio(mr_cl['상급종합'], mr_cl['병원'])} 차이이지만, 종별 ‘병원’의 신고 범위는 {won(mr_cl_bw['min'])}~{won(mr_cl_bw['max'])}으로 {_ratio(mr_cl_bw['max'], mr_cl_bw['min'])}입니다. 종합병원 최저 신고가 {won(mr_cl_gn['min'])}은 종별 ‘병원’ 중간값 {won(mr_cl.get('병원'))}보다 낮고, 종별 ‘병원’ 최고 신고가 {won(mr_cl_bw['max'])}은 상급종합 최저 신고가 {won(mr_cl_sup['min'])}보다 높습니다. 종별끼리 가격 범위가 서로 겹칩니다.</p>
+      <p>MRI (허리·요천추)의 종별 중간값은 {won(mr_cl.get('상급종합'))}과 {won(mr_cl.get('병원'))} 사이 {_ratio(mr_cl['상급종합'], mr_cl['병원'])}(약 {mr_cl['상급종합'] / mr_cl['병원']:.1f}배) 차이이지만, 종별 ‘병원’의 신고 범위는 {won(mr_cl_bw['min'])}~{won(mr_cl_bw['max'])}으로 {_ratio(mr_cl_bw['max'], mr_cl_bw['min'])}입니다. 종합병원 최저 신고가 {won(mr_cl_gn['min'])}은 종별 ‘병원’ 중간값 {won(mr_cl.get('병원'))}보다 낮고, 종별 ‘병원’ 최고 신고가 {won(mr_cl_bw['max'])}은 상급종합 최저 신고가 {won(mr_cl_sup['min'])}보다 높습니다. 종별끼리 가격 범위가 서로 겹칩니다.</p>
       <p><a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격 표</a>에서 직접 집계해 보면, 종별 ‘병원’ {len(bw):,}곳 중 {bw_at:,}곳({_share_txt(bw_at, len(bw))})이 종별 중간값 {won(mr_off_med)}으로 신고했고 10~90% 구간은 {won(bw_p10)}~{won(bw_p90)}이었습니다. 종합병원 {len(gn):,}곳 중 {gn_le:,}곳({_share_txt(gn_le, len(gn))})은 종별 ‘병원’ 중간값 이하로 신고했습니다.</p>
 
       <h3>이유 1 — 같은 이름 안에 제품·재료 코드가 여러 개</h3>
@@ -4407,11 +4412,11 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
                       f'<td class="num">{twon(r.get("avg"))}</td>'
                       f'<td class="num"><span class="badge {tone}">{pct(r["median"], national)}</span></td></tr>')
 
-    # 표 C — 종별 격차가 큰 항목 (40개 전수)
+    # 표 C — 종별 격차가 큰 항목 (종별 중간값이 2개 이상 공개된 항목 중 관리급여 전환 도수치료 제외 = 38개)
     ranked = []
     for it in items:
         cl = _cl_prices(it)
-        if len(cl) < 2:
+        if len(cl) < 2 or it["id"] in CONVERTED_INFO:
             continue
         hi_cl, hi = max(cl.items(), key=lambda kv: kv[1])
         lo_cl, lo = min(cl.items(), key=lambda kv: kv[1])
@@ -4429,6 +4434,8 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
 
     top = ranked[0] if ranked else None
     low_hi = min(ranked, key=lambda x: x[0]) if ranked else None
+    # 비교 대상 수 — 종별 중간값이 2개 이상 공개된 항목(39)에서 관리급여 전환 도수치료를 뺀 수(38)
+    order_all_base = sum(1 for it in items if len(_cl_prices(it)) >= 2)
     tables = f"""<section aria-labelledby="htp-t1">
         <h3 id="htp-t1">표 1. 같은 항목, 다른 종별 — 2026년 종별 중간값</h3>
         <p>종별 차이가 큰 항목과 작은 항목이 한눈에 보입니다. 마지막 열은 가장 비싼 종별이 가장 싼 종별의 몇 배인지를 나타냅니다.</p>
@@ -4453,12 +4460,12 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
             <tbody>{''.join(rows_b)}</tbody>
           </table>
         </div>
-        <p class="table-note">지역 중간값은 그 지역 병원들의 신고값을 모은 값입니다. 병원 수가 적은 지역은 몇 곳의 가격이 중간값을 크게 움직일 수 있습니다.</p>
+        <p class="table-note">지역 중간값은 그 지역 병원들의 신고값을 모은 값입니다. 병원 수가 적은 지역은 몇 곳의 가격이 중간값을 크게 움직일 수 있습니다. ‘전남광주’는 심평원 공개 통계가 전남과 광주를 합쳐 제공하는 지역 구분이라 한 행으로 표시합니다.</p>
       </section>
 
       <section aria-labelledby="htp-t3">
-        <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — {len(items)}개 항목 중 상위 10</h3>
-        <p>{len(items)}개 항목 중 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
+        <h3 id="htp-t3">표 3. 종별 격차가 큰 항목 — 비교 가능한 {len(ranked)}개 항목 중 상위 10</h3>
+        <p>종별 중간값이 2개 이상 공개된 {order_all_base}개 항목에서 관리급여로 전환된 도수치료를 뺀 {len(ranked)}개 항목이 비교 대상입니다. 이 가운데 종별 격차가 가장 큰 것은 <strong>{esc(top[1]['name']) if top else '–'} {f'{top[0]:.2f}배' if top else ''}</strong>이고, 가장 작은 것은 {esc(low_hi[1]['name']) if low_hi else '–'} {f'{low_hi[0]:.2f}배' if low_hi else ''}입니다. 격차가 크다는 것은 병원 규모에 따라 같은 항목의 부담이 크게 달라진다는 뜻입니다.</p>
         <p class="table-unit">(단위: 원)</p>
         <div class="table-wrap">
           <table class="htp-table">
@@ -4475,11 +4482,11 @@ def guide_type_price_blocks(items: list[dict], sidos: list[str], std: str) -> di
     cl_spine = _cl_prices(spine)
     faq = [
         (f"같은 {esc(spine['name'])}인데 왜 병원마다 가격이 "
-         f"{f'{max(cl_spine.values()) / min(cl_spine.values()):.1f}배' if len(cl_spine) > 1 else '–'}까지 차이 나나요?",
+         f"{f'약 {max(cl_spine.values()) / min(cl_spine.values()):.1f}배' if len(cl_spine) > 1 else '–'}까지 차이 나나요?",
          f"비급여는 병원이 가격을 직접 정합니다. 2026년 심평원 통계에서 {esc(spine['name'])}의 종별 중간값은 "
          f"상급종합 {won(cl_spine.get('상급종합'))}, 종합병원 {won(cl_spine.get('종합병원'))}, "
          f"병원 {won(cl_spine.get('병원'))}으로 최대 "
-         f"{f'{max(cl_spine.values()) / min(cl_spine.values()):.2f}배' if len(cl_spine) > 1 else '–'} 차이가 납니다. "
+         f"{f'약 {max(cl_spine.values()) / min(cl_spine.values()):.1f}배' if len(cl_spine) > 1 else '–'} 차이가 납니다. "
          "장비·인력·환자 구성이 다르기 때문입니다."),
         ("우리 지역 중간값은 어디서 볼 수 있나요?",
          f"위 표 2에서 {esc(spine['name'])}의 시·도 중간값을 볼 수 있습니다. 가장 낮은 지역은 "

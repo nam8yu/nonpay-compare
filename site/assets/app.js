@@ -274,7 +274,7 @@
       var lp = last ? last.split("-") : [];
       var tail = lp.length === 3 ? parseInt(lp[1], 10) + ". " + parseInt(lp[2], 10) + "." : "—";
       var datesTxt = first === last ? pretty(first) : pretty(first) + " ~ " + tail;
-      el.stamp.textContent = "통계 기준일 " + datesTxt;
+      if (el.stamp) el.stamp.textContent = "기준일 " + datesTxt;
       if (el.stdDates) el.stdDates.textContent = datesTxt;
     }
     /* 신고 가격 적용일·수집일 — 빌드가 심은 원시값(같은 데이터에서 계산)을 그대로 다시 그린다. */
@@ -646,7 +646,7 @@
         ? stat(state.sido + (vari ? " 대표값" : " 중간값"), regionMed != null ? money(regionMed) : "–", regionHint)
         : stat(vari ? "시·도별 대표값" : "시·도 중간값", sidos.length + "개 지역", "지역을 고르면 전국과 비교"),
       third,
-      stat("종별 격차", spread ? spread.toFixed(1) + "배" : "–", spreadHint)
+      stat("종별 격차", spread ? "약 " + spread.toFixed(1) + "배" : "–", spreadHint)
     ].join("");
   }
 
@@ -780,7 +780,7 @@
         el.clInsight.textContent = hi.cl + " 통계가 한 가지 값(" + money(hi.median) +
           ")으로만 모여 있어 참고용입니다.";
       } else {
-        el.clInsight.textContent = hi.cl + subject(hi.cl) + " " + lo.cl + "보다 " +
+        el.clInsight.textContent = hi.cl + subject(hi.cl) + " " + lo.cl + "보다 약 " +
           (hi.median / lo.median).toFixed(1) + "배 높습니다. " +
           money(hi.median) + " vs " + money(lo.median);
       }

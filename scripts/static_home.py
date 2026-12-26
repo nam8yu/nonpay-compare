@@ -215,7 +215,7 @@ def summary_html(item: dict, sidos: list[str]) -> str:
         stat("전국 대표값" if is_variant(item) else "전국 중간값", money(s.get("median")), first_hint),
         stat("시·도별 대표값" if is_variant(item) else "시·도 중간값", f"{len(sidos)}개 지역", "지역을 고르면 전국과 비교"),
         third,
-        stat("종별 격차", f"{spread:.1f}배" if spread else "–", spread_hint),
+        stat("종별 격차", f"약 {spread:.1f}배" if spread else "–", spread_hint),
     ])
 
 
@@ -351,7 +351,7 @@ def cl_insight_html(item: dict) -> str:
         text = (hi["cl"] + " 통계가 한 가지 값(" + money(hi["median"]) +
                 ")으로만 모여 있어 참고용입니다.")
     else:
-        text = (hi["cl"] + subject(hi["cl"]) + " " + lo["cl"] + "보다 " +
+        text = (hi["cl"] + subject(hi["cl"]) + " " + lo["cl"] + "보다 약 " +
                 f"{hi['median'] / lo['median']:.1f}" + "배 높습니다. " +
                 money(hi["median"]) + " vs " + money(lo["median"]))
     cap = statutory_caps.by_slug(item.get("slug") or item["id"])
@@ -576,7 +576,8 @@ def dates_text(meta: dict) -> str:
 
 
 def stamp_text(meta: dict) -> str:
-    return "통계 기준일 " + dates_text(meta)
+    # 2026-12-26(1번): 배지 ‘2026년 심평원 최신 통계’와 겹쳐 ‘통계 통계’로 읽히지 않게 ‘기준일’로 쓴다.
+    return "기준일 " + dates_text(meta)
 
 
 def dates_list_text(meta: dict) -> str:
