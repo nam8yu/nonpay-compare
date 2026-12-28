@@ -47,6 +47,9 @@ GA_ID = "G-460PKM71KB"
 # 심평원 공식 병원별 비급여 조회 화면(소개 페이지). 페이지마다 '직접 조회' 버튼이 이 주소로 나간다.
 HIRA_URL = "https://www.hira.or.kr/npay/index.do?pgmid=HIRAA030009000000"
 NAVER = "87fcb748b8e05e7085ea139539c285a0f6c0a8cf"
+# Google AdSense 게시자 ID(2026-12-29, nam8yu@gmail.com 계정 · pub-6278221833405490).
+# 소유권 확인용 메타 태그만 넣는다 — 광고 스크립트(adsbygoogle.js)는 승인 전까지 넣지 않는다.
+ADSENSE_CLIENT = "ca-pub-6278221833405490"
 BRAND = "진료비 지도"
 EMAIL = "nam8yu@gmail.com"
 
@@ -1481,6 +1484,7 @@ def head(title: str, desc: str, url: str, prefix: str, og_type: str = "website",
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">
 <!-- Google tag (gtag.js) — GA4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>
 <script>
@@ -4690,6 +4694,18 @@ def _ensure_referrer(text: str) -> str:
     return text[:m.end()] + '\n<meta name="referrer" content="strict-origin-when-cross-origin">' + text[m.end():]
 
 
+def _ensure_adsense_meta(text: str) -> str:
+    """AdSense 사이트 소유권 확인 메타 태그(2026-12-29) — 모든 HTML <head> 에 한 번만 넣는다."""
+    if 'name="google-adsense-account"' in text:
+        return text
+    m = re.search(r'<meta name="referrer"[^>]*>', text)
+    if not m:
+        m = re.search(r'<meta name="viewport"[^>]*>', text)
+    if not m:
+        return text
+    return text[:m.end()] + f'\n<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">' + text[m.end():]
+
+
 def _ensure_footer_contact(text: str, rel: str) -> str:
     """도구 페이지처럼 자체 푸터를 쓰는 페이지에도 문의하기 링크를 넣는다."""
     if 'contact.html">문의하기</a>' in text:
@@ -4854,6 +4870,7 @@ def finalize_pages() -> None:
         text = path.read_text(encoding="utf-8")
         before = text
         text = _ensure_referrer(text)
+        text = _ensure_adsense_meta(text)
         text = _ensure_og_image(text)
         text = _ensure_twitter_card(text)
         text = _ensure_favicon_ico(text)
