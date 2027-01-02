@@ -2230,3 +2230,11 @@ details.note--fold .note-body > p:last-child { margin-bottom: 0; }
 @media (max-width: 900px) {
   .ab-calc { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* P2-8 모바일 터치 영역 확대(2027-01-03) — 항목 섹션 탭 '요약'(폭 21px)·가이드 목차 링크(높이 16px)·빵부스러기 */
+@media (max-width: 767px) {
+  .ah-tab { min-width: 44px; text-align: center; }
+  .toc li { margin-bottom: 0; }
+  .toc li a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; }
+  .ic-crumb a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; margin: 0 -4px; }
+}

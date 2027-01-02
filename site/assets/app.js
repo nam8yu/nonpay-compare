@@ -503,6 +503,16 @@
       if (el.quote) { el.quote.value = ""; el.quote.focus(); }
       renderQuote();
     });
+    /* 홈에서 고른 시·도를 '병원별 신고 가격 조회' 착지 페이지에도 넘긴다(URL·서버·GA 로 보내지 않고 sessionStorage 1회 전달). */
+    el.hospLink && el.hospLink.addEventListener("click", function () {
+      if (!state.sido) return;
+      var cur = own(items, state.item);
+      try {
+        sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({
+          v: 1, t: new Date().getTime(), slug: cur ? (cur.slug || cur.id) : "", sido: state.sido
+        }));
+      } catch (e) {}
+    });
     /* 홈 상단 주요 기능 타일(병원별 신고 가격 조회·지역별 비교·총비용 계산기·세액공제 계산기) 이용 기록.
        어느 타일인지는 상수 enum(np_route)만 보낸다. 검색어·병원명·금액은 보내지 않는다. */
     var ftBox = document.querySelector(".feature-tiles");
@@ -564,10 +574,9 @@
     var rt = document.getElementById("region-title");
     if (rt) rt.textContent = vari ? "시·도별 대표값" : "시·도별 중간값";
     var rs = document.getElementById("region-sub");
-    var cntSentence = " 지역 이름 아래 숫자는 그 항목을 신고한 병원급 이상 의료기관 수(ykiho 기준)이고, " + SMALL_SAMPLE_MAX + "곳 이하는 ‘표본 적음’으로 표시합니다.";
     if (rs) rs.textContent = vari
-      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 대표값 대비 차이입니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 쓰며, 재료·백신·제품·렌즈별 전국 중간값과는 다른 값입니다." + cntSentence
-      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다." + cntSentence;
+      ? "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 대표값 대비 차이입니다. 코드가 여러 개인 항목은 지역 대표값(코드별 중간값의 중앙값)을 쓰며, 재료·백신·제품·렌즈별 전국 중간값과는 다른 값입니다."
+      : "같은 항목을 지역별로 세운 표입니다. 막대는 지역 간 차이를 보여 주고, 오른쪽 %는 전국 중간값 대비 차이입니다.";
     var ct = document.getElementById("cl-title");
     if (ct) ct.textContent = vari ? "병원 종별 대표값" : "병원 종별 중간값";
     var cs = document.getElementById("cl-sub");

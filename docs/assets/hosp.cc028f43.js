@@ -473,6 +473,32 @@
       }
     }
     fillSggu();
+    /* 시군구까지 넘어온 검색(예: "강남 MRI")은 시·도에 맞는 시군구 선택지에서 라벨로 찾아 고른다. */
+    if (handed && typeof handed.sggu === "string" && handed.sggu && sgguSel && sidoSel && sidoSel.value) {
+      for (var so = 0; so < sgguSel.options.length; so++) {
+        if (sgguSel.options[so].value && sgguSel.options[so].textContent === handed.sggu) {
+          sgguSel.value = sgguSel.options[so].value;
+          applied.push("시군구 " + handed.sggu);
+          break;
+        }
+      }
+    }
+    /* P2-7: 검색 조건의 시·도를 견적 비교 '비교할 지역'(#ic-sido)에도 반영한다(1회성 · 새로고침 시 초기화). */
+    if (handed && typeof handed.sido === "string" && handed.sido) {
+      var icSido = document.getElementById("ic-sido");
+      if (icSido) {
+        for (var io = 0; io < icSido.options.length; io++) {
+          if (icSido.options[io].value === handed.sido) {
+            if (icSido.value !== handed.sido) {
+              icSido.value = handed.sido;
+              try { icSido.dispatchEvent(new Event("change")); }
+              catch (e) { var ev0 = document.createEvent("Event"); ev0.initEvent("change", true, false); icSido.dispatchEvent(ev0); }
+            }
+            break;
+          }
+        }
+      }
+    }
     render(true);
     if (applied.length) {
       handoffNote("검색에서 고른 조건을 적용했습니다 — " + applied.join(" · ") +

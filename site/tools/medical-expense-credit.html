@@ -661,7 +661,7 @@ gtag('config', 'G-460PKM71KB');
     }
 
     if (r.spent < r.threshold) {
-      html += '<p class="tx-state">문턱까지 <b>' + won(r.threshold - r.spent) + '</b> 남았습니다. 12월 31일까지 쓴 의료비가 이번 공제에 들어갑니다.</p>';
+      html += '<p class="tx-state">문턱까지 <b>' + won(r.threshold - r.spent) + '</b> 남았습니다. 2026년 12월 31일까지 쓴 의료비가 2026년 귀속 공제에 들어갑니다.</p>';
     } else if (r.baseGen >= LIMIT && r.genOver > LIMIT) {
       html += '<p class="tx-state is-warn">일반 부양가족 의료비가 700만 원 한도에서 잘렸습니다. 초과분 ' + won(r.genOver - LIMIT) + '은 공제되지 않습니다.</p>';
     }

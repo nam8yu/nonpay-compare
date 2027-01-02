@@ -4987,6 +4987,8 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
 
   var INDEX = __INDEX__;
   var REGIONS = __REGIONS__;
+  var SGGU = __SGGU__;
+  var HOSP_ALIAS = __HOSP_ALIAS__;
   var VERIFY_URL = __VERIFY_URL__;
 
   function norm(s) {
@@ -5005,14 +5007,50 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
     var HANDOFF_KEY = "np_search_handoff";
     var HANDOFF_TTL = 120000;
 
-    var prep = INDEX.map(function (it) {
-      return { name: it[0], slug: it[1], cat: it[2], key: norm(it[3]), nkey: norm(it[0]) };
+    var prep = INDEX.map(function (it, i) {
+      return { name: it[0], slug: it[1], cat: it[2], key: norm(it[3]), nkey: norm(it[0]), idx: i,
+               words: String(it[3] || "").toLowerCase().split(/[^a-z0-9]+/) };
     });
     var prepBySlug = Object.create(null);
     prep.forEach(function (p) { prepBySlug[p.slug] = p; });
     var REG = REGIONS.map(function (r) {
       return { name: r[0], aliases: r[1].map(norm) };
     });
+    function regIndex(name) {
+      for (var i = 0; i < REG.length; i++) if (REG[i].name === name) return i;
+      return 99;
+    }
+    /* 시군구 색인 — [시·도, 시군구 라벨, [별칭...]]. 시·도(16개) 아래 시군구와 흔한 지명 별칭을 함께 찾는다. */
+    var SG = SGGU.map(function (r) {
+      return { sido: r[0], sg: r[1], aliases: r[2].map(norm) };
+    });
+    var SG_BY_ALIAS = Object.create(null);
+    var SG_ALIASES = [];
+    SG.forEach(function (g) {
+      g.aliases.forEach(function (a) {
+        if (!SG_BY_ALIAS[a]) { SG_BY_ALIAS[a] = []; SG_ALIASES.push(a); }
+        if (SG_BY_ALIAS[a].indexOf(g) < 0) SG_BY_ALIAS[a].push(g);
+      });
+    });
+    SG_ALIASES.sort(function (a, b) { return b.length - a.length; });
+
+    /* 수식어(불용어) — 토큰 전체가 이 단어면 검색 조건에서 뺀다. 예: "서울 MRI 비용" → "서울"+"MRI" */
+    var STOP_WORDS = { "비용": 1, "가격": 1, "얼마": 1, "얼마나": 1, "얼마예요": 1, "얼마인가요": 1, "얼마죠": 1,
+      "조회": 1, "병원비": 1, "견적": 1, "금액": 1, "진료비": 1, "비급여": 1, "비교": 1, "정보": 1, "순위": 1,
+      "가격표": 1, "통증": 1, "치료": 1, "시술": 1, "수술": 1, "검사": 1, "추천": 1 };
+    /* 한 토큰에 붙여 쓴 수식어 꼬리 — 뗀 나머지가 항목에 걸릴 때만 뗀다. 예: "도수치료비용" → "도수치료" */
+    var SUFFIX_WORDS = ["병원비", "진료비", "시술비", "수술비", "비용", "가격", "금액", "견적", "조회", "얼마",
+      "이식", "수술", "시술", "치료", "검사"];
+    function stripSuffix(tok) {
+      for (var i = 0; i < SUFFIX_WORDS.length; i++) {
+        var s = SUFFIX_WORDS[i];
+        if (tok.length > s.length + 1 && tok.slice(-s.length) === s) {
+          var stem = tok.slice(0, tok.length - s.length);
+          if (itemLookup(stem).length) return stem;
+        }
+      }
+      return null;
+    }
 
     var hosp = null;          // 지연 로드한 병원 색인 { sido, sggu, cl, items, hosp, _k }
     var hospLoading = null;
@@ -5049,12 +5087,15 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
         })
         .then(function (d) {
           if (!d || !d.hosp || !d.sido || !d.sggu || !d.cl || !d.items || !d.hosp.length) throw new Error("index");
-          var k = [];
+          var k = [], len = [];
           for (var i = 0; i < d.hosp.length; i++) {
             var nk = norm(d.hosp[i][0]);
-            k.push({ nk: nk, sk: nk.replace(/대학교/g, "대").replace(/의과대학/g, "").replace(/학교법인/g, "").replace(/재단법인/g, "") });
+            var sk = nk.replace(/대학교/g, "대").replace(/의과대학/g, "").replace(/학교법인/g, "").replace(/재단법인/g, "");
+            k.push({ nk: nk, sk: sk });
+            len.push(sk.length);
           }
           d._k = k;
+          d._len = len;
           hosp = d;
           hospLoading = null;
           if (q.value.trim() && !dd.hidden) render(q.value);
@@ -5072,10 +5113,16 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
     }
 
     /* ── 찾기: 항목 ───────────────────────────────────────── */
+    /* 3자 이하 라틴 약어(CT 등)는 단어 경계 일치만 허용 — pharmacopuncture·cataract 안의 'ct' 오탐 방지 */
+    function isShortLatin(tok) { return /^[a-z0-9]{2,3}$/.test(tok); }
     function itemLookup(tok) {
-      var out = [];
+      var out = [], short = isShortLatin(tok);
       for (var i = 0; i < prep.length; i++) {
         var r = prep[i];
+        if (short) {
+          if (r.nkey.indexOf(tok) === 0 || r.words.indexOf(tok) >= 0) out.push([0, r]);
+          continue;
+        }
         if (r.nkey.indexOf(tok) === 0) out.push([0, r]);
         else if (r.nkey.indexOf(tok) >= 0) out.push([1, r]);
         else if (r.key.indexOf(tok) >= 0) out.push([2, r]);
@@ -5115,86 +5162,221 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       }
       return null;
     }
-    // 붙여 쓴 "인천mri" → 지역 + 항목 토큰(나머지가 항목에 걸릴 때만).
+    // 붙여 쓴 "인천mri"·"MRI인천"·"강남mri"·"mri강남" → 지역 + 항목 토큰(나머지가 항목에 걸릴 때만).
     function regionSplit(nt) {
-      for (var i = 0; i < REG.length; i++) {
-        for (var j = 0; j < REG[i].aliases.length; j++) {
-          var al = REG[i].aliases[j];
-          if (nt.length > al.length && nt.indexOf(al) === 0) {
-            var rest = nt.slice(al.length);
-            if (rest.length >= 2 && itemLookup(rest).length) return [REG[i].name, rest];
-          }
+      var i, j, al, rest;
+      for (i = 0; i < REG.length; i++) {
+        for (j = 0; j < REG[i].aliases.length; j++) {
+          al = REG[i].aliases[j];
+          if (al.length < 2 || al.length >= nt.length) continue;
+          rest = "";
+          if (nt.indexOf(al) === 0) rest = nt.slice(al.length);
+          else if (nt.lastIndexOf(al) === nt.length - al.length) rest = nt.slice(0, nt.length - al.length);
+          if (rest.length >= 2 && itemLookup(rest).length) return { regs: [REG[i].name], sggus: [], rest: rest };
         }
+      }
+      for (i = 0; i < SG_ALIASES.length; i++) {
+        al = SG_ALIASES[i];
+        if (al.length < 2 || al.length >= nt.length) continue;
+        rest = "";
+        if (nt.indexOf(al) === 0) rest = nt.slice(al.length);
+        else if (nt.lastIndexOf(al) === nt.length - al.length) rest = nt.slice(0, nt.length - al.length);
+        if (rest.length >= 2 && itemLookup(rest).length) return { regs: [], sggus: SG_BY_ALIAS[al], rest: rest };
       }
       return null;
     }
 
     /* ── 찾기: 의료기관 ───────────────────────────────────── */
+    function sgguLabel(H) {
+      var sido = hosp.sido[H[1]], sg = hosp.sggu[H[2]];
+      if (sg === sido || sg === sido + "시") return sg;
+      if (sg.indexOf(sido) === 0) return sg.slice(sido.length);
+      return sg;
+    }
     function hospRegionText(H) {
-      var sido = hosp.sido[H[1]], sggu = hosp.sggu[H[2]];
+      var sido = hosp.sido[H[1]], sggu = sgguLabel(H);
       if (sggu === sido || sggu === sido + "시") return sido;
       if (sggu.indexOf(sido) === 0) return sido + " " + sggu.slice(sido.length);
       return sido + " " + sggu;
     }
     var GENERIC_TOKENS = { "병원": 1, "의원": 1, "대학교": 1, "대학": 1, "학교": 1, "재단": 1, "법인": 1, "의료원": 1, "센터": 1, "클리닉": 1 };
+    /* 병원명 약칭 — 토큰을 정규화한 이름 조각으로 바꿔 매칭한다(없는 약칭은 그대로 둔다). */
+    function aliasToken(tok) { return has(HOSP_ALIAS, tok) ? HOSP_ALIAS[tok] : tok; }
+    /* 순위: 완전 일치(0) → 접두 일치(1) → 전체 토큰 일치(2) → 짧은 이름 순. */
     function hospMatching(toks) {
       if (!hosp || !toks.length) return [];
+      var mapped = toks.map(aliasToken);
       var onlyGeneric = true;
-      for (var g = 0; g < toks.length; g++) if (!has(GENERIC_TOKENS, toks[g])) onlyGeneric = false;
+      for (var g = 0; g < mapped.length; g++) if (!has(GENERIC_TOKENS, mapped[g])) onlyGeneric = false;
       if (onlyGeneric) return [];
-      var out = [], H = hosp.hosp, K = hosp._k;
+      var joined = mapped.join("");
+      var out = [], H = hosp.hosp, K = hosp._k, LEN = hosp._len;
       for (var i = 0; i < H.length; i++) {
-        var nk = K[i].nk, sk = K[i].sk, ok = true, best = 0;
-        for (var t = 0; t < toks.length; t++) {
-          var tok = toks[t], r = -1;
-          if (nk === tok || sk === tok) r = 0;
-          else if (nk.indexOf(tok) === 0 || sk.indexOf(tok) === 0) r = 1;
-          else if (nk.indexOf(tok) >= 0 || sk.indexOf(tok) >= 0) r = 2;
-          if (r < 0) { ok = false; break; }
-          if (r > best) best = r;
+        var nk = K[i].nk, sk = K[i].sk, rank = 2;
+        if (nk === joined || sk === joined) rank = 0;
+        else if (nk.indexOf(joined) === 0 || sk.indexOf(joined) === 0) rank = 1;
+        else {
+          for (var t = 0; t < mapped.length; t++) {
+            var tok = mapped[t];
+            if (nk.indexOf(tok) < 0 && sk.indexOf(tok) < 0) { rank = -1; break; }
+          }
         }
-        if (ok) out.push([best, i]);
+        if (rank >= 0) out.push([rank, i]);
       }
-      // 중립 정렬: 일치도 → 병원명 가나다순.
       out.sort(function (a, b) {
         if (a[0] !== b[0]) return a[0] - b[0];
+        if (LEN[a[1]] !== LEN[b[1]]) return LEN[a[1]] - LEN[b[1]];
         return H[a[1]][0] < H[b[1]][0] ? -1 : (H[a[1]][0] > H[b[1]][0] ? 1 : a[1] - b[1]);
       });
       return out;
     }
 
+    /* 입력 해석 — 지역(시·도) · 시군구 · 나머지 토큰(앞뒤 붙여쓴 수식어 제거). */
     function analyze(query) {
       var raw = String(query || "").trim().split(/\s+/);
-      var regs = [], itemToks = [], restToks = [];
+      var regs = [], sggus = [], tokens = [], stops = [];
+      function addReg(r) { if (regs.indexOf(r) < 0) regs.push(r); }
+      function addSg(g) { if (sggus.indexOf(g) < 0) sggus.push(g); }
       for (var i = 0; i < raw.length; i++) {
         var nt = norm(raw[i]);
         if (!nt) continue;
         var rg = regionOf(nt);
-        if (rg) { if (regs.indexOf(rg) < 0) regs.push(rg); continue; }
+        if (rg) { addReg(rg); continue; }
+        var sgs = SG_BY_ALIAS[nt];
+        if (sgs && sgs.length) { sgs.forEach(addSg); continue; }
         var sp = regionSplit(nt);
         if (sp) {
-          if (regs.indexOf(sp[0]) < 0) regs.push(sp[0]);
-          if (itemToks.indexOf(sp[1]) < 0) itemToks.push(sp[1]);
+          sp.regs.forEach(addReg);
+          sp.sggus.forEach(addSg);
+          if (tokens.indexOf(sp.rest) < 0) tokens.push(sp.rest);
           continue;
         }
-        if (restToks.indexOf(nt) < 0) restToks.push(nt);
+        if (has(STOP_WORDS, nt)) { stops.push(nt); continue; }
+        var t = nt;
+        if (!itemLookup(t).length) {
+          var st = stripSuffix(t);
+          if (st) t = st;
+        }
+        if (tokens.indexOf(t) < 0) tokens.push(t);
       }
-      var all = itemToks.concat(restToks);
-      var itemRes = itemsMatching(all);
-      var hospRes = all.length ? hospMatching(all) : [];
-      return { regs: regs, itemRes: itemRes, hospRes: hospRes };
+      /* 시·도와 시군구가 서로 다른 시·도면 시군구는 버린다(예: "서울 해운대"). */
+      if (regs.length && sggus.length) {
+        sggus = sggus.filter(function (g) { return regs.indexOf(g.sido) >= 0; });
+      }
+      if (sggus.length) {
+        sggus.sort(function (x, y) {
+          var ix = regIndex(x.sido), iy = regIndex(y.sido);
+          if (ix !== iy) return ix - iy;
+          return x.sg < y.sg ? -1 : (x.sg > y.sg ? 1 : 0);
+        });
+        for (var s = 0; s < sggus.length; s++) addReg(sggus[s].sido);
+      }
+      /* 수식어만 입력했으면(예: "비용") 수식어를 그대로 검색어로 쓴다. */
+      if (!tokens.length && stops.length) tokens = stops.slice();
+      return { regs: regs, sggus: sggus, tokens: tokens };
     }
+
+    /* 병원명+항목 조합 — 토큰을 '항목 토큰'과 '병원 토큰'으로 나눈다.
+       예: "서울대병원 MRI" → 항목 [mri] · 병원 [서울대병원]. */
+    function splitTokens(tokens) {
+      var n = tokens.length;
+      if (n < 2 || n > 6) return null;
+      var best = null;
+      for (var mask = 1; mask < (1 << n) - 1; mask++) {
+        var A = [], B = [];
+        for (var i = 0; i < n; i++) { if (mask & (1 << i)) A.push(tokens[i]); else B.push(tokens[i]); }
+        var items = itemsMatching(A);
+        if (!items.length) continue;
+        var hres = hospMatching(B);
+        if (!hres.length) continue;
+        var score = A.length * 10000 + items.length;
+        if (!best || score > best.score) best = { A: A, B: B, items: items, hospitals: hres, score: score };
+      }
+      return best;
+    }
+    function hospHasItem(hIdx, it) {
+      var p = prepBySlug[it.slug];
+      return !!(p && hosp.hosp[hIdx][4].indexOf(p.idx) >= 0);
+    }
+    function hospInSggu(sggus) {
+      if (!hosp || !sggus.length) return [];
+      var out = [], list = hosp.hosp;
+      for (var i = 0; i < list.length && out.length < 5; i++) {
+        var h = list[i], sd = hosp.sido[h[1]], lb = sgguLabel(h);
+        for (var j = 0; j < sggus.length; j++) {
+          if (sggus[j].sido === sd && sggus[j].sg === lb) { out.push([2, i]); break; }
+        }
+      }
+      return out;
+    }
+
     function buildResults(query) {
       var a = analyze(query);
+      var tokens = a.tokens;
       var out = {
-        combo: a.regs.length > 0 && a.itemRes.length > 0,
-        regs: a.regs, items: a.itemRes.slice(0, 8), hospitals: a.hospRes.slice(0, 5),
-        moreItems: Math.max(0, a.itemRes.length - 8), moreHosp: Math.max(0, a.hospRes.length - 5),
-        primary: "", total: 0
+        combo: false, regs: a.regs, sggus: a.sggus, tokens: tokens, items: [], hospitals: [],
+        hospCombo: null, moreItems: 0, moreHosp: 0, primary: "", total: 0,
+        regionText: "", regionSido: "", regionSggu: "", noHospItem: ""
       };
+      if (a.sggus.length) {
+        var labs = a.sggus.map(function (g) { return g.sido + " " + g.sg; });
+        out.regionText = labs.length <= 2 ? labs.join(" · ") : labs.slice(0, 2).join(" · ") + " 외 " + (labs.length - 2) + "곳";
+        out.regionSido = a.sggus[0].sido;
+        out.regionSggu = a.sggus[0].sg;
+      } else if (a.regs.length) {
+        out.regionText = a.regs.join(" · ");
+        out.regionSido = a.regs[0];
+      }
+      var itemRes = tokens.length ? itemsMatching(tokens) : [];
+      var hospRes = (hosp && tokens.length) ? hospMatching(tokens) : [];
+      var split = (hosp && tokens.length >= 2 && !itemRes.length) ? splitTokens(tokens) : null;
+      var chosen = null, hlist = [];
+      if (split) {
+        hlist = split.hospitals.slice();
+        if (a.regs.length || a.sggus.length) {
+          var filtered = hlist.filter(function (pair) {
+            var H = hosp.hosp[pair[1]], sd = hosp.sido[H[1]], lb = sgguLabel(H);
+            if (a.sggus.length) {
+              for (var i = 0; i < a.sggus.length; i++) if (a.sggus[i].sido === sd && a.sggus[i].sg === lb) return true;
+              return false;
+            }
+            return a.regs.indexOf(sd) >= 0;
+          });
+          if (filtered.length) hlist = filtered;
+        }
+        for (var hi = 0; hi < hlist.length && !chosen; hi++) {
+          var hIdx = hlist[hi][1];
+          var avail = split.items.filter(function (it) { return hospHasItem(hIdx, it); });
+          if (avail.length) chosen = { idx: hIdx, H: hosp.hosp[hIdx], items: avail };
+        }
+      }
+      if (chosen) {
+        out.hospCombo = chosen;
+        out.items = chosen.items.slice(0, 8);
+        out.moreItems = Math.max(0, chosen.items.length - 8);
+        out.hospitals = hlist.slice(0, 5);
+        out.moreHosp = Math.max(0, hlist.length - 5);
+        out.primary = "hospital";
+      } else if (split && hlist.length) {
+        /* 병원은 찾았지만 그 병원의 해당 항목 신고 자료가 없을 때 — 병원 결과를 보여 준다. */
+        out.hospitals = hlist.slice(0, 5);
+        out.moreHosp = Math.max(0, hlist.length - 5);
+        out.noHospItem = tokens.length ? "선택한 병원에는 이 항목의 병원별 신고 자료가 없습니다. 병원을 눌러 조회 가능한 항목을 확인하세요." : "";
+        out.primary = "hospital";
+      } else if (itemRes.length) {
+        out.items = itemRes.slice(0, 8);
+        out.moreItems = Math.max(0, itemRes.length - 8);
+        out.combo = a.regs.length > 0 || a.sggus.length > 0;
+        out.primary = out.combo ? "combo" : "item";
+      } else if (hospRes.length) {
+        out.hospitals = hospRes.slice(0, 5);
+        out.moreHosp = Math.max(0, hospRes.length - 5);
+        out.primary = "hospital";
+      } else if (a.sggus.length) {
+        out.hospitals = hospInSggu(a.sggus);
+        out.primary = "region";
+      }
       out.total = out.items.length + out.regs.length + out.hospitals.length + out.moreItems;
-      out.primary = out.combo ? "combo"
-        : (out.items.length ? "item" : (out.hospitals.length ? "hospital" : (out.regs.length ? "region" : "")));
       return out;
     }
 
@@ -5213,14 +5395,16 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
         var hits = itemLookup(toks[t]);
         for (var h = 0; h < hits.length && h < 2; h++) add(hits[h][1]);
       }
-      if (out.length < 4) {
-        var qb = bigrams(toks.join(""));
+      var joined = toks.join("");
+      /* 짧은 라틴 약어(CT·snuh 등)는 우연한 글자 겹침으로 무관 항목을 추천하지 않는다. */
+      if (out.length < 4 && (/[가-힣]/.test(joined) ? joined.length >= 2 : joined.length >= 4)) {
+        var qb = bigrams(joined);
         var scored = [];
         for (var i = 0; i < prep.length; i++) {
           var kb = bigrams(prep[i].key + prep[i].nkey);
           var score = 0;
           for (var g in qb) if (has(qb, g) && has(kb, g)) score += qb[g];
-          if (score > 0) scored.push([score, i]);
+          if (score >= 2) scored.push([score, i]);
         }
         scored.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
         for (var s = 0; s < scored.length && out.length < 4; s++) add(prep[scored[s][1]]);
@@ -5284,12 +5468,22 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       if (parent) parent.appendChild(el); else dd.appendChild(el);
       return el;
     }
-    function addItemOpt(it, region) {
-      wire(optEl("a", it.name, region ? it.cat + " · " + region : it.cat, base + "items/" + it.slug + ".html"),
-        { kind: "item", slug: it.slug, name: it.name, region: region || null });
+    function addItemOpt(it, regionText, sido, sggu) {
+      wire(optEl("a", it.name, regionText ? it.cat + " · " + regionText : it.cat, base + "items/" + it.slug + ".html"),
+        { kind: "item", slug: it.slug, name: it.name, region: regionText || null,
+          sido: sido || null, sggu: sggu || null });
     }
     function addRegionOpt(name) {
       wire(optEl("a", name, "지역별 진료비 비교", base ? base + "#compare" : "#compare"), { kind: "region", name: name });
+    }
+    function addSgguOpt(g) {
+      wire(optEl("a", g.sido + " " + g.sg, "지역별 진료비 비교", base ? base + "#compare" : "#compare"),
+        { kind: "region", name: g.sido });
+    }
+    function addHospComboOpt(idx, it) {
+      var H = hosp.hosp[idx];
+      wire(optEl("a", it.name, it.cat + " · " + H[0], base + "items/" + it.slug + ".html"),
+        { kind: "hitem", slug: it.slug, name: it.name, q: H[0], sido: hosp.sido[H[1]] });
     }
     function addHospitalOpt(idx) {
       var H = hosp.hosp[idx];
@@ -5437,20 +5631,34 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
           return;
         }
         renderEmpty(v);
+      } else if (res.hospCombo) {
+        /* 병원명+항목 조합 — 해당 병원에서 조회 가능한 항목을 hitem 경로로 바로 연결한다. */
+        var hc = res.hospCombo;
+        addGroup("비급여 항목 · " + hc.H[0]);
+        res.items.forEach(function (it) { addHospComboOpt(hc.idx, it); });
+        if (res.moreItems) addNote("항목이 " + res.moreItems + "개 더 있습니다. 검색어를 좁혀 보세요.");
+        if (res.hospitals.length > 1) {
+          addGroup("의료기관" + (res.moreHosp ? " · " + (res.hospitals.length + res.moreHosp) + "곳 중 " + res.hospitals.length + "곳" : ""));
+          res.hospitals.forEach(function (pair) { addHospitalOpt(pair[1]); });
+        }
       } else {
-        if (res.combo) {
-          addGroup("비급여 항목 · " + res.regs.join(" · "));
-          res.items.forEach(function (it) { addItemOpt(it, res.regs[0]); });
+        if (res.combo && res.items.length) {
+          addGroup("비급여 항목 · " + res.regionText);
+          res.items.forEach(function (it) { addItemOpt(it, res.regionText, res.regionSido, res.regionSggu); });
         } else if (res.items.length) {
           addGroup("비급여 항목");
-          res.items.forEach(function (it) { addItemOpt(it, null); });
+          res.items.forEach(function (it) { addItemOpt(it, null, "", ""); });
         }
         if (res.moreItems) addNote("항목이 " + res.moreItems + "개 더 있습니다. 검색어를 좁혀 보세요.");
-        if (res.regs.length) {
+        if (res.sggus.length && !res.items.length) {
+          addGroup("지역");
+          res.sggus.forEach(function (g) { addSgguOpt(g); });
+        } else if (res.regs.length) {
           addGroup(res.combo ? "지역 비교" : "지역");
           res.regs.forEach(function (rn) { addRegionOpt(rn); });
         }
         if (res.hospitals.length) {
+          if (res.noHospItem) addNote(res.noHospItem);
           addGroup("의료기관" + (res.moreHosp ? " · " + (res.hospitals.length + res.moreHosp) + "곳 중 " + res.hospitals.length + "곳" : ""));
           res.hospitals.forEach(function (pair) { addHospitalOpt(pair[1]); });
           if (res.moreHosp) addNote("병원 이름을 더 입력하면 결과가 좁혀집니다.");
@@ -5499,8 +5707,12 @@ UI_JS_TEMPLATE = r"""/* 진료비 지도 — 4번 시안(검색·비교 앱형) 
       if (desc.kind === "item") {
         /* 이동 직전에 gtag 를 부르면 배치 전송 전에 페이지가 바뀌어 유실된다(P3-01 A2).
            목적 페이지가 handoff 를 읽은 뒤 np_search_click 을 1회 보낸다. 검색어 값은 싣지 않는다. */
-        payload = desc.region ? { slug: desc.slug, sido: desc.region, result_type: "combo" }
-                              : { slug: desc.slug, result_type: "item" };
+        if (desc.region) {
+          payload = desc.sggu ? { slug: desc.slug, sido: desc.sido, sggu: desc.sggu, result_type: "combo" }
+                              : { slug: desc.slug, sido: desc.sido || desc.region, result_type: "combo" };
+        } else {
+          payload = { slug: desc.slug, result_type: "item" };
+        }
       } else if (desc.kind === "hitem") {
         payload = { slug: desc.slug, sido: desc.sido, q: desc.q, result_type: "hospital" };
       } else if (desc.kind === "suggest") {
@@ -5749,6 +5961,75 @@ REGION_ALIASES: dict[str, list[str]] = {
     "제주": ["제주", "제주도", "제주특별자치도"],
 }
 
+# 병원명 약칭 — 검색 토큰(정규화)을 이름 조각으로 바꿔 매칭한다. 데이터에 있는 이름만 쓴다.
+HOSP_SEARCH_ALIASES: dict[str, str] = {
+    "snuh": "서울대학교병원",
+    "서울대": "서울대학교",
+    "서울대병원": "서울대학교병원",
+    "아산병원": "서울아산병원",
+    "서울아산": "서울아산병원",
+    "고대": "고려대학교",
+    "고려대": "고려대학교",
+    "고대안암": "고려대학교의과대학부속병원",
+    "고대구로": "고려대학교의과대학부속구로병원",
+    "고대안산": "고려대학교의과대학부속안산병원",
+    "신촌세브란스": "연세대학교의과대학세브란스병원",
+    "세브란스": "세브란스",
+    "이대목동": "이화여자대학교의과대학부속목동병원",
+    "이대서울": "이화여자대학교의과대학부속서울병원",
+    "서울성모": "가톨릭대학교서울성모병원",
+    "여의도성모": "가톨릭대학교여의도성모병원",
+    "은평성모": "가톨릭대학교은평성모병원",
+    "인천성모": "가톨릭대학교인천성모병원",
+    "부천성모": "가톨릭대학교부천성모병원",
+    "의정부성모": "가톨릭대학교의정부성모병원",
+    "대전성모": "가톨릭대학교대전성모병원",
+    "성빈센트": "가톨릭대학교성빈센트병원",
+    "용인세브란스": "연세대학교의과대학용인세브란스병원",
+    "원주세브란스": "연세대학교원주세브란스기독병원",
+    "분당차": "차의과학대학교분당차병원",
+    "강남차": "차의과학대학교강남차병원",
+}
+# 시군구·흔한 지명 별칭 — (시·도, 시군구 원자료 이름). 시군구 이름·접미사 뗀 이름은 자동으로 붙는다.
+SGGU_KEYWORDS: dict[str, list[tuple[str, str]]] = {
+    "송도": [("인천", "인천연수구")],
+    "검단": [("인천", "인천검단구")],
+    "부평": [("인천", "인천부평구")],
+    "구월": [("인천", "인천남동구")],
+    "분당": [("경기", "성남분당구")],
+    "판교": [("경기", "성남분당구")],
+    "야탑": [("경기", "성남분당구")],
+    "일산": [("경기", "고양일산동구"), ("경기", "고양일산서구")],
+    "영통": [("경기", "수원영통구")],
+    "동탄": [("경기", "화성동탄구")],
+    "수지": [("경기", "용인수지구")],
+    "평촌": [("경기", "안양동안구")],
+    "목동": [("서울", "양천구")],
+    "잠실": [("서울", "송파구")],
+    "여의도": [("서울", "영등포구")],
+    "마곡": [("서울", "강서구")],
+    "홍대": [("서울", "마포구")],
+    "신촌": [("서울", "서대문구")],
+    "건대": [("서울", "광진구")],
+    "코엑스": [("서울", "강남구")],
+    "서면": [("부산", "부산진구")],
+    "센텀": [("부산", "부산해운대구")],
+    "수원": [("경기", "수원권선구"), ("경기", "수원영통구"), ("경기", "수원장안구"), ("경기", "수원팔달구")],
+    "성남": [("경기", "성남분당구"), ("경기", "성남수정구"), ("경기", "성남중원구")],
+    "고양": [("경기", "고양덕양구"), ("경기", "고양일산동구"), ("경기", "고양일산서구")],
+    "용인": [("경기", "용인기흥구"), ("경기", "용인수지구"), ("경기", "용인처인구")],
+    "안산": [("경기", "안산단원구"), ("경기", "안산상록구")],
+    "안양": [("경기", "안양동안구"), ("경기", "안양만안구")],
+    "부천": [("경기", "부천소사구"), ("경기", "부천오정구"), ("경기", "부천원미구")],
+    "화성": [("경기", "화성동탄구"), ("경기", "화성만세구"), ("경기", "화성병점구"), ("경기", "화성효행구")],
+    "포항": [("경북", "포항남구"), ("경북", "포항북구")],
+    "천안": [("충남", "천안동남구"), ("충남", "천안서북구")],
+    "청주": [("충북", "청주상당구"), ("충북", "청주서원구"), ("충북", "청주청원구"), ("충북", "청주흥덕구")],
+    "전주": [("전북", "전주덕진구"), ("전북", "전주완산구")],
+    "창원": [("경남", "창원마산합포구"), ("경남", "창원마산회원구"), ("경남", "창원성산구"),
+             ("경남", "창원의창구"), ("경남", "창원진해구")],
+}
+
 SEARCH_INDEX_DIR = SITE / "data" / "search"
 SEARCH_INDEX_PATH = SEARCH_INDEX_DIR / "hospitals.json"
 SEARCH_CL_ORDER = ["상급종합", "종합병원", "병원", "요양병원", "치과병원", "한방병원", "정신병원"]
@@ -5834,8 +6115,65 @@ def write_region_counts(items: list[dict]) -> None:
     print(f"시·도별 의료기관 수 → site/data/region_counts.js ({len(text.encode('utf-8')):,}B · 항목 {len(out)}개 · 항목×시·도 {n}쌍)")
 
 
+def _sggu_label(sido: str, sg: str) -> str:
+    """hosp.js 의 sgguShort 와 같은 라벨 — 시·도 접두를 뗀 시군구 표시 이름."""
+    if sg == sido or sg == sido + "시":
+        return sg
+    if sg.startswith(sido):
+        return sg[len(sido):]
+    return sg
+
+
+def _sggu_search_index() -> list[list]:
+    """시군구 검색 색인 — [[시·도, 시군구 라벨, [별칭...]], ...] (병원 색인의 시군구 목록에서 만든다)."""
+    if not SEARCH_INDEX_PATH.exists():
+        return []
+    data = json.loads(SEARCH_INDEX_PATH.read_text(encoding="utf-8"))
+    sidos = data.get("sido") or []
+    sggus = data.get("sggu") or []
+    pairs: dict[str, list[str]] = {}
+    for h in data.get("hosp") or []:
+        sn, gn = sidos[h[1]], sggus[h[2]]
+        lst = pairs.setdefault(gn, [])
+        if sn not in lst:
+            lst.append(sn)
+    entries: list[list] = []
+    by_key: dict[tuple[str, str], list] = {}
+
+    def norm_alias(a: str) -> str:
+        return "".join(str(a).lower().split())
+
+    for gn in sorted(pairs):
+        for sn in pairs[gn]:
+            lb = _sggu_label(sn, gn)
+            aliases: list[str] = []
+
+            def add(a: str) -> None:
+                a = norm_alias(a)
+                if a and a not in aliases:
+                    aliases.append(a)
+
+            add(gn)
+            add(lb)
+            m = re.match(r"^(.+?)(구|시|군)$", lb)
+            if m and len(m.group(1)) >= 2:
+                add(m.group(1))
+            row = [sn, lb, aliases]
+            entries.append(row)
+            by_key[(sn, gn)] = row
+    for alias, targets in SGGU_KEYWORDS.items():
+        for sn, gn in targets:
+            row = by_key.get((sn, gn))
+            if row is None:
+                continue
+            a = norm_alias(alias)
+            if a not in row[2]:
+                row[2].append(a)
+    return entries
+
+
 def write_ui_js(items: list[dict], sidos: list[str] | None = None) -> None:
-    """통합 검색 색인(41개 항목 · 16개 지역)과 클라이언트 동작을 site/assets/ui.js 로 쓴다."""
+    """통합 검색 색인(41개 항목 · 16개 지역 · 시군구)과 클라이언트 동작을 site/assets/ui.js 로 쓴다."""
     idx = []
     for it in items:
         slugs = it.get("slug") or it["id"]
@@ -5843,8 +6181,11 @@ def write_ui_js(items: list[dict], sidos: list[str] | None = None) -> None:
                         SEARCH_SYNONYMS.get(it["id"], "")])
         idx.append([it["name"], slugs, it["category"], key])
     regs = [[s, REGION_ALIASES.get(s, [s])] for s in (sidos or NP_REGIONS)]
+    sggu = _sggu_search_index()
     js = (UI_JS_TEMPLATE.replace("__INDEX__", json.dumps(idx, ensure_ascii=False))
           .replace("__REGIONS__", json.dumps(regs, ensure_ascii=False))
+          .replace("__SGGU__", json.dumps(sggu, ensure_ascii=False, separators=(",", ":")))
+          .replace("__HOSP_ALIAS__", json.dumps(HOSP_SEARCH_ALIASES, ensure_ascii=False, separators=(",", ":")))
           .replace("__VERIFY_URL__", json.dumps(HOSP_VERIFY_URL)))
     (SITE / "assets" / "ui.js").write_text(js, encoding="utf-8")
 
