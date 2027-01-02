@@ -719,7 +719,7 @@ ITEM_TITLE = {
     "pharmacopuncture": "약침 비용 2026 — 1회 중간값 {m}",
     "lasik": "라식 비용 2026 — 중간값 {m}",
     "lasek": "라섹 비용 2026 — 중간값 {m}",
-    "dreamlens": "드림렌즈 가격 2026 — 제품별 중간값의 대표값 {m}",
+    "dreamlens": "드림렌즈 가격 2026 — 1개 50만 원, 양쪽 100만 원(2배)·병원별 비교",
     "hair_transplant": "모발이식 비용 2026 — 중간값 {m}",
     "resin_filling": "레진 충전 2026 — 1면 중간값 {m}",
     "inlay": "인레이 비용 2026 — 재료별 중간값의 대표값 {m}",
@@ -767,10 +767,43 @@ CALC_DESC = {
 # 바꾼다(세 곳 모두 같은 문구). 승인 범위 밖 페이지는 item_desc() 결과가 1글자도 바뀌지 않는다.
 # 금액 자리(중간값·종별·시·도·신고 범위·코드 수)는 빌드할 때 데이터에서 채운다.
 ITEM_META_DESC_TMPL = {
+    # P3-B(2027-01-03): 드림렌즈 — 검색어 '드림렌즈 가격'·'한쪽 가격'에 맞춰 대표값·제품 범위·신고 범위를 앞에 둔다.
     "dreamlens": (
-        "드림렌즈 (각막교정렌즈) 1개 전국 대표값(제품별 중간값 {nv}개의 중앙값)은 2026년 심평원 통계 기준 {median}입니다. "
-        "상급종합 {hi_cl}·병원 {lo_cl}, "
-        "시·도는 {sido_lo}~{sido_hi}입니다. 제품별 신고 가격과 비교해 보세요."
+        "드림렌즈 가격은 2026년 심평원 통계 기준 1개 대표값 {median_man}입니다. 제품별 중간값은 {v_lo_man}~{v_hi_man}, "
+        "전국 신고 최저 {min_man}~최고 {max_man}입니다. 상급종합 {hi_cl}·병원 {lo_cl}, 검사비·양안·관리 주기·실손보험 확인법을 정리했습니다."
+    ),
+    # P3-C(2027-01-03): meta description 160자 초과 8쪽을 155자 안팎으로 축약(핵심 금액·범위는 유지).
+    "cataract_iol": (
+        "백내장 수술용 비급여 조절성 인공수정체 1개의 전국 대표값(렌즈별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "상급종합 {hi_cl}·병원 {lo_cl}이고 수술료·검사비는 별도입니다. 렌즈별·병원별 신고 가격을 함께 정리했습니다."
+    ),
+    "shingles": (
+        "대상포진 예방접종 1회 전국 대표값(백신별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "전국 신고 범위는 {min}~{max}, 시·도별 대표값은 {sido_lo}~{sido_hi}입니다. 백신 제품별 가격과 접종 횟수가 다릅니다."
+    ),
+    "pneumococcal": (
+        "폐렴구균 예방접종 1회 전국 대표값(백신별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "전국 신고 범위는 {min}~{max}, 시·도별 대표값은 {sido_lo}~{sido_hi}입니다. 13가·23가 등 제품별 가격 차이를 정리했습니다."
+    ),
+    "hep_a": (
+        "A형간염 예방접종 1회 전국 대표값(백신별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "전국 신고 범위는 {min}~{max}, 시·도별 대표값은 {sido_lo}~{sido_hi}입니다. 접종 횟수와 추가 확인사항을 정리했습니다."
+    ),
+    "inlay": (
+        "인레이 (재료별) 전국 대표값(재료별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "전국 신고 범위는 {min}~{max}, 시·도별 대표값은 {sido_lo}~{sido_hi}입니다. 재료별 가격과 크라운과의 차이를 정리했습니다."
+    ),
+    "chickenpox": (
+        "수두 예방접종 1회 전국 대표값(백신별 중간값 {nv}개의 중앙값)은 {median}입니다. "
+        "전국 신고 범위는 {min}~{max}, 시·도별 대표값은 {sido_lo}~{sido_hi}입니다. 백신 제품별 가격과 국가지원 여부 확인법을 정리했습니다."
+    ),
+    "mri_shoulder": (
+        "어깨 MRI 1회 전국 중간값은 2026년 심평원 통계 기준 {median}이고, 상급종합 {hi_cl}·종합병원 {mid_cl}·병원 {lo_cl}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}이며 조영제·판독료는 총비용 계산기에서 더해 보세요."
+    ),
+    "mri_spine": (
+        "허리 MRI 1회 전국 중간값은 2026년 심평원 통계 기준 {median}이고, 상급종합 {hi_cl}·종합병원 {mid_cl}·병원 {lo_cl}입니다. "
+        "시·도는 {sido_lo}~{sido_hi}이며 조영제·판독료는 총비용 계산기에서 더해 보세요."
     ),
     "room_2p": (
         "상급병실료 차액 2인실 1일 전국 중간값은 2026년 심평원 통계 기준 {median}입니다. "
@@ -1129,6 +1162,179 @@ P3_SCRIPT = r"""<script>
 </script>"""
 
 
+# ── P3-B(2027-01-03): 유입 기회 항목 콘텐츠 보강 ─────────────────────────────
+# 표준 템플릿(FAQ 3개) 항목 가운데 검색 노출이 큰 4개에만 항목별 고유 섹션과 FAQ를 더한다.
+# 나머지 항목 페이지는 이 블록의 영향을 받지 않는다. 금액·수치는 data/nonpay.json 값만 채운다.
+P3B_SLUGS = ("dreamlens", "hospital-room-1p", "hepatitis-a-vaccine", "hpv-vaccine")
+
+
+def _p3b_item(items: list[dict], slug: str):
+    return next((it for it in items if (it.get("slug") or it["id"]) == slug), None)
+
+
+def p3b_faq(slug: str, item: dict, items: list[dict]) -> list[tuple[str, str]]:
+    """P3-B 항목별 추가 FAQ — 화면 <details> 와 FAQPage JSON-LD 가 같은 목록을 쓴다."""
+    s = item.get("stats") or {}
+    med = s.get("median")
+    if slug == "dreamlens":
+        vs = item.get("variants") or []
+        vlo = min(vs, key=lambda v: v["median"])
+        vhi = max(vs, key=lambda v: v["median"])
+        return [
+            ("드림렌즈는 한쪽과 양쪽(2개) 가격이 어떻게 다른가요?",
+             f"이 통계의 단위는 1개이고 전국 대표값은 {won(med)}입니다. 양쪽 눈에 착용하면 렌즈가 2개 들어가므로 "
+             f"대표값을 단순히 2배로 계산하면 {won(med * 2)}입니다. 다만 실제 견적은 병원이 고른 제품, 검사비·시험 착용 포함 여부, "
+             "사후관리 조건에 따라 달라지므로 양안 견적서에서 렌즈 2개 가격과 검사비를 나눠 확인하세요."),
+            ("드림렌즈 제품(수입·국산)에 따라 가격이 왜 다른가요?",
+             f"심평원에 공개된 드림렌즈 제품은 {len(vs)}개 코드로 나뉘어 있고, 제품별 전국 중간값은 {won(vlo['median'])}({vlo['name']})에서 "
+             f"{won(vhi['median'])}({vhi['name']})까지 차이가 납니다. 제품 설계와 난시교정 여부 등에 따라 코드와 신고 가격이 다르므로, "
+             "견적서에 어떤 제품명을 기준으로 했는지 적어 달라고 요청하고 이 페이지의 제품별 표와 비교하세요."),
+            ("드림렌즈는 얼마나 쓰고 언제 교체하나요?",
+             "렌즈의 교체·재구매 주기와 관리 방법은 착용자의 근시 진행 정도, 렌즈 상태, 병원의 관리 지침에 따라 다릅니다. "
+             "이 사이트 통계에는 교체 주기나 사후관리 비용이 없으므로, 상담할 때 교체 시기와 재구매 가격, 분실·파손 시 비용을 함께 확인하세요."),
+            ("드림렌즈 비용은 실손보험으로 돌려받을 수 있나요?",
+             "비급여로 낸 진료비가 가입한 실손의료보험 약관의 보장 범위에 해당하면 청구할 수 있습니다. 다만 시력교정 목적의 비용이나 "
+             "안경·콘택트렌즈 관련 비용을 약관에서 보장 대상에서 빼 둔 상품도 있으므로, 보장 특약과 한도는 가입한 보험사 약관에서 확인해야 합니다. "
+             "이 사이트는 보험금 지급 여부를 판단하지 않습니다."),
+            ("드림렌즈 견적에서 검사비·재검사비는 따로인가요?",
+             "병원마다 다릅니다. 이 페이지 금액은 심평원에 신고된 렌즈(보장구/굴절교정렌즈) 1개의 가격이라 착용 전 검사, 시험 착용, "
+             "정기 검사, 재검사·재제작 비용은 포함되지 않습니다. 견적서에서 검사비가 렌즈 값에 포함인지 별도인지, 재검사할 때 비용이 또 드는지 확인하세요."),
+        ]
+    if slug == "hospital-room-1p":
+        r2 = _p3b_item(items, "hospital-room-2p")
+        r3 = _p3b_item(items, "hospital-room-3p")
+        r2_txt = f"{won((r2.get('stats') or {}).get('median'))}({dot(r2.get('standard_date') or '')} 기준)" if r2 else "미공개"
+        r3_txt = f"{won((r3.get('stats') or {}).get('median'))}({dot(r3.get('standard_date') or '')} 기준)" if r3 else "미공개"
+        return [
+            ("실손보험으로 상급병실료 차액을 돌려받을 수 있나요?",
+             "실손의료보험은 상급병실료 차액을 기본 담보로 보장하지 않고, '상급병실료' 관련 담보(특약)나 입원 일당 특약을 둔 상품에서 "
+             "약관의 한도 안에 보장하는 경우가 있습니다. 가입한 약관에서 상급병실료 보장 여부와 1일 한도·입원일수 한도를 확인하세요. "
+             "담보가 있어도 한도를 넘는 차액은 본인 부담입니다. 이 사이트는 보험금 지급 여부를 판단하지 않습니다."),
+            ("1인실과 2인실·3인실 차액은 얼마나 차이 나나요?",
+             f"2026년 심평원 통계 기준 전국 중간값은 1인실 1일 {won(med)}, 2인실 {r2_txt}, 3인실 {r3_txt}입니다. "
+             "병원마다 2·3인실을 상급병실로 운영하는 기준이 다르므로 입원 전에 그 병원의 병실 운영 기준을 확인하세요."),
+        ]
+    if slug == "hepatitis-a-vaccine":
+        vs = item.get("variants") or []
+        vlo = min(vs, key=lambda v: v["median"])
+        vhi = max(vs, key=lambda v: v["median"])
+        hi_names = [v["name"] for v in vs if v["median"] == vhi["median"]]
+        return [
+            ("A형간염 예방접종 전에 항체 검사가 필요한가요?",
+             "A형간염 항체(면역)가 있는지는 접종 이력과 과거 감염 이력에 따라 달라집니다. 항체 검사가 필요한지, 결과를 어떻게 "
+             "해석하는지는 의료진에게 확인하세요. 이 사이트 통계에는 항체 검사 비용이 없습니다."),
+            ("A형간염 예방접종은 국가지원(무료) 대상인가요?",
+             "국가지원 대상 여부와 지원 범위는 거주 지역 보건소와 질병관리청 안내에 따라 달라질 수 있으므로 접종 전에 확인하세요. "
+             "이 페이지 금액은 국가지원과 무관한 비급여 신고 통계입니다."),
+            ("A형간염 백신 제품에 따라 가격이 얼마나 차이 나나요?",
+             f"공개된 {len(vs)}개 제품 코드의 전국 중간값은 {won(vlo['median'])}({vlo['name']})에서 {won(vhi['median'])}"
+             f"({'·'.join(hi_names)})까지입니다. 제품과 용량(0.5ml·1.0ml)에 따라 코드와 가격이 다르고, 같은 제품이라도 병원마다 신고 금액은 다릅니다."),
+            ("A형간염 예방접종 비용에 진찰료가 포함되나요?",
+             "이 통계는 심평원에 신고된 '예방접종료/A형간염' 1회 가격입니다. 진찰료나 접종 전 상담 비용은 별도일 수 있으므로 "
+             "견적서에서 항목을 나눠 확인하세요."),
+        ]
+    if slug == "hpv-vaccine":
+        return [
+            ("HPV 백신은 몇 회 접종해야 하나요?",
+             f"이 통계는 가다실9 1회 접종 기준입니다. 접종 완료까지 보통 2~3회가 필요하므로 총액은 횟수만큼 늘어납니다. "
+             f"전국 중간값 {won(med)}을 기준으로 단순 계산하면 2회 {won(med * 2)}, 3회 {won(med * 3)}입니다. "
+             "실제 횟수와 간격은 연령과 의료진 판단에 따르므로 병원에서 회차별 총액을 확인하세요."),
+            ("HPV 백신은 국가지원 대상인가요?",
+             "국가지원 대상 여부와 지원 범위는 연령·성별 등 조건에 따라 다르므로 거주지 보건소나 질병관리청 안내에서 확인하세요. "
+             "이 페이지 금액은 국가지원과 무관한 비급여 신고 통계입니다."),
+            ("HPV 백신 가격에 진찰료·접종료가 포함되나요?",
+             "이 통계는 심평원에 신고된 '예방접종료/사람유두종바이러스 감염증(HPV 백신)' 1회 가격입니다. 진찰료나 접종 전 상담 비용은 "
+             "별도일 수 있으므로 견적서에서 항목을 나눠 확인하세요."),
+            ("가다실9 말고 다른 HPV 백신 가격도 이 페이지에 있나요?",
+             "이 사이트의 HPV 항목 통계는 가다실9 1개 코드만 공개되어 있어 다른 HPV 백신 가격은 포함되지 않습니다. "
+             "병원에서 다른 백신을 안내하면 제품명과 1회 가격을 따로 확인해 비교하세요."),
+        ]
+    return []
+
+
+def _p3b_section(sec_id: str, title: str, body: str) -> str:
+    return (f'  <section class="wrap ic-sec" id="{sec_id}" aria-labelledby="{sec_id}-title">\n'
+            f'    <h2 id="{sec_id}-title">{title}</h2>\n{body}  </section>\n')
+
+
+def p3b_sections(slug: str, item: dict, items: list[dict]) -> str:
+    """P3-B 항목별 고유 섹션 HTML — 표준 템플릿 FAQ 바로 위에 들어간다."""
+    s = item.get("stats") or {}
+    med = s.get("median")
+    out = []
+    if slug == "dreamlens":
+        vs = item.get("variants") or []
+        out.append(_p3b_section("p3b-check", "드림렌즈 상담 전 체크리스트",
+            '    <p class="ic-sub">견적서를 받기 전에 아래 항목을 확인하세요. 같은 드림렌즈라도 병원마다 포함 범위와 가격이 다릅니다.</p>\n'
+            '    <ul class="ic-cond">\n'
+            '      <li><strong>검사비</strong> — 착용 전 검사와 시험 착용 비용이 렌즈 값에 포함인지, 따로인지 확인하세요. 이 통계에는 검사비가 포함되지 않습니다.</li>\n'
+            '      <li><strong>한쪽·양쪽(렌즈 개수)</strong> — 이 통계의 단위는 1개입니다. 양쪽에 착용하면 렌즈가 2개 들어가므로 견적서에 개수와 2개 가격이 적혀 있는지 보세요.</li>\n'
+            f'      <li><strong>제품명</strong> — 공개된 {len(vs)}개 제품 코드마다 전국 중간값이 다릅니다. 어떤 제품을 기준으로 한 견적인지 적어 달라고 요청하세요.</li>\n'
+            '      <li><strong>재검사·재제작</strong> — 착용 후 정기 검사 주기와 재검사·재제작 비용이 별도인지 확인하세요.</li>\n'
+            '      <li><strong>관리·교체 주기</strong> — 렌즈 관리 방법, 권장 교체 시기, 분실·파손 시 재구매 비용을 물어보세요.</li>\n'
+            '      <li><strong>환불 규정</strong> — 제작 후 착용이 맞지 않거나 중단할 때의 환불·교환 기준이 있는지 확인하세요.</li>\n'
+            '    </ul>\n'))
+        out.append(_p3b_section("p3b-extra", "추가 비용과 실손보험 적용 안내",
+            '    <p class="ic-sub">이 페이지 금액은 렌즈 1개의 비급여 신고 통계입니다. 실제 총비용에는 아래 항목이 더해질 수 있습니다.</p>\n'
+            '    <ul class="ic-cond">\n'
+            '      <li><strong>검사·시험 착용</strong> — 착용 전 각막 상태 확인 검사와 시험 착용 비용은 렌즈 값과 별도로 청구될 수 있습니다.</li>\n'
+            '      <li><strong>사후관리·재제작</strong> — 정기 검사, 렌즈 재제작·재구매 비용이 별도인지 견적서에서 확인하세요.</li>\n'
+            '      <li><strong>관리 용품</strong> — 세척·보관 용품과 정기 교체 비용은 이 통계에 포함되지 않습니다.</li>\n'
+            '    </ul>\n'
+            '    <p class="ic-item-note">실손보험 적용 여부는 가입한 약관의 보장 범위와 특약에 따라 다릅니다. 시력교정 목적 비용을 보장 대상에서 제외한 상품도 있으므로 보험사 약관에서 먼저 확인하세요. 청구 서류와 기한은 <a href="../guides/insurance-claim.html">실손보험 청구 방법</a> 가이드에 정리했습니다.</p>\n'))
+    if slug == "hospital-room-1p":
+        rows = []
+        for sl, label in (("hospital-room-1p", "1인실"), ("hospital-room-2p", "2인실"), ("hospital-room-3p", "3인실")):
+            it = item if sl == "hospital-room-1p" else _p3b_item(items, sl)
+            if not it:
+                continue
+            st = it.get("stats") or {}
+            rows.append(
+                f'<tr><th scope="row"><a href="{sl}.html">{label}</a></th>'
+                f'<td class="num med">{won(st.get("median"))}</td>'
+                f'<td class="num">{won(st.get("avg"))}</td>'
+                f'<td class="num range">{_range_text(st.get("min"), st.get("max"))}</td>'
+                f'<td>{dot(it.get("standard_date") or "")}</td></tr>')
+        out.append(_p3b_section("p3b-insurance", "실손보험과 상급병실료 차액",
+            '    <p class="ic-sub">상급병실료 차액은 실손의료보험에서 별도 담보(특약)로 다루는 경우가 많아, 가입한 약관을 먼저 확인해야 합니다.</p>\n'
+            '    <ul class="ic-cond">\n'
+            '      <li><strong>상급병실료 담보 확인</strong> — 실손보험은 상급병실료 차액을 기본 담보로 보장하지 않고, ‘상급병실료’ 관련 특약이나 입원 일당 특약을 둔 상품에서 약관의 한도 안에 보장하는 경우가 있습니다.</li>\n'
+            '      <li><strong>1일 한도·입원일수 한도</strong> — 담보가 있어도 약관의 한도를 넘는 차액은 본인 부담입니다.</li>\n'
+            '      <li><strong>청구 서류</strong> — 진료비 계산서·영수증, 진료비 세부내역서, 진단서·소견서 등이 필요할 수 있습니다. 자세한 내용은 <a href="../guides/insurance-claim.html">실손보험 청구 방법</a> 가이드에 정리했습니다.</li>\n'
+            '    </ul>\n'
+            '    <p class="ic-item-note">보험금 지급 여부와 한도는 가입한 상품의 약관과 보험사 심사에 따릅니다. 이 사이트는 보험금 지급 여부를 판단하지 않으며 보험 가입을 권유하지 않습니다.</p>\n'))
+        out.append(_p3b_section("p3b-room-compare", "1·2·3인실 차액 비교",
+            '    <p class="ic-sub">같은 상급병실료 차액도 병실 종류에 따라 금액이 다릅니다. 각 항목의 통계 기준일도 함께 확인하세요.</p>\n'
+            '    <div class="table-wrap">\n      <table>\n'
+            '        <caption class="sr-only">상급병실료 차액 1인실·2인실·3인실 전국 통계 비교</caption>\n'
+            '        <thead><tr><th scope="col">병실</th><th scope="col">전국 중간값 (1일)</th><th scope="col">전국 평균</th><th scope="col">전국 신고 범위</th><th scope="col">기준일</th></tr></thead>\n'
+            f'        <tbody>{"".join(rows)}</tbody>\n      </table>\n    </div>\n'
+            '    <p class="table-note">2인실·3인실은 병원이 상급병실로 운영하는 경우에만 차액이 있고, 기준병실로 운영하면 차액이 없거나 아주 낮습니다.</p>\n'))
+    if slug == "hepatitis-a-vaccine":
+        vs = item.get("variants") or []
+        out.append(_p3b_section("p3b-check", "A형간염 예방접종 전 확인사항",
+            '    <p class="ic-sub">이 페이지 금액은 1회 접종 기준입니다. 접종 전에 아래 항목을 확인하세요.</p>\n'
+            '    <ul class="ic-cond">\n'
+            f'      <li><strong>접종 횟수</strong> — 접종 완료까지 보통 2회가 필요합니다. 대표값 {won(med)}을 기준으로 단순 계산하면 2회 {won(med * 2)}입니다. 실제 총액은 병원 견적서에서 확인하세요.</li>\n'
+            f'      <li><strong>제품·용량</strong> — 공개된 {len(vs)}개 제품 코드는 0.5ml·1.0ml 등 용량과 제조사에 따라 가격이 다릅니다. 접종할 제품명과 1회 가격을 확인하세요.</li>\n'
+            '      <li><strong>항체 검사</strong> — 접종 이력이나 과거 감염 여부에 따라 항체 검사가 필요할 수 있습니다. 검사비는 이 통계에 포함되지 않습니다.</li>\n'
+            '      <li><strong>진찰료·기타 비용</strong> — 진찰료나 접종 전 상담 비용이 별도인지 견적서에서 확인하세요.</li>\n'
+            '      <li><strong>국가지원 여부</strong> — 무료 또는 지원 대상인지는 거주지 보건소에 확인하세요. 이 통계는 비급여 신고값입니다.</li>\n'
+            '    </ul>\n'))
+    if slug == "hpv-vaccine":
+        out.append(_p3b_section("p3b-check", "HPV 백신 접종 회차와 확인사항",
+            '    <p class="ic-sub">이 페이지 금액은 가다실9 1회 접종 기준입니다. 접종 전에 아래 항목을 확인하세요.</p>\n'
+            '    <ul class="ic-cond">\n'
+            f'      <li><strong>접종 횟수</strong> — 접종 완료까지 보통 2~3회가 필요합니다. 전국 중간값 {won(med)}을 기준으로 단순 계산하면 2회 {won(med * 2)}, 3회 {won(med * 3)}입니다. 실제 횟수와 간격은 연령과 의료진 판단에 따릅니다.</li>\n'
+            '      <li><strong>제품명</strong> — 이 통계는 가다실9 1개 코드만 공개되어 있습니다. 다른 HPV 백신을 안내받으면 제품명과 1회 가격을 따로 확인하세요.</li>\n'
+            '      <li><strong>진찰료·접종 전 상담</strong> — 진찰료나 상담 비용이 별도인지 견적서에서 확인하세요.</li>\n'
+            '      <li><strong>국가지원 여부</strong> — 지원 대상과 범위는 거주지 보건소나 질병관리청 안내에서 확인하세요. 이 통계는 비급여 신고값입니다.</li>\n'
+            '      <li><strong>접종 후 기록</strong> — 이상 반응 시 연락 방법과 접종 기록 발급 여부를 확인하세요.</li>\n'
+            '      <li><strong>실손보험</strong> — 예방접종은 일반적으로 실손보험 보장 대상이 아닙니다. 특약이 있는지 약관을 확인하세요.</li>\n'
+            '    </ul>\n'))
+    return "".join(out)
+
+
 def p3_ck_foot(item: dict) -> str:
     """체크리스트 복사 본문 끝줄 — 금액은 데이터에서 채운다."""
     name = item["name"]
@@ -1328,6 +1534,7 @@ def item_meta_desc(item: dict) -> str:
     if tmpl:
         lo = min(by, key=lambda r: r["median"])
         hi = max(by, key=lambda r: r["median"])
+        vs = item.get("variants") or []
         return tmpl.format(
             median=won(s.get("median")),
             hi_cl=won(cl_median(item, "상급종합")),
@@ -1337,7 +1544,15 @@ def item_meta_desc(item: dict) -> str:
             sido_hi=f"{hi['sido']} {won(hi['median'])}",
             min=won(s.get("min")),
             max=won(s.get("max")),
-            nv=len(item.get("variants") or []),
+            nv=len(vs),
+            # P3-B(2027-01-03): 만 원 단위 표기·제품별 중간값 범위 자리.
+            median_man=man_won(s.get("median")),
+            min_man=man_won(s.get("min")),
+            max_man=man_won(s.get("max")),
+            v_lo=won(min(v["median"] for v in vs)) if vs else "",
+            v_hi=won(max(v["median"] for v in vs)) if vs else "",
+            v_lo_man=man_won(min(v["median"] for v in vs)) if vs else "",
+            v_hi_man=man_won(max(v["median"] for v in vs)) if vs else "",
         )
     desc = item_desc(item)
     if len(by) >= 2:
@@ -1408,15 +1623,19 @@ def _nav_links(prefix: str, rel: str) -> str:
 
 def _category_chips(prefix: str, rel: str) -> str:
     home = rel == "index.html"
+    # P3-A(2027-01-03): 분류 칩이 canonical(`/`)이 아닌 `index.html?cat=…` 변형 URL 을 가리켜
+    # GSC '적절한 표준 태그가 포함된 대체 페이지'가 생기던 원인을 없앤다.
+    # 루트 페이지는 `./?cat=…`, 하위 폴더 페이지는 `../?cat=…` 로 홈(`/`)을 가리킨다.
+    home_url = "./" if not prefix else prefix
     out = []
     for cat in [""] + list(APP_CATEGORIES):
         label = cat or "전체"
         if home:
             href = "#item-pages"
         elif cat:
-            href = f"{prefix}index.html?cat={quote(cat)}#item-pages"
+            href = f"{home_url}?cat={quote(cat)}#item-pages"
         else:
-            href = f"{prefix}index.html#item-pages"
+            href = f"{home_url}#item-pages"
         cls = "cat-chip is-on" if (home and not cat) else "cat-chip"
         out.append(f'<a class="{cls}" href="{href}" data-cat="{esc(cat)}">{esc(label)}</a>')
     return "".join(out)
@@ -2428,8 +2647,9 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     #      승인 범위 밖 항목은 item_meta_desc() == item_desc() 라 출력이 바뀌지 않는다.
     desc = item_meta_desc(item)
 
-    faqs = build_faqs(item)
-    # 같은 분류 항목만 보여 준다. 없으면 섹션을 숨긴다(다른 분류로 억지로 채우지 않는다).
+    faqs = build_faqs(item, items)
+    # P3-B(2027-01-03): 유입 기회 항목 4개에만 항목별 고유 섹션을 FAQ 앞에 더한다(나머지 항목은 빈 문자열).
+    p3b_html = p3b_sections(slug, item, items) if slug in P3B_SLUGS else ""    # 같은 분류 항목만 보여 준다. 없으면 섹션을 숨긴다(다른 분류로 억지로 채우지 않는다).
     related = [it for it in items if it["category"] == item["category"] and it["id"] != item["id"]]
 
     guide_links = list(GUIDES.get(item["category"], ["nonpay-basics", "insurance-claim"]))
@@ -2951,7 +3171,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     {lead_html}
   </section>
 
-{mid_html}  <section class="wrap ic-sec" aria-labelledby="faq-title">
+{mid_html}{p3b_html}  <section class="wrap ic-sec" aria-labelledby="faq-title">
     <h2 id="faq-title">{esc(name)} 자주 묻는 질문</h2>
     <div class="faq">{faq_html}</div>
   </section>
@@ -2986,7 +3206,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
 """ + footer("../")
 
 
-def build_faqs(item: dict) -> list[tuple[str, str]]:
+def build_faqs(item: dict, items: list[dict] | None = None) -> list[tuple[str, str]]:
     s = item["stats"]
     name = item["name"]
     std = item.get("standard_date", "")
@@ -3041,7 +3261,12 @@ def build_faqs(item: dict) -> list[tuple[str, str]]:
         "항목별 단가, 포함 범위(재료·검사·마취), 추가 비용 발생 조건, 취소·환불 규정을 적은 견적서를 "
         "요청하세요. 이 페이지의 금액은 참고 기준이며 실제 청구액은 병원 고지가 우선합니다.",
     ))
-    return [(q1, a1), (q2, a2), (q3, a3)]
+    base = [(q1, a1), (q2, a2), (q3, a3)]
+    # P3-B(2027-01-03): 항목별 추가 FAQ — 화면 <details> 와 FAQPage JSON-LD 가 같은 목록을 쓴다.
+    slug = item.get("slug") or item["id"]
+    if slug in P3B_SLUGS:
+        base += p3b_faq(slug, item, items or [])
+    return base
 
 
 # ── 신뢰 페이지 ──────────────────────────────────────────────────────────
@@ -3081,7 +3306,12 @@ def render_correction_log() -> str:
         for p in e["pages"]:
             lab = esc(p["label"])
             if p.get("href"):
-                pg.append(f'<a href="{esc(p["href"])}">{lab}</a>')
+                href_ = p["href"]
+                # P3-A(2027-01-03): 정정 이력의 대상 페이지 링크가 canonical(`/`)이 아닌 index.html 을 가리키지 않게 한다.
+                # (원천 data/corrections.json 은 무변경 — 렌더할 때만 홈 링크로 바꿔 건다.)
+                if href_ == "index.html":
+                    href_ = "./"
+                pg.append(f'<a href="{esc(href_)}">{lab}</a>')
             else:
                 pg.append(f'<span class="cl-plain">{lab}</span>')
         pages_html = ' <span class="cl-sep" aria-hidden="true">·</span> '.join(pg)
@@ -4412,7 +4642,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <h3>5) 의원급 가격은 심평원에서 확인</h3>
       <p>이 사이트의 통계와 병원별 신고 가격 표에는 병원급 이상 의료기관만 담깁니다. 동네 의원·치과의원·한의원의 가격은 심평원이 2026년 9월 3일부터 공개하는 비급여 진료비용 정보에서 <a href="{NP_PRICE_URL}" target="_blank" rel="noopener noreferrer">‘병·의원으로 조회하기’</a>로 확인할 수 있습니다(전체 74,449개 기관, 753개 항목 공개).</p>
       <h3>6) 내가 볼 병원은 항목 페이지의 병원별 표에서</h3>
-      <p><a href="../index.html#compare">가격 비교 화면</a>에서 항목과 지역·종별 중간값을 본 뒤, 항목 페이지 아래의 ‘병원별 신고 가격’ 표(예: <a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격</a>)에서 시·도, 종별, 세부 항목, 병원명으로 신고 가격과 병원 고지 링크를 확인할 수 있습니다. 정렬은 가나다순이며 순위·추천이 아닙니다. 신고 후 가격이 바뀔 수 있으므로 방문 전에 그 병원의 비급여 고지로 한 번 더 확인하세요.</p>"""
+      <p><a href="../#compare">가격 비교 화면</a>에서 항목과 지역·종별 중간값을 본 뒤, 항목 페이지 아래의 ‘병원별 신고 가격’ 표(예: <a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격</a>)에서 시·도, 종별, 세부 항목, 병원명으로 신고 가격과 병원 고지 링크를 확인할 수 있습니다. 정렬은 가나다순이며 순위·추천이 아닙니다. 신고 후 가격이 바뀔 수 있으므로 방문 전에 그 병원의 비급여 고지로 한 번 더 확인하세요.</p>"""
     return extra
 
 

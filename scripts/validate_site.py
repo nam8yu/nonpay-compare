@@ -235,9 +235,28 @@ def main(argv: list[str] | None = None) -> int:
                 for need in ("WebPage", "Dataset", "FAQPage"):
                     if need not in types:
                         errors.append(f"[ld] {rel}: {need} 누락")
+            if rel.startswith("items/") or (rel.startswith("guides/") and rel != "guides/index.html"):
+                # P3-B(2027-01-03): 항목 페이지는 P3-B 4쪽(드림렌즈·1인실·A형간염·HPV)에서 FAQ 를 늘렸고,
+                # 가이드에도 FAQPage JSON-LD 를 추가했다. 개수를 3개로 고정하는 대신
+                # "FAQPage JSON-LD 개수 == 화면 <details> 개수(3개 이상) + 질문·답변 문구 100% 일치" 로 검사한다.
                 faq = next((g for g in graph if g.get("@type") == "FAQPage"), None)
-                if faq and len(faq.get("mainEntity", [])) != 3:
-                    errors.append(f"[ld] {rel}: FAQ {len(faq.get('mainEntity', []))}개")
+                if faq:
+                    qs = faq.get("mainEntity", [])
+                    screen = re.findall(r"<details>\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>\s*</details>", text, re.S)
+                    if len(qs) != len(screen) or len(qs) < 3:
+                        errors.append(f"[ld] {rel}: FAQ JSON-LD {len(qs)}개 ≠ 화면 {len(screen)}개")
+                    else:
+                        for q_, (sq_, sa_) in zip(qs, screen):
+                            nm_ = (q_.get("name") or "").strip()
+                            an_ = ((q_.get("acceptedAnswer") or {}).get("text") or "").strip()
+                            if nm_ != html.unescape(sq_).strip():
+                                errors.append(f"[ld] {rel}: FAQ 질문 화면 불일치 '{nm_[:24]}'")
+                                break
+                            if an_ != html.unescape(sa_).strip():
+                                errors.append(f"[ld] {rel}: FAQ 답변 화면 불일치 '{nm_[:24]}'")
+                                break
+                    if rel.startswith("items/") and 'class="faq"' not in text:
+                        errors.append(f"[ld] {rel}: FAQ 화면 블록 없음")
 
         # 푸터 신뢰 링크
         if rel not in ("404.html",):
