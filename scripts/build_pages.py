@@ -4247,7 +4247,8 @@ def update_about(items: list[dict], std: str, meta: dict) -> None:
 
 
 def update_footers() -> None:
-    pages = [SITE / "index.html", SITE / "about.html", SITE / "privacy.html", SITE / "404.html"]
+    # 404.html은 자체 최소 푸터(홈·가이드·개인정보처리방침, © 2026–2027 진료비 지도.)를 유지한다(2027-01-03, P4-14e).
+    pages = [SITE / "index.html", SITE / "about.html", SITE / "privacy.html"]
     pages += sorted((SITE / "guides").glob("*.html"))
     for p in pages:
         text = p.read_text(encoding="utf-8")

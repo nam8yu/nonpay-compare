@@ -1790,7 +1790,7 @@ def main(argv: list[str] | None = None) -> int:
                          "현재 게재 중인 광고", 'href="about.html"', '"datePublished": "2026-12-19"'),
         "privacy.html": ("Cloudflare Web Analytics", P201_LOGO, "Cloudflare, Inc.", "CDN", "이메일 난독화",
                          "sessionStorage", "np_search_use", "현재 게재 중인 광고", "개정 이력",
-                         "개정 2026년 12월 25일", "2026-12-23", "2026-12-25"),
+                         "개정 2027년 1월 3일", "2026-12-23", "2026-12-25"),
     }
     for rel_, frags_ in P201_NEED.items():
         tx_ = all_txt.get(rel_, "")
@@ -2876,6 +2876,47 @@ def main(argv: list[str] | None = None) -> int:
         errors.append("[up-12-ci] UPDATE_2027.md (2027년 데이터 갱신 절차) 없음")
     up["ci"] = 1
 
+    # ── P4-14: privacy 위탁·국외 이전·권익침해 구제방법·jsDelivr 고지 + 404 최소 푸터 (2027-01-03) ──
+    p401 = {"privacy": 0, "footer404": 0, "sitemap": 0}
+    priv_tx = all_txt.get("privacy.html", "")
+    P414_NEED = (
+        "cdn.jsdelivr.net", "Volentio JSD Limited", "GitHub, Inc.", "GitHub Pages", "Pretendard",
+        "<h2>5. 개인정보 처리의 위탁</h2>", "<h2>6. 개인정보의 국외 이전</h2>",
+        "<h2>11. 권익침해 구제방법</h2>",
+        "개인정보침해신고센터", "국번없이 118", "개인정보분쟁조정위원회", "1833-6972",
+        "대검찰청", "1301", "경찰청", "182",
+        '<tr><td style="white-space:nowrap">2027-01-03</td>', "개정 2027년 1월 3일",
+    )
+    miss_414 = [frag for frag in P414_NEED if frag not in priv_tx]
+    for frag in miss_414:
+        errors.append(f"[p4-14] privacy.html: '{frag}' 없음")
+    if not miss_414:
+        p401["privacy"] = 1
+    # 절 번호 재정리 후 제목 순서(1~13)가 끊기지 않는지 확인
+    heads_414 = [int(x) for x in re.findall(r"<h2>(\d+)\. ", priv_tx)]
+    if heads_414 != list(range(1, 14)):
+        errors.append(f"[p4-14] privacy.html: 절 번호가 1~13 순서가 아님 {heads_414}")
+    # 404.html: noindex,follow 유지 + 최소 푸터(홈·가이드·개인정보처리방침·저작권)
+    tx404 = all_txt.get("404.html", "")
+    if '<meta name="robots" content="noindex,follow">' not in tx404:
+        errors.append("[p4-14] 404.html: meta robots noindex,follow 없음")
+    m_ft404 = re.search(r'<footer class="site-foot site-foot--min">(.*?)</footer>', tx404, re.S)
+    if not m_ft404:
+        errors.append("[p4-14] 404.html: 최소 푸터(site-foot--min) 없음")
+    else:
+        ft404 = m_ft404.group(1)
+        for frag in ('href="./">홈</a>', 'href="guides/">가이드</a>', 'href="privacy.html">개인정보처리방침</a>',
+                     "© 2026–2027 진료비 지도."):
+            if frag not in ft404:
+                errors.append(f"[p4-14] 404.html 최소 푸터: '{frag}' 없음")
+        p401["footer404"] = 1
+    # sitemap: privacy.html lastmod 만 2027-01-03
+    sm414 = (SITE / "sitemap.xml").read_text(encoding="utf-8")
+    if not re.search(r"<loc>https://nonpaycheck\.com/privacy\.html</loc>\s*<lastmod>2027-01-03</lastmod>", sm414):
+        errors.append("[p4-14] sitemap.xml: privacy.html lastmod 이 2027-01-03 이 아님")
+    else:
+        p401["sitemap"] = 1
+
     # ── P0-02: 전체 데이터 이상값 자동 검증 (치명 → errors · 검수 후보 → CSV/JSON 기록) ──
     import validate_data as _vd
     _p0 = _vd.run_checks(
@@ -2923,6 +2964,7 @@ def main(argv: list[str] | None = None) -> int:
           f"검색 {up['search']} · 링크 {up['links']} · SEO {up['seo']} · CI {up['ci']}")
     print(f"링크 배지 검사: URL {ls_stat['urls']}건 · 항목 페이지 {ls_stat['pages']}/{len(hosp_files)}쪽 · "
           f"제외 표본 {len(LINK_BADGE_NEVER)}건 미포함 확인")
+    print(f"P4-14 개인정보·404 검사: privacy 위탁·국외이전·구제방법 {p401['privacy']}/1 · 404 최소 푸터 {p401['footer404']}/1 · privacy lastmod {p401['sitemap']}/1")
     print(f"문장 품질 검사: 중복 어절 {qa_stat['dupword']} · 중복 조사 {qa_stat['dupjosa']} · 파편/모순 {qa_stat['frag']}")
     if _p0_csv:
         print(f"검수 목록 저장: {_p0_csv} / {_p0_json}")
