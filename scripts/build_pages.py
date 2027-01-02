@@ -317,8 +317,8 @@ FAQ3: dict[str, tuple[str, str]] = {
     ),
     "resin_filling": (
         "레진 충전과 크라운 중 어느 쪽이 비싼가요?",
-        "치아 손상 범위가 크면 크라운을 씁니다. 이 사이트의 전국 중간값 기준으로 크라운"
-        "(지르코니아)이 레진 충전(1면)보다 높습니다. 다만 충치 범위와 신경치료 여부에 따라 "
+        "치아 손상 범위가 크면 크라운을 씁니다. 이 사이트의 전국 중간값 기준으로 크라운 "
+        "(지르코니아)가 레진 충전 (충치 1면)보다 높습니다. 다만 충치 범위와 신경치료 여부에 따라 "
         "필요한 치료가 달라지므로 진료 후 견적을 비교하세요.",
     ),
     "dreamlens": (
@@ -404,8 +404,8 @@ def man(value) -> str:
 
 
 def man_won(value) -> str:
-    """본문 표기와 같은 단위 띄어쓰기(49만 원)로 줄여 쓴다 — 총비용 계산기 칩 전용."""
-    return man(value).replace("만원", "만 원")
+    """본문 표기와 같은 단위 띄어쓰기(49만 원, 3만 5천 원)로 줄여 쓴다 — 제목·스니펫·계산기 칩 전용."""
+    return man(value).replace("만원", "만 원").replace("천원", "천 원")
 
 
 # ── 편집 문안(첫 화면 문단·다음 행동) 2026-12-18 ──────────────────────
@@ -748,7 +748,7 @@ ITEM_DESC_TMPL = {
         "안내받은 견적을 항목별로 더해 보는 총비용 계산기도 있습니다."
     ),
     "cataract_iol": (
-        "백내장 수술에 쓰는 비급여 조절성 인공수정체(다초점·난시교정 등) 1개의 전국 대표값(렌즈별 중간값 "
+        "백내장 수술에 쓰는 비급여 조절성 인공수정체 (다초점·난시교정 등) 1개의 전국 대표값(렌즈별 중간값 "
         "{nv}개의 중앙값)은 {median}입니다. 심평원 비급여 분류 코드별 중간값을 모은 값이고, 수술료·검사비는 "
         "별도입니다. 상급종합 {hi}, 병원 {lo}이며 렌즈별·병원별 신고 가격을 함께 정리했습니다."
     ),
@@ -768,7 +768,7 @@ CALC_DESC = {
 # 금액 자리(중간값·종별·시·도·신고 범위·코드 수)는 빌드할 때 데이터에서 채운다.
 ITEM_META_DESC_TMPL = {
     "dreamlens": (
-        "드림렌즈(각막교정렌즈) 1개 전국 대표값(제품별 중간값 {nv}개의 중앙값)은 2026년 심평원 통계 기준 {median}입니다. "
+        "드림렌즈 (각막교정렌즈) 1개 전국 대표값(제품별 중간값 {nv}개의 중앙값)은 2026년 심평원 통계 기준 {median}입니다. "
         "상급종합 {hi_cl}·병원 {lo_cl}, "
         "시·도는 {sido_lo}~{sido_hi}입니다. 제품별 신고 가격과 비교해 보세요."
     ),
@@ -1279,7 +1279,7 @@ def item_title(item: dict) -> str:
         return CONVERTED_INFO[item["id"]]["title"]
     s = item.get("stats") or {}
     tpl = ITEM_TITLE.get(item["id"], "{name} 2026 — 중간값 {m}")
-    return tpl.format(m=man(s.get("median")), name=item["name"])
+    return tpl.format(m=man_won(s.get("median")), name=item["name"])
 
 
 def item_desc(item: dict) -> str:
@@ -1291,7 +1291,7 @@ def item_desc(item: dict) -> str:
     if tmpl:
         hi, lo = cl_median(item, "상급종합"), cl_median(item, "병원")
         if hi and lo:
-            return tmpl.format(median=man(s.get("median")), hi=man(hi), lo=man(lo),
+            return tmpl.format(median=man_won(s.get("median")), hi=man_won(hi), lo=man_won(lo),
                                nv=len(item.get("variants") or []))
     name = item["name"]
     if is_variant(item):
@@ -1570,7 +1570,7 @@ def footer_only(prefix: str) -> str:
       <p>{FOOT_NONMED}</p>
       <p>출처: 건강보험심사평가원 「비급여진료비정보」, 공공데이터포털(data.go.kr) 오픈API · 공공누리 제1유형(출처표시).</p>
       <p>본 사이트의 금액은 고지의 효력이 없으며, 실제 진료비는 각 의료기관의 고지가 우선합니다. 병원급 이상 의료기관만 수록되어 의원급은 표시되지 않습니다.</p>
-      <p>© 2026 {BRAND}.</p>
+      <p>© 2026–2027 {BRAND}.</p>
     </div>
   </div>
 </footer>"""
@@ -3183,8 +3183,6 @@ def render_quality_html(report: dict) -> str:
         ("small-sample-rule range-only",
          f'표본 적음 기준({v("small_sample_max")}곳 이하)은 통계적 유의성 검정이 아닌 운영 기준이며, '
          '병원별 자료는 신고 최저~최고 범위만 제공됩니다(개별 단가·가중치 없음).'),
-        ("unverified-54",
-         '자료 소개(about.html)의 ‘병원별 가격 공개 54개 항목’ 수치는 이번 빌드에서 원 API를 다시 조회해 확인하지 않았습니다.'),
         ("stddate-definition",
          '통계 응답의 stdDate는 공공데이터포털 활용가이드(15001700)에 ‘적용시작일’로 정의되어 있습니다. '
          '다만 2026-12-02·12-07 통계 응답 원문에서 stdDate 값을 직접 확인하지는 못했고(12-20 재조회 응답은 전 코드 20261220), 항목별 표시 기준일은 저장 스냅샷 메타를 따릅니다.'),
@@ -3295,7 +3293,7 @@ def render_quality_html(report: dict) -> str:
       <h3 id="dq-h-6"><span class="dq-n" aria-hidden="true">6</span>원자료의 제공 범위 및 제한</h3>
       <dl class="dq-rows">
         <div class="dq-row"><dt>출처·라이선스</dt><dd>건강보험심사평가원 「비급여진료비정보」, 공공데이터포털 오픈API(15001700), 공공누리 제1유형(출처표시)</dd></div>
-        <div class="dq-row"><dt>제공 범위</dt><dd>병원급 이상 의료기관만(의원·치과의원·한의원 없음). 자료 소개에 적은 ‘병원별 가격 공개 54개 항목’ 가운데 2015~2016년 자료를 뺀 {v("items")}개 항목·{v("codes")}개 코드(54개 항목 수치는 이번 빌드에서 원 API로 다시 확인하지 않음)</dd></div>
+        <div class="dq-row"><dt>제공 범위</dt><dd>병원급 이상 의료기관만(의원·치과의원·한의원 없음). 2015~2016년 자료를 뺀 {v("items")}개 항목·{v("codes")}개 코드</dd></div>
         <div class="dq-row"><dt>제공 형태</dt><dd>병원별 행은 신고 최저~최고 범위(minPrc~maxPrc)와 신고 가격 적용일만 있으며 개별 단가·가중치는 없음</dd></div>
         <div class="dq-row"><dt>담기지 않은 값</dt><dd>할인·패키지가 적용된 실제 청구액, 선택항목·추가 비용, 식대·간병비 등 비급여 외 비용. 오픈API에 없는 항목(CT·틀니·백내장 수술 행위 등)은 싣지 않음</dd></div>
         <div class="dq-row"><dt>제한</dt><dd>표시 금액은 고지의 효력이 없으며 실제 청구액은 해당 병원의 비급여 고지가 우선. 통계 응답과 병원별 목록은 수집 시점·모집단이 달라 범위가 다를 수 있음(검수 후보 {v("review_rv-range")}건). 지역 구분은 2026년 행정구역 기준(광주·전남 ‘전남광주’ 통합)</dd></div>
@@ -4338,11 +4336,11 @@ def guide_type_price_extra(items: list[dict]) -> str:
       </section>
 
       <h3>조절성 인공수정체 — 2개 이상 종별이 신고한 코드 {cat_multi_codes}개 중 {cat_cnt['병원']}개에서 ‘병원’ 대표값이 가장 높았습니다</h3>
-      <p>2026년 12월 추가된 조절성 인공수정체(다초점·난시교정 등)는 종별 대표값이 상급종합 {won(cat_cl.get('상급종합'))}, 종합병원 {won(cat_cl.get('종합병원'))}, 병원 {won(cat_cl.get('병원'))}으로, 종별 ‘병원’이 상급종합의 {_ratio(cat_cl['병원'], cat_cl['상급종합'])}입니다. 전체 {len(cat['codes'])}개 제품 코드의 코드별 중간값도 {won(int(cat_cm[0][0]))}부터 {won(int(cat_cm[-1][0]))}까지로 벌어져 있습니다. 2개 이상 종별이 신고한 {cat_multi_codes}개 코드만 놓고 봐도 {cat_cnt['병원']}개 코드에서 종별 ‘병원’ 대표값이 가장 높았습니다(종합병원 {cat_cnt['종합병원']}개, 상급종합 {cat_cnt['상급종합']}개, 같음 {cat_cnt['동일']}개).</p>
+      <p>2026년 12월 추가된 조절성 인공수정체 (다초점·난시교정 등)는 종별 대표값이 상급종합 {won(cat_cl.get('상급종합'))}, 종합병원 {won(cat_cl.get('종합병원'))}, 병원 {won(cat_cl.get('병원'))}으로, 종별 ‘병원’이 상급종합의 {_ratio(cat_cl['병원'], cat_cl['상급종합'])}입니다. 전체 {len(cat['codes'])}개 제품 코드의 코드별 중간값도 {won(int(cat_cm[0][0]))}부터 {won(int(cat_cm[-1][0]))}까지로 벌어져 있습니다. 2개 이상 종별이 신고한 {cat_multi_codes}개 코드만 놓고 봐도 {cat_cnt['병원']}개 코드에서 종별 ‘병원’ 대표값이 가장 높았습니다(종합병원 {cat_cnt['종합병원']}개, 상급종합 {cat_cnt['상급종합']}개, 같음 {cat_cnt['동일']}개).</p>
       <p>신고 건 중 상위 25% 가격대({won(cat_p75)} 이상) 비중은 상급종합 {cat_share['상급종합'][2]:.1f}%(신고 {cat_hosp['상급종합']}곳), 종합병원 {cat_share['종합병원'][2]:.1f}%(신고 {cat_hosp['종합병원']}곳), 종별 ‘병원’ {cat_share['병원'][2]:.1f}%(신고 {cat_hosp['병원']}곳) 순이었습니다. 종별 ‘병원’은 신고 기관이 {cat_hosp['병원']}곳으로 적어 개별 병원의 가격 책정이 중간값에 미치는 영향이 크고, 취급하는 렌즈 제품 코드의 구성도 함께 반영된 결과로 보입니다. 이 항목은 렌즈(치료재료) 코드이므로 수술 전 검사·수술료·사후 관리가 신고 금액에 포함됐는지는 병원마다 다를 수 있어 <a href="../items/cataract-multifocal.html">항목 페이지</a>와 견적서에서 확인해야 합니다.</p>
 
       <h3>드림렌즈 — {len(dl['codes'])}개 코드 중 {dl_cnt['병원']}개에서 ‘병원’ 대표값이 가장 높았습니다</h3>
-      <p>드림렌즈(각막교정렌즈)는 상급종합 {won(dl_cl.get('상급종합'))}, 종합병원 {won(dl_cl.get('종합병원'))}, 병원 {won(dl_cl.get('병원'))}으로 상급종합에서 종별 ‘병원’으로 갈수록 대표값이 높아지는 역전 항목입니다. {len(dl['codes'])}개 제품 코드 중 {dl_cnt['병원']}개에서 ‘병원’ 대표값이 가장 높았고 {dl_cnt['동일']}개는 같았습니다. 신고한 기관은 상급종합 {dl_hosp['상급종합']}곳, 종합병원 {dl_hosp['종합병원']}곳, 병원 {dl_hosp['병원']}곳으로 모두 적어, 한두 곳의 신고 가격이 중간값을 움직일 수 있습니다.</p>
+      <p>드림렌즈 (각막교정렌즈)는 상급종합 {won(dl_cl.get('상급종합'))}, 종합병원 {won(dl_cl.get('종합병원'))}, 병원 {won(dl_cl.get('병원'))}으로 상급종합에서 종별 ‘병원’으로 갈수록 대표값이 높아지는 역전 항목입니다. {len(dl['codes'])}개 제품 코드 중 {dl_cnt['병원']}개에서 ‘병원’ 대표값이 가장 높았고 {dl_cnt['동일']}개는 같았습니다. 신고한 기관은 상급종합 {dl_hosp['상급종합']}곳, 종합병원 {dl_hosp['종합병원']}곳, 병원 {dl_hosp['병원']}곳으로 모두 적어, 한두 곳의 신고 가격이 중간값을 움직일 수 있습니다.</p>
 
       <h3>예방접종 — 같은 백신이라도 제품 코드 구성이 다르면 종별 대표값이 달라집니다</h3>
       <p>A형간염 예방접종의 종별 대표값은 상급종합 {won(ha_cl.get('상급종합'))}, 종합병원 {won(ha_cl.get('종합병원'))}, 병원 {won(ha_cl.get('병원'))}입니다. 이름은 같아도 0.5mL 제품 {len(ha_small)}개 코드(코드별 중간값 {won(int(ha_small[0]))}~{won(int(ha_small[-1]))})와 1.0mL·성인용 제품 {len(ha_large)}개 코드(코드별 중간값 {won(int(ha_large[0]))}~{won(int(ha_large[-1]))})로 나뉩니다. 신고 건 중 0.5mL 제품 비중은 상급종합 {ha_share['상급종합']:.1f}%, 종합병원 {ha_share['종합병원']:.1f}%, 병원 {ha_share['병원']:.1f}%로 종별마다 달랐습니다.</p>

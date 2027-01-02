@@ -224,7 +224,6 @@
     "no-recollect-over-threshold",
     "no-medical-review",
     "partial-live-compare",
-    "unverified-54",
     "provisional-thresholds",
     "small-sample-rule",
     "range-only",

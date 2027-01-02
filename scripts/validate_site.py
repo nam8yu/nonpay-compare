@@ -2135,7 +2135,7 @@ def main(argv: list[str] | None = None) -> int:
     if "데이터 품질(" not in llms_tx or f"치명 {dq_vals['fatal_errors']}건" not in llms_tx:
         errors.append("[p2-03-quality] llms.txt: 데이터 품질 수치 불일치")
     about_tx = all_txt.get("about.html", "")
-    for frag_ in ("2026년 12월 19일부터 40개 항목", "2026년 12월 20일 조절성 인공수정체", "원 API로 다시 확인하지 않았"):
+    for frag_ in ("2026년 12월 19일부터 40개 항목", "2026년 12월 20일 조절성 인공수정체", "2015~2016년에 조사·공개된 옛 병원별 자료"):
         if frag_ not in about_tx:
             errors.append(f"[p2-03-quality] about.html: '{frag_}' 없음")
     if "12월 19일부터는" in about_tx:

@@ -39,7 +39,7 @@ REVIEW_KEYS = ["rv-null-min", "rv-zero", "rv-cap-over", "rv-range", "rv-dup-name
 LIMITATIONS = [
     "no-raw-1202-1207", "no-hosp-before-1219", "no-clinic", "no-site-visit",
     "no-individual-review", "no-recollect-over-threshold", "no-medical-review",
-    "partial-live-compare", "unverified-54", "provisional-thresholds",
+    "partial-live-compare", "provisional-thresholds",
     "small-sample-rule", "range-only", "stddate-definition",
 ]
 

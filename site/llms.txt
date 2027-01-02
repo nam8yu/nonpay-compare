@@ -82,15 +82,15 @@
 ## 가이드
 - [건강검진과 비급여, 어디까지가 무료인가 — 진료비 지도](https://nonpaycheck.com/guides/checkup-nonpay.html)
 - [임플란트·크라운, 견적서에서 확인할 것 — 진료비 지도](https://nonpaycheck.com/guides/dental-implant-cost.html)
-- [수면내시경 비용 2026 — 진정료 9만원 별도](https://nonpaycheck.com/guides/endoscopy-sedation-guide.html)
+- [수면내시경 비용 2026 — 진정료 9만 원 별도](https://nonpaycheck.com/guides/endoscopy-sedation-guide.html)
 - [상급병실료, 하루 차액이 총액이 되는 순간 — 진료비 지도](https://nonpaycheck.com/guides/hospital-room-cost.html)
-- [병원 종별 비급여 가격 — MRI 45만~79만원](https://nonpaycheck.com/guides/hospital-type-price.html)
+- [병원 종별 비급여 가격 — MRI 45만~79만 원](https://nonpaycheck.com/guides/hospital-type-price.html)
 - [실손보험 청구 2026 — 비급여 병원비 돌려받기](https://nonpaycheck.com/guides/insurance-claim.html)
 - [진단서·영문 진단서 수수료, 왜 병원마다 다를까 — 진료비 지도](https://nonpaycheck.com/guides/medical-certificate-cost.html)
-- [MRI 비용 2026 — 뇌 49만·허리 48만원](https://nonpaycheck.com/guides/mri-cost-guide.html)
+- [MRI 비용 2026 — 뇌 49만·허리 48만 원](https://nonpaycheck.com/guides/mri-cost-guide.html)
 - [비급여·선택진료·전액본인부담, 뭐가 다른가요 — 진료비 지도](https://nonpaycheck.com/guides/nonpay-basics.html)
 - [체외충격파·도수치료 2026 — 관리급여 전환과 회차권](https://nonpaycheck.com/guides/physical-therapy-cost.html)
-- [초음파 비용 2026 — 복부 12만·갑상선 9만원](https://nonpaycheck.com/guides/ultrasound-guide.html)
+- [초음파 비용 2026 — 복부 12만·갑상선 9만 원](https://nonpaycheck.com/guides/ultrasound-guide.html)
 - [대상포진·독감 예방접종, 병원마다 왜 다를까 — 진료비 지도](https://nonpaycheck.com/guides/vaccine-cost.html)
 
 ## 인용할 때
