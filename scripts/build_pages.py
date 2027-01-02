@@ -56,6 +56,17 @@ EMAIL = "nam8yu@gmail.com"
 # 사이트 전체가 한 판에 바뀌는 날의 수정일. JSON-LD dateModified · 화면 '최근 수정' ·
 # sitemap lastmod 가 모두 이 값을 쓴다(세 곳이 어긋나지 않게). 필요하면 SITE_REVISION 으로 고정한다.
 REVISION = os.environ.get("SITE_REVISION") or datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+# 페이지별 수정일 예외(2027-01-03 추가): 이번 빌드에서 내용이 실제로 바뀐 페이지만 따로 올린다(일괄 갱신 금지).
+# 예) SITE_REVISION=2026-12-29 SITE_CHANGED_REVISION=2027-01-03 SITE_CHANGED_PAGES="index.html,items/dose-therapy.html"
+_CHANGED_PAGES = {p.strip() for p in os.environ.get("SITE_CHANGED_PAGES", "").split(",") if p.strip()}
+_CHANGED_REVISION = os.environ.get("SITE_CHANGED_REVISION", "")
+
+
+def rev_for(rel: str) -> str:
+    """페이지(또는 sitemap 경로)별 수정일 — 내용이 실제로 바뀐 페이지에만 다른 날짜를 쓴다."""
+    if rel in _CHANGED_PAGES and _CHANGED_REVISION:
+        return _CHANGED_REVISION
+    return REVISION
 # 항목 전용 40페이지를 처음 공개한 날(README 2026-12-07 1단계 개편). data 기준일과는 다른 값이다.
 ITEMS_PUBLISHED = "2026-12-07"
 TRUST_PUBLISHED = "2026-12-02"
@@ -543,7 +554,15 @@ def np_compose(slug: str, e: dict, s: dict) -> dict:
         intro = f"{lead}에서 코드별 전국 중간값 {s['codes']}개의 중앙값은 {_np_won(m)}입니다."
     else:
         intro = f"{lead}에서 {s['unit']} 기준 전국 중간값은 {_np_won(m)}입니다."
-    intro += " " + e["why"]
+    if g == "b":
+        # 관리급여 전환 항목(도수치료)의 첫 문단 — 편집 원본(data/editorial.json)은 원자료 보호 대상이라
+        # 건드리지 않고, 전환 이후 공개·갱신 중인 비급여 신고 통계이고 급여 본인부담과 직접 비교하는 값이
+        # 아님을 생성기에서 붙인다(2027-01-03 P0-1 문구 수정).
+        intro += (" 진료 날짜와 영수증의 급여 구분을 먼저 확인하세요. 이 페이지의 비급여 신고 통계는 "
+                  "관리급여 전환 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 자료로, "
+                  "급여 본인부담금(43,850원 × 95% ≈ 41,650원)과 직접 비교하는 값이 아닙니다.")
+    else:
+        intro += " " + e["why"]
     x = np_example(slug, e, s)
     if x:
         a, b = [s["types"][k] for k in NP_CL_TYPES[:2]]
@@ -1213,16 +1232,17 @@ def p3_cond_section(item: dict, c: dict, cond_html: str, next_html: str) -> str:
 # 도수치료는 2026-07-01부터 관리급여로 바뀌었다. 1회 수가 43,850원 · 본인부담률 95%,
 # 1일 1회·주 2회·연 15회(예외 24회), 비질환 목적만 비급여.
 # 출처: 보건복지부 2026-07-01 정책뉴스, 심평원 「도수치료 급여기준 Q&A」.
-# (43,850×0.95를 절사한 41,650원은 절사 규칙 근거가 확인되지 않아 화면에 쓰지 않는다.)
+# (43,850×0.95 = 41,657.5원 → 절사 시 41,650원. 절사 규칙 근거가 확인되지 않아 ‘약 41,650원’으로만 표기한다.)
 CONVERTED_INFO: dict[str, dict] = {
     "dose": {
         "title": "도수치료 2026 — 관리급여 전환, 1회 수가 43,850원",
         "desc": ("2026년 7월 1일부터 도수치료는 관리급여로 전환됐습니다. 1회 수가 43,850원과 "
-                 "본인부담률 95%, 주 2회·연 15회 기준, 전환 전 비급여 신고 통계를 정리했습니다."),
+                 "본인부담률 95%, 주 2회·연 15회 기준, 관리급여 전환 이후에도 심평원 비급여진료비정보에 "
+                 "공개·갱신 중인 신고 통계(기준일 2026-12-02)를 정리했습니다."),
         "h1": "도수치료 — 2026년 7월 1일부터 관리급여로 바뀌었습니다",
         "lede": ("2026년 7월 1일부터 도수치료는 건강보험이 적용되는 관리급여입니다. "
-                 "이 페이지는 달라진 본인부담 기준을 먼저 안내하고, 전환 전 비급여 신고 통계는 "
-                 "접어서 참고자료로만 둡니다."),
+                 "이 페이지는 달라진 본인부담 기준을 먼저 안내하고, 관리급여 전환 이후에도 심평원 "
+                 "비급여진료비정보에 공개·갱신 중인 신고 통계는 접어서 참고자료로만 둡니다."),
     },
 }
 
@@ -1341,7 +1361,9 @@ def item_meta_desc(item: dict) -> str:
 def pct(a: int, b: int) -> str:
     if not b:
         return "–"
-    value = round((a / b - 1) * 100)
+    # JS Math.round 와 같은 half-up(음수는 +∞ 쪽으로) — static_home.js_round·app.js pct 와 일치시킨다.
+    # 예: 80.5 → +81%, −12.5 → −12% (Python round 는 80·−12 로 은행가 반올림).
+    value = int(math.floor((a / b - 1) * 100 + 0.5))
     if value == 0:
         return "0%"
     return f"{value:+.0f}%"
@@ -1978,7 +2000,7 @@ def sido_table_html(item: dict, data: dict | None, items_all: list[dict],
     else:
         cap = f"{name} 시·도별 중간값·평균·신고 범위·신고 의료기관 수"
     if converted:
-        cap += " (2026년 7월 1일 전 신고값)"
+        cap += f" (관리급여 전환 이후 공개·갱신 중인 비급여 신고값 · 통계 기준일 {dot(std)})"
     over_count = (1 if _cap_over(hi) else 0) + sum(1 for _r in by_sido if _cap_over(_r.get("max")))
     cap_line = statutory_caps.cap_line_html(cap_meta, "해당 지역") if cap_meta else ""
     cap_note = (" " + statutory_caps.table_cap_note(cap_meta, "지역", over_count)) if cap_meta else ""
@@ -2069,8 +2091,9 @@ def hosp_section(item: dict, data: dict | None, converted: bool = False, p3_step
                  + ("재료·세부 항목이 여러 개인 병원은 카드 안에 항목별 신고 가격을 모두 표시합니다. " if multi else ""))
     if converted:
         intro = (
-            "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 병원이 심평원에 신고한 비급여 가격으로, "
-            "급여가 적용되는 진료의 본인부담금과 다릅니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
+            "도수치료는 2026년 7월 1일부터 관리급여입니다. 아래 목록은 관리급여 전환(2026-07-01) 이후에도 "
+            "심평원 비급여진료비정보에 공개·갱신 중인 병원 신고 비급여 가격으로, "
+            "급여가 적용되는 진료의 본인부담금(43,850원 × 95% ≈ 41,650원)과 직접 비교하는 값이 아닙니다. 비질환 목적 등 비급여로 받는 경우에만 참고하세요. "
             f"병원급 이상 의료기관 {m['hospitals']:,}곳(요양기관 식별코드 ykiho 기준)이 신고한 {m['rows']:,}건을 시·도 → 시군구 → 병원명 "
             f"가나다순 카드로 정리했으며, {card_note}{HOSP_CAUTION}")
     else:
@@ -2157,8 +2180,10 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
          "본인부담률은 95%입니다. 급여 인정 기준은 1일 1회·주 2회, 연 15회이며, 예외 사유가 인정되면 "
          "연 24회까지 적용됩니다."),
         (f"그럼 이 페이지의 {won(median)}은 무엇인가요?",
-         f"{dot(std)}에 공개된 비급여 신고 가격의 통계입니다. 2026년 7월 1일 전에 병원이 신고한 값이라 "
-         "지금 급여로 받을 때의 본인부담금과 다릅니다. 참고자료로만 봐 주세요."),
+         f"심평원 비급여진료비정보의 도수치료 비급여 신고 통계로, 통계 기준일(적용시작일, stdDate)은 {dot(std)}입니다. "
+         "2026년 7월 1일 관리급여 전환 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 신고 자료이며, "
+         "지금 급여로 받을 때의 본인부담금(1회 수가 43,850원 × 95% ≈ 41,650원)과 직접 비교하는 값이 아닙니다. "
+         "참고자료로만 봐 주세요."),
         ("비급여로 받는 도수치료는 언제인가요?",
          "미용·체형 관리처럼 질환 치료가 아닌 목적의 도수치료는 비급여로 남습니다. 비급여로 받는 경우 "
          "가격은 병원이 정해 고지하며, 이 사이트의 통계와 다를 수 있습니다."),
@@ -2183,9 +2208,9 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
                 "@type": "Dataset",
                 "name": f"{name} 비급여 진료비 지역·종별 통계 (2026)",
                 "description": (
-                    f"2026년 7월 1일 관리급여 전환 전에 건강보험심사평가원이 공개한 병원급 이상 "
-                    f"의료기관의 {name} 비급여 진료비 지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) "
-                    f"중간값·평균·최저·최고. 항목 페이지에는 신고 가격 적용일 {hm_c['adt_min']}~{hm_c['adt_max']} 기준 병원별 신고 가격도 표시합니다."
+                    f"2026년 7월 1일 관리급여 전환 이후에도 건강보험심사평가원 비급여진료비정보에 공개·갱신 중인 "
+                    f"병원급 이상 의료기관의 {name} 비급여 진료비 지역({len(by_sido)}개 시·도)·종별(상급종합·종합병원·병원) "
+                    f"중간값·평균·최저·최고. 통계 기준일(stdDate) {std}. 항목 페이지에는 신고 가격 적용일 {hm_c['adt_min']}~{hm_c['adt_max']} 기준 병원별 신고 가격도 표시합니다."
                 ),
                 "creator": {"@type": "Organization", "name": "건강보험심사평가원"},
                 "isBasedOn": "https://www.data.go.kr/data/15001700/openapi.do",
@@ -2213,10 +2238,10 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
         ],
     }
 
-    # 참고자료 — 전환 전 비급여 신고 통계(접어 둔다)
+    # 참고자료 — 관리급여 전환 이후 공개·갱신 중인 비급여 신고 통계(접어 둔다)
     sido_table, sido_scope, sido_note = sido_table_html(
         item, hosp_c_data, items, converted=True,
-        base_note="신고 자료가 없는 지역은 표에 나오지 않습니다. 전환 전 값이며, 지금은 급여 기준이 적용됩니다.")
+        base_note="신고 자료가 없는 지역은 표에 나오지 않습니다. 관리급여 전환(2026-07-01) 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 신고값이며, 지금은 급여 기준이 적용됩니다.")
     if by_cl:
         crows = "".join(f"""<tr>
         <th scope="row">{esc(r['cl'])}</th>
@@ -2227,7 +2252,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
       </tr>""" for r in by_cl)
         cl_block = f"""<div class="table-wrap ic-table ic-rows ic-rows--plain">
         <table>
-          <caption class="sr-only">{name} 병원 종별 중간값·평균·신고 범위 (2026년 7월 1일 전 신고값)</caption>
+          <caption class="sr-only">{name} 병원 종별 중간값·평균·신고 범위 (관리급여 전환 이후 공개·갱신 중인 비급여 신고값 · 통계 기준일 {dot(std)})</caption>
           <thead><tr><th scope="col">종별</th><th scope="col">중간값</th><th scope="col">평균</th><th scope="col">신고 최저~최고</th><th scope="col">전국 중간값 대비</th></tr></thead>
           <tbody>{crows}</tbody>
         </table>
@@ -2273,12 +2298,12 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     <h2 id="notice-title">2026년 7월 1일부터 관리급여입니다</h2>
     <div class="ic-note-box ic-notice">
       <p><strong>급여 전환.</strong> 도수치료는 2026년 7월 1일부터 건강보험이 적용되는 관리급여로 바뀌었습니다.
-        기준은 <strong>1회 수가 43,850원·본인부담률 95%</strong>입니다. 수가와 부담률을 나눠 표기하며,
-        본인부담금 환산액은 절사 기준이 확인되지 않아 이 페이지에서 단정하지 않습니다.</p>
+        기준은 <strong>1회 수가 43,850원·본인부담률 95%</strong>이며, 본인부담금은 43,850원 × 95% ≈ 41,650원입니다(절사 기준에 따라 조금 다를 수 있음).</p>
       <p><strong>인정 기준.</strong> 1일 1회·주 2회, 연 15회입니다. 예외 사유가 인정되면 연 24회까지 적용됩니다.
         미용·체형 관리처럼 질환 치료가 아닌 목적의 도수치료만 비급여로 남습니다.</p>
       <p><strong>이 페이지의 가격 비교.</strong> 비급여 가격 비교 기능은 중단했습니다.
-        아래에 접어 둔 통계는 2026년 7월 1일 전에 신고된 비급여 가격으로, 지금 급여로 받을 때의 본인부담금과 다릅니다.
+        아래에 접어 둔 통계는 관리급여 전환(2026-07-01) 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 신고 자료로,
+        지금 급여로 받을 때의 본인부담금(43,850원 × 95% ≈ 41,650원)과 직접 비교하는 값이 아닙니다.
         실제 부담은 진료 내용과 병원 청구에 따르므로 원무과에 확인하세요.</p>
     </div>
     <p class="table-note">근거: 보건복지부 2026년 7월 1일 정책뉴스 · 건강보험심사평가원 「도수치료 급여기준 Q&amp;A」.
@@ -2288,18 +2313,18 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
   {next_html}
 
   <section class="wrap ic-sec" aria-labelledby="ref-title">
-    <h2 id="ref-title">참고자료 — 2026년 7월 1일 전 비급여 신고 통계</h2>
-    <p class="ic-sub">관리급여로 바뀌기 전에 병원이 신고한 비급여 가격입니다. 급여 전환 이후의 본인부담금과 비교하는 값이 아닙니다.</p>
+    <h2 id="ref-title">참고자료 — 관리급여 전환 이후 공개·갱신 중인 비급여 신고 통계</h2>
+    <p class="ic-sub">관리급여 전환(2026-07-01) 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 병원 신고 자료입니다. 통계 기준일 {dot(std)}, 신고 가격 적용일 {esc(hm_c['adt_min'])}~{esc(hm_c['adt_max'])}. 급여 본인부담금(43,850원 × 95% ≈ 41,650원)과 직접 비교하는 값이 아닙니다.</p>
     <details class="ic-doc" id="ref-stats">
-      <summary>전환 전 비급여 신고 통계 펼쳐 보기 (전국·시·도·종별)</summary>
-      <div class="ic-nums" aria-label="전환 전 전국 신고 수치">
+      <summary>관리급여 전환 이후 공개·갱신 중인 비급여 신고 통계 펼쳐 보기 (전국·시·도·종별)</summary>
+      <div class="ic-nums" aria-label="비급여 신고 전국 수치">
         <div class="ic-num">
           <span class="label">전국 최저 (신고)</span>
           <strong class="value">{won(lo)}</strong>
           <span class="hint">병원이 신고한 값 중 가장 낮음</span>
         </div>
         <div class="ic-num is-key">
-          <span class="label">전국 중간값 (전환 전)</span>
+          <span class="label">전국 중간값 (비급여 신고)</span>
           <strong class="value">{won(median)}</strong>
           <span class="hint">병원을 가격순으로 세웠을 때 중앙에 오는 값</span>
         </div>
@@ -2309,7 +2334,7 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
           <span class="hint">병원이 신고한 값 중 가장 높음</span>
         </div>
       </div>
-      <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)} · 최근 수정 {dot(REVISION)}</p>
+      <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값 · 전국 평균 {won(avg)} · 최근 수정 {dot(rev_for(f"items/{slug}.html"))}</p>
       {dates_strip(std, hm_c)}
 
       <h3>시·도별 중간값</h3>
@@ -2334,12 +2359,12 @@ def converted_item_page(item: dict, items: list[dict], row: dict) -> str:
     <dl class="ic-src">
       <div><dt>급여 기준</dt><dd>2026년 7월 1일 시행 — 1회 수가 43,850원 · 본인부담률 95% · 1일 1회·주 2회·연 15회(예외 24회) · 비질환 목적은 비급여</dd></div>
       <div><dt>출처</dt><dd>보건복지부 정책뉴스(2026-07-01) · 건강보험심사평가원 「도수치료 급여기준 Q&amp;A」 · 심평원 「비급여진료비정보」</dd></div>
-      <div><dt>통계 기준일</dt><dd>{dot(std)} (전환 전 비급여 신고 통계, <code>stdDate</code>)</dd></div>
+      <div><dt>통계 기준일</dt><dd>{dot(std)} (심평원 비급여진료비정보 공개 통계의 적용시작일, <code>stdDate</code>)</dd></div>
       <div><dt>신고 가격 적용일</dt><dd>{esc(hm_c['adt_min'])} ~ {esc(hm_c['adt_max'])} (병원마다 다름 · 병원별 신고 가격 표의 <code>adtFrDd</code>)</dd></div>
       <div><dt>수집일</dt><dd>{esc(hm_c['collected'])} (원자료를 받아 이 사이트에 반영한 날)</dd></div>
       <div><dt>공식 항목명</dt><dd>{esc(item.get('official_name') or name)}</dd></div>
       <div><dt>이용 조건</dt><dd>공공누리 제1유형(출처표시) · 표시 금액은 고지의 효력이 없으며 실제 금액은 해당 병원 고지가 우선합니다</dd></div>
-      <div><dt>계산 방식</dt><dd>심평원 공개 전국 통계(중간값·평균·전국 신고 최저·최고)를 그대로 표시(전환 전 비급여 신고값)</dd></div>
+      <div><dt>계산 방식</dt><dd>심평원 공개 전국 통계(중간값·평균·전국 신고 최저·최고)를 그대로 표시(관리급여 전환 이후 공개·갱신 중인 비급여 신고값)</dd></div>
     </dl>
     <p class="ic-links-inline"><a href="../methodology.html">산출 기준 자세히 보기</a> ·
       <a href="../corrections.html">오류 정정 요청</a></p>
@@ -2918,7 +2943,7 @@ def item_page(item: dict, items: list[dict], row: dict) -> str:
     </div>
     {range_html}
     <div class="ic-sum-cap"><span>{esc(key_hint)}</span>{hosp_cap}</div>
-    <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(REVISION)}</p>
+    <p class="ic-stamp">통계 기준일 {dot(std)} · 병원급 이상 신고값{stamp_avg}{rep_note} · 최근 수정 {dot(rev_for(f"items/{slug}.html"))}</p>
     {dates_strip(std, hm)}{cap_box_block}
   </section>
 
@@ -3161,8 +3186,8 @@ def render_quality_html(report: dict) -> str:
         ("unverified-54",
          '자료 소개(about.html)의 ‘병원별 가격 공개 54개 항목’ 수치는 이번 빌드에서 원 API를 다시 조회해 확인하지 않았습니다.'),
         ("stddate-definition",
-         '통계 응답의 stdDate 공식 정의는 문서로 확인하지 않았습니다'
-         '(12-20 재조회의 코드별 stdDate가 모두 20261220이어서 응답 시점 성격으로 추정).'),
+         '통계 응답의 stdDate는 공공데이터포털 활용가이드(15001700)에 ‘적용시작일’로 정의되어 있습니다. '
+         '다만 2026-12-02·12-07 통계 응답 원문에서 stdDate 값을 직접 확인하지는 못했고(12-20 재조회 응답은 전 코드 20261220), 항목별 표시 기준일은 저장 스냅샷 메타를 따릅니다.'),
         ("no-medical-review",
          '의료기관·의료인의 의학적 검수·감수는 받지 않았습니다.'),
     ]
@@ -3309,7 +3334,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
         "description": desc,
         "inLanguage": "ko-KR",
         "datePublished": published,
-        "dateModified": REVISION,
+        "dateModified": rev_for(slug + ".html"),
         "isPartOf": {"@type": "WebSite", "name": BRAND, "url": SITE_URL + "/"},
     }
     return head(title, desc, url, "", "article", ld) + f"""
@@ -3321,7 +3346,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
     <h1>{esc(h1)}</h1>
     <p class="lede">{lede}</p>
     {body}
-    <p class="meta-line">최근 수정 {dot(REVISION)}</p>
+    <p class="meta-line">최근 수정 {dot(rev_for(slug + ".html"))}</p>
   </article>
 </main>
 """ + footer("")
@@ -3330,7 +3355,7 @@ def trust_page(slug: str, title: str, desc: str, h1: str, lede: str, body: str, 
 def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None = None) -> dict[str, str]:
     if qrep is None:
         import quality_report as _qr
-        qrep = _qr.build_quality_report(ROOT, today=REVISION)
+        qrep = _qr.build_quality_report(ROOT, today=rev_for("methodology.html"))
     import quality_report as _qr2
     dq_vals = _qr2.dq_values(qrep)
     dq_html = render_quality_html(qrep)
@@ -3375,6 +3400,7 @@ def build_trust_pages(std: str, items: list[dict], meta: dict, qrep: dict | None
 <p>이 사이트에는 서로 다른 날짜가 세 개 있고, 화면에서도 이름을 나눠 표시합니다.</p>
 <ul>
   <li><strong>통계 기준일</strong>(<code>stdDate</code>) — 심평원이 공개한 항목별 통계(중간값·평균·최저·최고)의 기준일입니다.
+  공공데이터포털 활용가이드(15001700)의 필드 정의는 ‘적용시작일’(stdDate)이며, 병원별 신고 가격의 신고 가격 적용일(<code>adtFrDd</code>, ‘적용개시일자’)과는 다른 필드입니다.
   이번 판은 {std_sentence}으로 구성했고, 가장 최근 통계 기준일은 <strong>{dot(std)}</strong>입니다.
   한 페이지 안에서 기준일이 다른 값을 섞지 않으며, 항목의 통계 기준일은 그 페이지 상단·요약 카드·‘자료 출처와 기준일’에 표시합니다.
   홈에는 항목별 통계 기준일 범위({std_range})를 표시합니다.</li>
@@ -3819,7 +3845,7 @@ def update_total_cost_calculator(items: list[dict]) -> None:
         f'<tbody>{hrows}</tbody>\n</table>')
 
     # 6) 수정일
-    put("TCC_REV", dot(REVISION))
+    put("TCC_REV", dot(rev_for("tools/total-cost-calculator.html")))
     path.write_text(text, encoding="utf-8")
 
 
@@ -3836,7 +3862,7 @@ def update_medical_expense_credit() -> None:
     pattern = re.compile(r"(<!-- MEC_REV -->)(.*?)(<!-- /MEC_REV -->)", re.S)
     if not pattern.search(text):
         raise SystemExit("medical-expense-credit.html 에 MEC_REV 마커가 없습니다.")
-    text = pattern.sub(lambda m: m.group(1) + dot(REVISION) + m.group(3), text)
+    text = pattern.sub(lambda m: m.group(1) + dot(rev_for("tools/medical-expense-credit.html")) + m.group(3), text)
     path.write_text(text, encoding="utf-8")
 
 
@@ -3857,8 +3883,16 @@ def build_sitemap(items: list[dict], std: str) -> str:
     urls += [(f"/guides/{g}", "0.6", "monthly") for g in guides]
     urls += [(f"/items/{(it.get('slug') or it['id'])}.html", "0.9", "weekly") for it in items]
 
+    def _rel(path: str) -> str:
+        # sitemap 경로 → site/ 기준 파일 경로 (페이지별 수정일 rev_for 에 넘긴다)
+        if path == "/":
+            return "index.html"
+        if path.endswith("/"):
+            return path.lstrip("/") + "index.html"
+        return path.lstrip("/")
+
     body = "".join(
-        f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{REVISION}</lastmod>\n"
+        f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{rev_for(_rel(path))}</lastmod>\n"
         f"    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>\n"
         for path, prio, freq in urls
     )
@@ -3975,7 +4009,7 @@ def update_about(items: list[dict], std: str, meta: dict) -> None:
         "싣습니다. 없는 자료를 만들지 않는다는 원칙은 같습니다</td>",
         text, count=1)
     try:
-        rd = datetime.strptime(REVISION, "%Y-%m-%d")
+        rd = datetime.strptime(rev_for("about.html"), "%Y-%m-%d")
         text = re.sub(r"(<p class=\"meta-line\"[^>]*>최초 작성 [^<]*?· 최근 수정 )[^<]+(</p>)",
                       lambda m: m.group(1) + f"{rd.year}년 {rd.month}월 {rd.day}일" + m.group(2),
                       text, count=1)
@@ -4287,7 +4321,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
     extra = f"""<p>표 1~3이 종별·지역 차이의 요약이라면, 아래 9~12절에서는 종별 중간값의 순서가 뒤집히는 항목(표 4), 같은 종별 안에서도 갈리는 가격 폭(표 5), 공개 종별 통계에 없는 4개 종별(표 6), 진료 전에 확인할 체크리스트를 다룹니다.</p>
 
       <h2 id="s9">9. 종별 순서가 뒤집히는 항목 — {n_ranked}개 항목 전수 비교</h2>
-      <p>종별 중간값(코드가 여러 개인 항목은 종별 대표값)이 2개 이상 공개된 {n_with_cl}개 항목 가운데 관리급여로 전환된 도수치료(전환 전 통계)를 뺀 {n_ranked}개 항목을 모두 세어 봤습니다. 상급종합 중간값이 가장 높은 항목은 {len(hi_sup)}개(그중 {len(strict)}개가 상급종합 &gt; 종합병원 &gt; 병원 순)이고, 종별 ‘병원’ 중간값이 가장 높은 항목은 {len(hi_hosp)}개, 종합병원 중간값이 가장 높은 항목은 {len(hi_gen)}개, 두 개 이상 종별이 같은 값으로 가장 높은 항목은 {len(tie_top)}개입니다. 또한 최고와 최저의 차이가 1.05배 이하로 작은 항목이 {len(same)}개 있고, 상급종합 중간값이 가장 낮은 항목도 {len(sup_low)}개 있습니다. 종별 중간값이 정확히 같은 항목은 {esc(exact_txt)}입니다.</p>
+      <p>종별 중간값(코드가 여러 개인 항목은 종별 대표값)이 2개 이상 공개된 {n_with_cl}개 항목 가운데 관리급여로 전환된 도수치료를 뺀 {n_ranked}개 항목을 모두 세어 봤습니다. 상급종합 중간값이 가장 높은 항목은 {len(hi_sup)}개(그중 {len(strict)}개가 상급종합 &gt; 종합병원 &gt; 병원 순)이고, 종별 ‘병원’ 중간값이 가장 높은 항목은 {len(hi_hosp)}개, 종합병원 중간값이 가장 높은 항목은 {len(hi_gen)}개, 두 개 이상 종별이 같은 값으로 가장 높은 항목은 {len(tie_top)}개입니다. 또한 최고와 최저의 차이가 1.05배 이하로 작은 항목이 {len(same)}개 있고, 상급종합 중간값이 가장 낮은 항목도 {len(sup_low)}개 있습니다. 종별 중간값이 정확히 같은 항목은 {esc(exact_txt)}입니다.</p>
 
       <section aria-labelledby="htp-t4">
         <h3 id="htp-t4">표 4. 종별 ‘병원’ 중간값이 가장 높은 {len(hi_hosp)}개 항목 — 2026년 종별 중간값</h3>
@@ -4339,7 +4373,7 @@ def guide_type_price_extra(items: list[dict]) -> str:
       <p><a href="../items/mri-lumbar.html#hosp">MRI (허리·요천추) 병원별 신고 가격 표</a>에서 직접 집계해 보면, 종별 ‘병원’ {len(bw):,}곳 중 {bw_at:,}곳({_share_txt(bw_at, len(bw))})이 종별 중간값 {won(mr_off_med)}으로 신고했고 10~90% 구간은 {won(bw_p10)}~{won(bw_p90)}이었습니다. 종합병원 {len(gn):,}곳 중 {gn_le:,}곳({_share_txt(gn_le, len(gn))})은 종별 ‘병원’ 중간값 이하로 신고했습니다.</p>
 
       <h3>이유 1 — 같은 이름 안에 제품·재료 코드가 여러 개</h3>
-      <p>임플란트 (1치아)는 재료 코드가 {len(imp_cm)}개입니다. 병원별 신고 가운데 코드별 중간값은 {won(int(imp_cm[0][0]))}({esc(imp_cm[0][1])})에서 {won(int(imp_cm[-1][0]))}({esc(imp_cm[-1][1])})까지로 {won(int(imp_cm[0][0]))}~{won(int(imp_cm[-1][0]))} 범위입니다. 인레이 (재료별)는 {len(inl_cm)}개 코드 {won(int(inl_cm[0][0]))}~{won(int(inl_cm[-1][0]))}, 독감(인플루엔자) 예방접종은 백신 제품 {len(flu_cm)}개 코드 {won(int(flu_cm[0][0]))}~{won(int(flu_cm[-1][0]))}, 대상포진 예방접종은 {len(shg_cm)}개 코드 {won(int(shg_cm[0][0]))}~{won(int(shg_cm[-1][0]))}, 조절성 인공수정체는 {len(cat_cm)}개 코드 {won(int(cat_cm[0][0]))}~{won(int(cat_cm[-1][0]))}입니다. 제품이 다른 데서 오는 차이이므로 코드를 맞추지 않은 비교는 의미가 작습니다.</p>
+      <p>임플란트 (1치아)는 재료 코드가 {len(imp_cm)}개입니다. 병원별 신고 가격표에서 각 병원의 최저 신고가를 코드별로 모아 중간값을 내면 {won(int(imp_cm[0][0]))}({esc(imp_cm[0][1])})에서 {won(int(imp_cm[-1][0]))}({esc(imp_cm[-1][1])})까지로 {won(int(imp_cm[0][0]))}~{won(int(imp_cm[-1][0]))} 범위입니다. 인레이 (재료별)는 {len(inl_cm)}개 코드 {won(int(inl_cm[0][0]))}~{won(int(inl_cm[-1][0]))}, 독감(인플루엔자) 예방접종은 백신 제품 {len(flu_cm)}개 코드 {won(int(flu_cm[0][0]))}~{won(int(flu_cm[-1][0]))}, 대상포진 예방접종은 {len(shg_cm)}개 코드 {won(int(shg_cm[0][0]))}~{won(int(shg_cm[-1][0]))}, 조절성 인공수정체는 {len(cat_cm)}개 코드 {won(int(cat_cm[0][0]))}~{won(int(cat_cm[-1][0]))}입니다. 이 값들은 병원별 신고 가격표(각 병원 최저 신고가, 0원 제외)에서 직접 집계한 코드별 중간값이므로, 심평원 공개 코드별 통계를 싣는 항목 페이지의 ‘재료별 전국 중간값’ 표와 산출 기준·값이 다를 수 있습니다. 제품이 다른 데서 오는 차이이므로 코드를 맞추지 않은 비교는 의미가 작습니다.</p>
 
       <h3>이유 2 — 한 병원이 ‘최저~최고’ 범위로 신고하는 경우</h3>
       <p>신고 가격이 하나의 숫자가 아니라 범위로 들어오는 경우도 많습니다. 행 단위로 최저와 최고가 다른 범위 신고는 {rng_txt} 등에서 60% 안팎이었고, {imp_txt}, {mri_txt}였습니다. 같은 병원 안에서도 조건에 따라 금액이 나뉠 수 있다는 뜻이지만, 자료에는 범위가 나뉘는 이유(시간대·옵션·횟수 등)가 표시되지 않으므로 병원 고지에서 확인해야 합니다. 0원으로 신고된 {zero_rows}건은 병원별 표에서 ‘병원 확인 필요’로 표시됩니다.</p>
@@ -4645,7 +4679,7 @@ def write_llms_txt(items: list[dict], sidos: list[str], std: str, qrep: dict | N
             span = "전국 신고 범위 없음"
         url = f"{root}items/{it.get('slug') or it['id']}.html"
         if it["id"] in CONVERTED_INFO:
-            lines.append(f"- [{it['name']}]({url}): 2026-07-01 관리급여 전환 — 전환 전 비급여 중간값 "
+            lines.append(f"- [{it['name']}]({url}): 2026-07-01 관리급여 전환 — 관리급여 전환 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 비급여 신고 중간값 "
                          f"{won(s.get('median'))} ({span}, 통계 기준일 {it.get('standard_date')})")
             continue
         if (s.get("basis") == "variant_median"):
@@ -4799,7 +4833,7 @@ def _patch_jsonld(text: str, rel: str) -> str:
                 node["image"] = [_image_node()]
                 node["publisher"] = {"@id": ORG_ID}
                 node["author"] = {"@id": ORG_ID}
-                node["dateModified"] = REVISION
+                node["dateModified"] = rev_for(rel)
                 # 기사(가이드)의 mainEntityOfPage 는 홈이 아니라 그 기사 자신의 URL 이어야 한다(P2-01,F-14).
                 node["mainEntityOfPage"] = {"@type": "WebPage", "@id": SITE_URL + "/" + rel}
             elif kind == "Organization":
@@ -4807,7 +4841,7 @@ def _patch_jsonld(text: str, rel: str) -> str:
                 node["publishingPrinciples"] = EDITORIAL_URL
                 node["correctionsPolicy"] = CORRECTIONS_URL
             elif kind in ("WebPage", "AboutPage", "CollectionPage"):
-                node["dateModified"] = REVISION
+                node["dateModified"] = rev_for(rel)
                 if rel.startswith("items/"):
                     node["datePublished"] = ITEMS_PUBLISHED
                 elif not rel.startswith("guides/"):
@@ -4880,7 +4914,7 @@ def finalize_pages() -> None:
         # 가이드 본문 상단 날짜 줄의 '최근 수정'을 JSON-LD dateModified(REVISION)와 같게 맞춘다(P2-01,F-15).
         # 예전에는 없을 때만 붙여서 표시(12.8~12.20)와 dateModified 가 11/12 어긋났다 — 이제는 다르면 교체한다.
         if rel.startswith("guides/") and rel != "guides/index.html":
-            want_changed = dot(REVISION)
+            want_changed = dot(rev_for(rel))
 
             def _fix_guide_meta(m, _want=want_changed):
                 inner = m.group(2)
@@ -5849,7 +5883,7 @@ def main() -> int:
         (SITE / f"{slug}.html").write_text(html_text, encoding="utf-8")
 
     import quality_report
-    qrep = quality_report.write_quality_report(ROOT, today=REVISION)
+    qrep = quality_report.write_quality_report(ROOT, today=rev_for("methodology.html"))
 
     (SITE / "sitemap.xml").write_text(build_sitemap(items, std), encoding="utf-8")
     update_total_cost_calculator(items)

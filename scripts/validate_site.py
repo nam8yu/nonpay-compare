@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -760,7 +761,8 @@ def main(argv: list[str] | None = None) -> int:
     def _pct(a, b):
         if not b:
             return "–"
-        v = round((a / b - 1) * 100)
+        # build_pages.pct·app.js·static_home.js_round 와 같은 half-up(Math.round) 반올림.
+        v = int(math.floor((a / b - 1) * 100 + 0.5))
         return "0%" if v == 0 else f"{v:+.0f}%"
 
     def _sido_counts(d):

@@ -37,7 +37,7 @@
 - 정정: 오류는 [정정 요청](https://nonpaycheck.com/corrections.html) 안내에 따라 이메일 nam8yu@gmail.com로 접수하며, 접수 확인은 영업일 3일 이내에 1차 회신합니다.
 
 ## 항목별 전국 중간값(대표값)
-- [도수치료 (1회)](https://nonpaycheck.com/items/dose-therapy.html): 2026-07-01 관리급여 전환 — 전환 전 비급여 중간값 90,000원 (전국 신고 최저 2,000원 ~ 전국 신고 최고 500,000원, 통계 기준일 2026-12-02)
+- [도수치료 (1회)](https://nonpaycheck.com/items/dose-therapy.html): 2026-07-01 관리급여 전환 — 관리급여 전환 이후에도 심평원 비급여진료비정보에 공개·갱신 중인 비급여 신고 중간값 90,000원 (전국 신고 최저 2,000원 ~ 전국 신고 최고 500,000원, 통계 기준일 2026-12-02)
 - [체외충격파치료 (1회)](https://nonpaycheck.com/items/shockwave-therapy.html): 90,000원 (전국 신고 최저 5,000원 ~ 전국 신고 최고 960,000원, 통계 기준일 2026-12-02)
 - [증식치료 (척추부위)](https://nonpaycheck.com/items/prolotherapy-spine.html): 76,100원 (전국 신고 최저 5,000원 ~ 전국 신고 최고 800,000원, 통계 기준일 2026-12-02)
 - [MRI (뇌)](https://nonpaycheck.com/items/mri-brain.html): 490,000원 (전국 신고 최저 189,035원 ~ 전국 신고 최고 1,407,300원, 통계 기준일 2026-12-02)

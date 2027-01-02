@@ -201,7 +201,7 @@ def summary_html(item: dict, sidos: list[str]) -> str:
             stat("관리급여", "2026. 7. 1. 전환", "비급여 가격 비교를 중단했습니다"),
             stat("본인부담", "수가·부담률", "항목 페이지에서 확인"),
             stat("인정 기준", "주 2회", "연 15회(예외 인정 시 24회)"),
-            stat("전환 전 중간값", money(s.get("median")), "참고자료 · 급여 본인부담과 다름"),
+            stat("비급여 신고 중간값", money(s.get("median")), "참고자료 · 급여 본인부담과 다름"),
         ])
     kind = VAR_KIND.get(item["id"], "제품·재료")
     if is_variant(item):
